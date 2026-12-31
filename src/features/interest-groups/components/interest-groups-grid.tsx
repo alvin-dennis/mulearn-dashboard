@@ -9,6 +9,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -94,8 +95,24 @@ export function InterestGroupsGrid({
           <StateDisplay
             variant="no-results"
             className="rounded-2xl border border-border bg-card"
+            title={searchQuery ? "No groups match your search" : undefined}
             description={
-              searchQuery ? undefined : "Check back later for new groups."
+              searchQuery
+                ? "Try another word or cluster."
+                : "Check back later for new groups."
+            }
+            action={
+              searchQuery ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCluster(ALL);
+                  }}
+                >
+                  Clear search
+                </Button>
+              ) : undefined
             }
           />
         ) : (

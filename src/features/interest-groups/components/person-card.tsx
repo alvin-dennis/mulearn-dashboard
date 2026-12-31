@@ -1,7 +1,11 @@
 import { Code2, FileText, Github, Linkedin, Mail } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RemoteImage } from "@/components/ui/remote-image";
+import { cn } from "@/lib/utils";
 
 type SocialsMap = {
   github?: string | null;
@@ -15,11 +19,15 @@ type SocialsMap = {
   hackerrank?: string | null;
 };
 
-export function buildSocialLinks(
-  socials?: SocialsMap | null,
-): { href: string; label: string; icon: React.ReactNode }[] {
+interface SocialLink {
+  href: string;
+  label: string;
+  icon: ReactNode;
+}
+
+export function buildSocialLinks(socials?: SocialsMap | null): SocialLink[] {
   if (!socials) return [];
-  const links: { href: string; label: string; icon: React.ReactNode }[] = [];
+  const links: SocialLink[] = [];
 
   if (socials.github)
     links.push({
@@ -53,95 +61,170 @@ export function buildSocialLinks(
   return links;
 }
 
-// ── Person Card (main column – full details) ──────────────────────────────────
-interface PersonCardProps {
+interface PersonProps {
   muid?: string | null;
   full_name?: string | null;
-  name?: string | null;
   email?: string | null;
   profile_pic?: string | null;
   socials?: SocialsMap | null;
-  accentClass?: string;
-  avatarBgClass?: string;
 }
 
-export function PersonCard({
+export function PersonPhoto({
+  name,
+  picture,
+  className,
+}: {
+  name: string;
+  picture?: string | null;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-bold text-brand-blue",
+        className,
+      )}
+    >
+      <RemoteImage
+        src={picture}
+        alt=""
+        width={40}
+        height={40}
+        className="size-full object-cover"
+        fallback={name.charAt(0).toUpperCase()}
+      />
+    </div>
+  );
+}
+
+function PersonName({ name, muid }: { name: string; muid?: string | null }) {
+  if (!muid) return <>{name}</>;
+  return (
+    <Link
+      href={`/profile/${muid}`}
+      prefetch={false}
+      className="rounded-sm outline-none hover:text-brand-blue focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {name}
+    </Link>
+  );
+}
+
+interface PersonRowProps extends PersonProps {
+  /** What they do here, e.g. "Lead". */
+  position: string;
+}
+
+/** One person in a sidebar list. */
+export function PersonRow({
   muid,
   full_name,
-  name,
   email,
   profile_pic,
   socials,
-  accentClass = "text-muted-foreground",
-  avatarBgClass = "from-muted to-muted",
-}: PersonCardProps) {
-  const displayName = full_name || name || "—";
-  const initial = displayName.charAt(0).toUpperCase();
-  const socialLinks = buildSocialLinks(socials);
-  const hasLinks = (email && true) || socialLinks.length > 0;
-
-  const avatar = (
-    <RemoteImage
-      src={profile_pic}
-      alt={displayName}
-      width={48}
-      height={48}
-      className="h-12 w-12 shrink-0 rounded-full object-cover"
-      fallback={
-        <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-linear-to-br ${avatarBgClass} text-lg font-bold ${accentClass}`}
-        >
-          {initial}
-        </div>
-      }
-    />
-  );
+  position,
+}: PersonRowProps) {
+  const name = full_name || "—";
+  const links = [
+    ...(email
+      ? [
+          {
+            href: `mailto:${email}`,
+            label: "Email",
+            icon: <Mail className="size-4" />,
+          },
+        ]
+      : []),
+    ...buildSocialLinks(socials),
+  ];
 
   return (
-    <Card className="gap-4 rounded-2xl p-4 shadow-none">
-      {muid ? (
-        <Link
-          href={`/profile/${muid}`}
-          prefetch={false}
-          className="flex items-center gap-4 hover:opacity-80 transition-opacity"
-        >
-          {avatar}
-          <div className="min-w-0 flex-1">
-            <p className="font-bold text-foreground">{displayName}</p>
-          </div>
-        </Link>
-      ) : (
-        <div className="flex items-center gap-4">
-          {avatar}
-          <div className="min-w-0 flex-1">
-            <p className="font-bold text-foreground">{displayName}</p>
-          </div>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0">
+      <PersonPhoto name={name} picture={profile_pic} />
+      <div className="min-w-0 flex-1 basis-32">
+        <p className="text-sm font-semibold text-foreground wrap-anywhere">
+          <PersonName name={name} muid={muid} />
+        </p>
+        <p className="text-xs text-muted-foreground wrap-anywhere">
+          {[position, muid].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      {links.length > 0 && (
+        <div className="flex flex-wrap">
+          {links.map((link) => (
+            <Button
+              key={link.label}
+              asChild
+              variant="ghost"
+              size="icon"
+              className="size-8"
+            >
+              <a
+                href={link.href}
+                {...(link.label !== "Email" && {
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                })}
+                title={link.label}
+                aria-label={
+                  link.label === "Email"
+                    ? `Email ${name}`
+                    : `${name} on ${link.label} (opens in a new tab)`
+                }
+              >
+                {link.icon}
+              </a>
+            </Button>
+          ))}
         </div>
       )}
-      {hasLinks && (
-        <div className="flex flex-wrap gap-2">
-          {email && (
-            <Link
-              href={`mailto:${email}`}
-              title={email}
-              aria-label={`Email ${displayName}`}
-              className="inline-flex items-center justify-center rounded-full border border-border bg-background p-2 text-muted-foreground transition-colors hover:border-brand-blue/50 hover:text-brand-blue"
-            >
-              <Mail className="h-4 w-4" />
-            </Link>
-          )}
-          {socialLinks.map((s) => (
-            <Link
-              key={s.label}
-              href={s.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={s.label}
-              aria-label={`${displayName} on ${s.label}`}
-              className="inline-flex items-center justify-center rounded-full border border-border bg-background p-2 text-muted-foreground transition-colors hover:border-brand-blue/50 hover:text-brand-blue"
-            >
-              {s.icon}
-            </Link>
+    </li>
+  );
+}
+
+export interface PersonCardProps {
+  name: string;
+  muid?: string | null;
+  picture?: string | null;
+  detail?: string | null;
+  /** "Mentor", "To follow" or "Think tank". */
+  tag: string;
+  links: { href: string; label: string }[];
+}
+
+/** One mentor or person to follow, with their links as buttons. */
+export function PersonCard({
+  name,
+  muid,
+  picture,
+  detail,
+  tag,
+  links,
+}: PersonCardProps) {
+  return (
+    <Card className="h-full items-start gap-3 rounded-2xl p-4 shadow-none">
+      <div className="flex items-center gap-3">
+        <PersonPhoto name={name} picture={picture} />
+        <h3 className="min-w-0 font-semibold text-foreground wrap-anywhere">
+          <PersonName name={name} muid={muid} />
+        </h3>
+      </div>
+      {detail && (
+        <p className="text-sm text-muted-foreground wrap-anywhere">{detail}</p>
+      )}
+      <Badge variant={tag === "Mentor" ? "default" : "secondary"}>{tag}</Badge>
+      {links.length > 0 && (
+        <div className="mt-auto flex flex-wrap gap-2">
+          {links.map((link) => (
+            <Button key={link.href} asChild variant="outline" size="sm">
+              <a href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.label}
+                <span className="sr-only">
+                  {" "}
+                  profile of {name} (opens in a new tab)
+                </span>
+              </a>
+            </Button>
           ))}
         </div>
       )}

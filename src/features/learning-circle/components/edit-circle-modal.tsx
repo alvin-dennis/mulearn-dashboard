@@ -9,7 +9,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Edit } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -17,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -28,7 +29,10 @@ import type { LearningCircleDetail } from "../schemas";
 
 const EditCircleFormSchema = z.object({
   title: z.string().min(1, "Title is required").max(100),
-  description: z.string().min(1, "Description is required").max(1000),
+  description: z
+    .string()
+    .min(1, "Description is required")
+    .max(500, "Description must be 500 characters or less"),
 });
 
 type EditCircleFormData = z.infer<typeof EditCircleFormSchema>;
@@ -78,109 +82,75 @@ export function EditCircleModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-[520px]">
-        <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
-          <DialogTitle className="flex items-center gap-3 text-lg">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 shadow-sm">
-              <Edit className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <span className="block">Edit Learning Circle</span>
-              <span className="block text-xs font-normal text-muted-foreground">
-                Update circle details
-              </span>
-            </div>
-          </DialogTitle>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Edit circle</DialogTitle>
+          <DialogDescription>
+            The interest group and organization can't be changed.
+          </DialogDescription>
         </DialogHeader>
 
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col min-h-0"
-        >
-          <div className="overflow-y-auto px-6 py-5 space-y-5">
-            {/* Title */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="title">Title</Label>
+            <Input
+              id="title"
+              placeholder="Web Dev Enthusiasts"
+              aria-invalid={!!errors.title}
+              {...register("title")}
+            />
+            {errors.title && (
+              <p className="text-xs text-destructive">{errors.title.message}</p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label
-                htmlFor="title"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-              >
-                Circle Name
-              </Label>
+              <Label htmlFor="circle-ig">Interest Group</Label>
+              <Input id="circle-ig" value={circle.ig} disabled />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="circle-org">Organization</Label>
               <Input
-                id="title"
-                placeholder="e.g., Web Dev Enthusiasts"
-                {...register("title")}
-                className="rounded-xl border-border/40 shadow-sm"
+                id="circle-org"
+                value={circle.org || "No organization"}
+                disabled
               />
-              {errors.title && (
-                <p className="text-xs font-medium text-destructive">
-                  {errors.title.message}
-                </p>
-              )}
-            </div>
-
-            {/* Description */}
-            <div className="space-y-2">
-              <Label
-                htmlFor="description"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-              >
-                Description
-              </Label>
-              <Textarea
-                id="description"
-                placeholder="What is this circle about..."
-                rows={4}
-                {...register("description")}
-                className="resize-none rounded-xl border-border/40 shadow-sm"
-              />
-              {errors.description && (
-                <p className="text-xs font-medium text-destructive">
-                  {errors.description.message}
-                </p>
-              )}
-            </div>
-
-            {/* Read-only fields */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
-                  Interest Group
-                </Label>
-                <p className="rounded-xl bg-muted/30 px-4 py-2.5 text-sm font-medium text-foreground">
-                  {circle.ig}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
-                  Organization
-                </Label>
-                <p className="rounded-xl bg-muted/30 px-4 py-2.5 text-sm font-medium text-foreground">
-                  {circle.org || "No organization"}
-                </p>
-              </div>
             </div>
           </div>
 
-          {/* Submit */}
-          <div className="shrink-0 flex justify-end gap-3 px-6 py-4 border-t border-border/30">
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              placeholder="What this circle is about"
+              rows={4}
+              aria-invalid={!!errors.description}
+              {...register("description")}
+              className="resize-none"
+            />
+            {errors.description && (
+              <p className="text-xs text-destructive">
+                {errors.description.message}
+              </p>
+            )}
+          </div>
+
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-border/40 px-5 text-sm font-semibold"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting || editCircle.isPending}
-              className="px-5 text-sm font-semibold shadow-sm hover:shadow"
             >
-              {editCircle.isPending ? "Saving..." : "Save Changes"}
+              {editCircle.isPending ? "Saving…" : "Save"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

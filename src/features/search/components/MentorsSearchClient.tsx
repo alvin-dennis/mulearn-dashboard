@@ -1,92 +1,64 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
-import { Spinner } from "@/components/ui/spinner";
-import { StateDisplay } from "@/components/ui/state-display";
-import { useInfiniteScroll, useSearchMentors } from "../hooks";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { RequestSessionDialog } from "@/features/mentor/sessions/components/request-session-dialog";
+import { authStore } from "@/lib/auth";
+import { useSearchMentors } from "../hooks";
+import { SearchHeader, useSearchAddress } from "./SearchHeader";
 import { SearchInput } from "./SearchInput";
-import { SearchTabsClient } from "./SearchTabsClient";
+import { SearchResults } from "./SearchResults";
 import { UserSearchCard } from "./UserSearchCard";
 
-const searchTabs = [
-  { label: "Learners", href: "/dashboard/search/students" },
-  { label: "Mentors", href: "/dashboard/search/mentors" },
-  { label: "Campuses", href: "/dashboard/search/campuses" },
-];
-
 export function MentorsSearchClient() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const {
-    mentors,
-    isLoading,
-    isError,
-    searchQuery,
-    setSearchQuery,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-  } = useSearchMentors(searchParams.get("q") ?? "");
-
-  useEffect(() => {
-    const url = searchQuery
-      ? `${pathname}?q=${encodeURIComponent(searchQuery)}`
-      : pathname;
-    router.replace(url, { scroll: false });
-  }, [searchQuery, pathname, router]);
-
-  const loadMoreRef = useInfiniteScroll({
-    onLoadMore: fetchNextPage,
-    hasMore: !!hasNextPage,
-    isLoading: isFetchingNextPage,
-  });
+  const search = useSearchMentors(useSearchParams().get("q") ?? "");
+  const { searchQuery, setSearchQuery } = search;
+  const [isRequesting, setIsRequesting] = useState(false);
+  useSearchAddress({ q: searchQuery });
 
   return (
-    <>
-      <div className="mb-6 space-y-4">
-        <SearchTabsClient tabs={searchTabs} />
+    <div className="space-y-4">
+      <SearchHeader
+        searchQuery={searchQuery}
+        title={
+          <>
+            Find a <span className="text-brand-blue">mentor</span>
+          </>
+        }
+      >
         <div className="w-full sm:max-w-md">
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search mentors by name, skill, or role"
+            placeholder="Search mentors by name or µID"
           />
         </div>
-      </div>
+      </SearchHeader>
+      <SearchResults
+        search={search}
+        getKey={(mentor) => mentor.muid}
+        renderCard={(mentor) => (
+          <UserSearchCard
+            user={mentor}
+            onRequestSession={
+              authStore.isAuthenticated()
+                ? () => setIsRequesting(true)
+                : undefined
+            }
+          />
+        )}
+        noun="mentors"
+        empty={{
+          title: "No mentors match",
+          description: "Check the spelling, or search by µID.",
+        }}
+        onClear={searchQuery ? () => setSearchQuery("") : undefined}
+      />
 
-      {isLoading && (
-        <div className="flex justify-center py-8">
-          <Spinner className="h-8 w-8" />
-        </div>
+      {/* Loads the user's profile, so only once they ask for it. */}
+      {isRequesting && (
+        <RequestSessionDialog open onOpenChange={setIsRequesting} />
       )}
-      {isError ? (
-        <div className="text-center py-16">
-          <p className="text-destructive text-lg">
-            Failed to load results. Please try again.
-          </p>
-        </div>
-      ) : mentors.length === 0 && !isLoading ? (
-        <StateDisplay variant="no-results" />
-      ) : (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {mentors.map((mentor) => (
-              <UserSearchCard key={mentor.muid || mentor.id} user={mentor} />
-            ))}
-          </div>
-
-          {hasNextPage && <div ref={loadMoreRef} className="h-10" />}
-
-          {isFetchingNextPage && (
-            <div className="flex justify-center py-8">
-              <Spinner className="h-8 w-8" />
-            </div>
-          )}
-        </>
-      )}
-    </>
+    </div>
   );
 }

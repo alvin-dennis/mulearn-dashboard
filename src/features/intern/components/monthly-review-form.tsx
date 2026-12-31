@@ -1,45 +1,27 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  CalendarClock,
-  CheckCircle2,
-  ListChecks,
-  Target,
-  XCircle,
-  Zap,
-} from "lucide-react";
-import { useEffect } from "react";
+import Link from "next/link";
+import { type ReactNode, useEffect } from "react";
 import { type FieldPath, useForm } from "react-hook-form";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatPanel } from "@/components/ui/stat-panel";
+import { StateDisplay } from "@/components/ui/state-display";
 import { Textarea } from "@/components/ui/textarea";
 import { useUserInfo } from "@/features/auth";
+import { CardPager, useCardPages } from "@/features/shared";
 import {
   getFieldErrors,
   useEditMonthlyReview,
@@ -58,13 +40,25 @@ import {
 import type {
   TMonthlyReview,
   TMonthlyReviewPayload,
-  TMonthlyReviewWindow,
+  TMonthlyReviewPrefillTask,
 } from "../types";
 import {
   formatDateOnly,
   formatReviewMonth,
   formatTaskStatus,
 } from "../utils/intern-helpers";
+import { ChoiceGroup } from "./choice-group";
+import { Facts, TextBlock } from "./detail-parts";
+
+const CARD = "rounded-2xl border border-border bg-card p-4 sm:p-5";
+
+const RATINGS = [
+  { value: "1", label: "1 Very Challenging" },
+  { value: "2", label: "2 Challenging" },
+  { value: "3", label: "3 Satisfactory" },
+  { value: "4", label: "4 Good" },
+  { value: "5", label: "5 Excellent" },
+];
 
 const EMPTY_VALUES: MonthlyReviewFormValues = {
   monthlyReview: "",
@@ -75,6 +69,59 @@ const EMPTY_VALUES: MonthlyReviewFormValues = {
   blockers: "",
   suggestions: "",
 };
+
+type TTextField = {
+  name: Exclude<FieldPath<MonthlyReviewFormValues>, "rating">;
+  label: string;
+  placeholder: string;
+  max: number;
+  rows: number;
+};
+
+const TEXT_FIELDS: TTextField[] = [
+  {
+    name: "monthlyReview",
+    label: "Monthly review",
+    placeholder: "Sum up your month",
+    max: MONTHLY_REVIEW_TEXT_MAX,
+    rows: 4,
+  },
+  {
+    name: "learnings",
+    label: "Key Learnings",
+    placeholder: "What did you learn this month?",
+    max: MONTHLY_REVIEW_FIELD_MAX,
+    rows: 3,
+  },
+  {
+    name: "challengesFaced",
+    label: "Challenges Faced",
+    placeholder: "What challenges did you face?",
+    max: MONTHLY_REVIEW_FIELD_MAX,
+    rows: 3,
+  },
+  {
+    name: "nextMonthPlan",
+    label: "Next Month Plan",
+    placeholder: "What do you want to do next month?",
+    max: MONTHLY_REVIEW_FIELD_MAX,
+    rows: 3,
+  },
+  {
+    name: "blockers",
+    label: "Blockers (optional)",
+    placeholder: "Is anything blocking you?",
+    max: MONTHLY_REVIEW_FIELD_MAX,
+    rows: 2,
+  },
+  {
+    name: "suggestions",
+    label: "Suggestions (optional)",
+    placeholder: "What could we do better?",
+    max: MONTHLY_REVIEW_FIELD_MAX,
+    rows: 2,
+  },
+];
 
 /** Backend field name → form field name. */
 const FIELD_MAP: Record<string, FieldPath<MonthlyReviewFormValues>> = {
@@ -113,56 +160,67 @@ function valuesToPayload(v: MonthlyReviewFormValues): TMonthlyReviewPayload {
   };
 }
 
-function windowLabel(w: TMonthlyReviewWindow) {
-  return `${formatDateOnly(w.opens_on)} – ${formatDateOnly(w.closes_on)}`;
-}
-
-/** Read-only summary of a saved review (approved, or last month's). */
+/** Read-only summary of a saved review (last month's). */
 function ReviewSummary({ review }: { review: TMonthlyReview }) {
   const remarks = review.task_remarks;
-  const sections: Array<[string, string | null | undefined]> = [
-    ["Learnings", remarks?.learnings],
-    ["Challenges Faced", remarks?.challenges_faced],
-    ["Next Month's Plan", remarks?.next_month_plan],
-    ["Blockers", review.blockers],
-    ["Suggestions", review.suggestions],
-  ];
   return (
-    <div className="space-y-4 text-sm">
-      <div className="flex flex-wrap gap-4 text-xs font-medium text-muted-foreground">
-        <span>Team: {review.team?.name || "-"}</span>
-        <span>Leave days: {review.leave_days}</span>
-        {remarks?.rating ? <span>Rating: {remarks.rating} / 5</span> : null}
-      </div>
+    <div className="space-y-4">
+      <Facts
+        items={[
+          ["Team", review.team?.name || "—"],
+          ["Leave days", review.leave_days],
+          ["Rating", remarks?.rating ? `${remarks.rating} / 5` : "Not rated"],
+        ]}
+      />
       {review.monthly_review && (
-        <div className="bg-muted/30 p-3 rounded-lg border border-border/20">
-          <MarkdownRenderer
-            content={review.monthly_review}
-            className="text-xs"
-          />
-        </div>
+        <MarkdownRenderer
+          content={review.monthly_review}
+          className="rounded-xl bg-muted/50 p-4 text-sm"
+        />
       )}
-      {sections
-        .filter(([, value]) => value)
-        .map(([label, value]) => (
-          <div key={label} className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            <p className="text-xs text-foreground leading-relaxed break-words">
-              {value}
-            </p>
-          </div>
-        ))}
-      {review.review_note && (
-        <div className="space-y-1 pt-2 border-t border-border/20">
-          <p className="text-xs font-medium text-muted-foreground">
-            Reviewer Note
-          </p>
-          <p className="text-xs text-foreground leading-relaxed break-words">
-            {review.review_note}
-          </p>
-        </div>
-      )}
+      <TextBlock label="Key Learnings" text={remarks?.learnings} />
+      <TextBlock label="Challenges Faced" text={remarks?.challenges_faced} />
+      <TextBlock label="Next Month Plan" text={remarks?.next_month_plan} />
+      <TextBlock label="Blockers" text={review.blockers} />
+      <TextBlock label="Suggestions" text={review.suggestions} />
+      <TextBlock label="Reviewer Note" text={review.review_note} />
     </div>
+  );
+}
+
+function TasksThisMonth({ tasks }: { tasks: TMonthlyReviewPrefillTask[] }) {
+  const { visible, pager } = useCardPages(tasks, 5);
+  return (
+    <section aria-label="Tasks this month" className={`${CARD} space-y-3`}>
+      <div>
+        <h2 className="font-display text-lg font-bold text-foreground">
+          Tasks this month
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {tasks.length === 0
+            ? "No tasks due this month."
+            : "Completed and in-review tasks are attached for you."}
+        </p>
+      </div>
+      {tasks.length > 0 && (
+        <ul className="divide-y divide-border">
+          {visible.map((task) => (
+            <li
+              key={task.task_id}
+              className="flex items-center justify-between gap-3 py-2.5"
+            >
+              <span className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
+                {task.title}
+              </span>
+              <Badge variant="secondary" className="shrink-0">
+                {formatTaskStatus(task.status)}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+      <CardPager {...pager} label="tasks" />
+    </section>
   );
 }
 
@@ -176,13 +234,17 @@ interface MonthlyReviewFormProps {
  * - open, no review → empty form (POST)
  * - open, PENDING → prefilled form (PATCH)
  * - open, REJECTED → reviewer note + prefilled form (POST = resubmit)
- * - open, APPROVED → success card
+ * - open, APPROVED → approved message
  */
 export function MonthlyReviewForm({ onSuccess }: MonthlyReviewFormProps) {
   const { data: userData } = useUserInfo();
   const { data: overview } = useInternOverview();
-  const { data: prefill, isLoading: isPrefillLoading } =
-    useMonthlyReviewPrefill();
+  const {
+    data: prefill,
+    isLoading: isPrefillLoading,
+    error: prefillError,
+    refetch: refetchPrefill,
+  } = useMonthlyReviewPrefill();
   const existing = prefill?.existing_review ?? null;
   const isWindowOpen = !!prefill?.window_open;
 
@@ -234,22 +296,16 @@ export function MonthlyReviewForm({ onSuccess }: MonthlyReviewFormProps) {
   };
 
   if (isPrefillLoading || (isExistingLoading && !!existing)) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner className="w-8 h-8 text-primary" />
-      </div>
-    );
+    return <ReviewSkeleton />;
   }
 
   if (!prefill) {
     return (
-      <Alert variant="destructive">
-        <XCircle className="h-4 w-4" />
-        <AlertTitle>Couldn't load the monthly review</AlertTitle>
-        <AlertDescription>
-          Please refresh the page and try again.
-        </AlertDescription>
-      </Alert>
+      <QueryErrorState
+        title="We couldn't load the monthly review"
+        error={prefillError}
+        onRetry={() => refetchPrefill()}
+      />
     );
   }
 
@@ -257,44 +313,30 @@ export function MonthlyReviewForm({ onSuccess }: MonthlyReviewFormProps) {
   if (!isWindowOpen) {
     const lastReview = current?.review ?? null;
     return (
-      <div className="space-y-6">
-        <Card className="border-border/40 bg-card/30 backdrop-blur-md shadow-2xl py-4 md:py-6">
-          <CardHeader className="px-4 md:px-6">
-            <CardTitle className="text-xl font-semibold flex items-center gap-2">
-              <CalendarClock className="w-5 h-5 text-brand-blue" />
-              Submission window closed
-            </CardTitle>
-            <CardDescription className="font-bold text-xs">
-              The {formatReviewMonth(prefill)} review opens on{" "}
-              <strong className="text-foreground">
-                {formatDateOnly(prefill.opens_on)}
-              </strong>{" "}
-              and closes on{" "}
-              <strong className="text-foreground">
-                {formatDateOnly(prefill.closes_on)}
-              </strong>{" "}
-              (IST).
-            </CardDescription>
-          </CardHeader>
-        </Card>
+      <div className="space-y-5">
+        <StateDisplay
+          variant="no-events"
+          title="Submission window closed"
+          description={`The ${formatReviewMonth(prefill)} review opens on ${formatDateOnly(prefill.opens_on)} and closes on ${formatDateOnly(prefill.closes_on)} (IST).`}
+          action={
+            <Button asChild>
+              <Link href="/dashboard/intern/quest-log">Activity Log</Link>
+            </Button>
+          }
+        />
         {current?.window && (
-          <Card className="border-border/40 bg-card/30 backdrop-blur-md shadow-xl py-4 md:py-6">
-            <CardHeader className="px-4 md:px-6">
-              <CardTitle className="text-base font-semibold">
-                Last review · {formatReviewMonth(current.window)}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-4 md:px-6">
-              {lastReview ? (
-                <ReviewSummary review={lastReview} />
-              ) : (
-                <p className="text-xs font-bold text-muted-foreground italic">
-                  No review was submitted for{" "}
-                  {formatReviewMonth(current.window)}.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          <section aria-label="Last review" className={`${CARD} space-y-4`}>
+            <h2 className="font-display text-lg font-bold text-foreground">
+              Last review · {formatReviewMonth(current.window)}
+            </h2>
+            {lastReview ? (
+              <ReviewSummary review={lastReview} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No review was submitted for {formatReviewMonth(current.window)}.
+              </p>
+            )}
+          </section>
         )}
       </div>
     );
@@ -303,277 +345,184 @@ export function MonthlyReviewForm({ onSuccess }: MonthlyReviewFormProps) {
   // ── Approved ───────────────────────────────────────────────
   if (existing?.status === "APPROVED") {
     return (
-      <Card className="border-border/40 bg-card/30 backdrop-blur-md shadow-2xl overflow-hidden relative py-4 md:py-6">
-        <div className="absolute top-0 inset-x-0 h-1 bg-success/50" />
-        <CardContent className="px-4 md:px-6">
-          <Alert className="bg-success/10 text-success border-success/20 py-4 md:py-6 px-4 md:px-6 rounded-xl">
-            <CheckCircle2 className="h-6 w-6" />
-            <div className="ml-2">
-              <AlertTitle className="text-base font-semibold">
-                {formatReviewMonth(prefill)} review approved
-              </AlertTitle>
-              <AlertDescription className="font-bold opacity-95 text-xs md:text-sm mt-1">
-                {existing.review_note ||
-                  "Great work this month. Your review has been approved."}
-              </AlertDescription>
-            </div>
-          </Alert>
-        </CardContent>
-      </Card>
+      <Notice
+        title={`${formatReviewMonth(prefill)} review approved`}
+        className="bg-success/10"
+      >
+        {existing.review_note ||
+          "Great work this month. Your review has been approved."}
+      </Notice>
     );
   }
 
   const isPendingEdit = existing?.status === "PENDING";
   const isRejected = existing?.status === "REJECTED";
-
-  const textField = (
-    name: Exclude<FieldPath<MonthlyReviewFormValues>, "rating">,
-    label: string,
-    placeholder: string,
-    max: number,
-    minHeight = "min-h-[80px]",
-  ) => (
-    <FormField
-      control={form.control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel className="text-xs font-medium text-muted-foreground">
-            {label}
-          </FormLabel>
-          <FormControl>
-            <Textarea
-              {...field}
-              value={field.value ?? ""}
-              maxLength={max}
-              placeholder={placeholder}
-              className={`${minHeight} bg-background/50 border-border/50 font-bold focus:ring-brand-blue/30 rounded-md p-4 resize-none`}
-            />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
+  const submitLabel = isPendingEdit
+    ? "Update review"
+    : isRejected
+      ? "Send again"
+      : "Submit review";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {isRejected && (
-        <Alert className="bg-destructive/10 text-destructive border-destructive/30">
-          <XCircle className="h-4 w-4" />
-          <AlertTitle className="font-semibold">
-            Your review was rejected
-          </AlertTitle>
-          <AlertDescription className="font-bold text-xs">
-            {existing?.review_note || "No note was left by the reviewer."} You
-            can update and resubmit it until {formatDateOnly(prefill.closes_on)}
-            .
-          </AlertDescription>
-        </Alert>
+        <Notice title="Your review was sent back" className="bg-destructive/10">
+          {existing?.review_note || "No note was left by the reviewer."} You can
+          update and send it again until {formatDateOnly(prefill.closes_on)}.
+        </Notice>
       )}
 
-      <Card className="border-border/40 bg-card/40 backdrop-blur-xl shadow-2xl overflow-hidden relative group py-4 md:py-6">
-        <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity pointer-events-none">
-          <Target className="w-64 h-64 text-primary" />
-        </div>
-        <CardHeader className="border-b border-border/20 bg-muted/20 px-4 md:px-6">
-          <CardTitle className="text-2xl font-bold">
-            {isPendingEdit ? "Update Review" : "Monthly Review"}
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground mt-1">
-            {formatReviewMonth(prefill)} · open until{" "}
-            {formatDateOnly(prefill.closes_on)} (IST)
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-6 md:pt-8 px-4 md:px-6">
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="space-y-6 md:space-y-8"
-            >
-              {/* Identity strip (read-only) */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 md:p-6 rounded-2xl bg-muted/20 border border-border/40 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-2 opacity-10">
-                  <Zap className="w-12 h-12 text-muted-foreground" />
-                </div>
-                {[
-                  ["Full Name", userData?.full_name],
-                  ["muid", userData?.muid],
-                  ["Team", overview?.team?.name],
-                  ["Leave days so far", String(prefill.leave_days)],
-                ].map(([label, value]) => (
-                  <div key={label} className="space-y-1 min-w-0">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {label}
-                    </p>
-                    <p className="text-sm font-bold text-foreground truncate">
-                      {value || "-"}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Tasks this month (read-only) */}
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground flex items-center gap-2">
-                  <ListChecks className="w-3 h-3" />
-                  Tasks this month
-                </p>
-                {prefill.tasks.length === 0 ? (
-                  <p className="text-xs font-bold text-muted-foreground/70 italic">
-                    No tasks due this month.
-                  </p>
-                ) : (
-                  <ul className="space-y-1.5">
-                    {prefill.tasks.map((t) => (
-                      <li
-                        key={t.task_id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-border/40 bg-background/30 px-3 py-2"
-                      >
-                        <span className="text-xs font-bold text-foreground truncate">
-                          {t.title}
-                        </span>
-                        <span className="text-xs font-semibold text-brand-blue shrink-0">
-                          {formatTaskStatus(t.status)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Completed / in-review tasks are attached automatically.
-                </p>
-              </div>
-
-              <FormField
-                control={form.control}
-                name="rating"
-                render={({ field }) => (
-                  <FormItem className="md:w-1/2">
-                    <FormLabel className="text-xs font-medium text-muted-foreground">
-                      Monthly Rating (1-5)
-                    </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value ?? ""}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="bg-background/50 border-border/50 h-10 font-bold rounded-md focus:ring-brand-blue/30">
-                          <SelectValue placeholder="How was your month?" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent
-                        position="popper"
-                        className="bg-card font-bold border-border/60"
-                      >
-                        {[
-                          { val: 5, label: "Excellent" },
-                          { val: 4, label: "Good" },
-                          { val: 3, label: "Satisfactory" },
-                          { val: 2, label: "Challenging" },
-                          { val: 1, label: "Very Challenging" },
-                        ].map(({ val, label }) => (
-                          <SelectItem
-                            key={val}
-                            value={String(val)}
-                            className="font-bold text-xs"
-                          >
-                            {val} - {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid gap-6 md:gap-8 md:grid-cols-2">
-                {textField(
-                  "learnings",
-                  "Learnings",
-                  "What did you learn this month?",
-                  MONTHLY_REVIEW_FIELD_MAX,
-                )}
-                {textField(
-                  "challengesFaced",
-                  "Challenges Faced",
-                  "What challenges did you face?",
-                  MONTHLY_REVIEW_FIELD_MAX,
-                )}
-              </div>
-
-              {textField(
-                "nextMonthPlan",
-                "Next Month's Plan",
-                "Outline your goals for next month...",
-                MONTHLY_REVIEW_FIELD_MAX,
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className={`${CARD} min-w-0 space-y-5 lg:col-span-2`}
+          >
+            <FormField
+              control={form.control}
+              name="rating"
+              render={({ field }) => (
+                <FormItem>
+                  <h2 className="font-display text-lg font-bold text-foreground">
+                    How was your month?
+                  </h2>
+                  <ChoiceGroup
+                    legend="How was your month?"
+                    isLegendHidden
+                    options={RATINGS}
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    className="sm:grid-cols-5 [&_label]:items-start"
+                  />
+                  <FormMessage />
+                </FormItem>
               )}
+            />
 
+            <p className="text-sm text-muted-foreground">
+              Fill in at least one of the next four. The rest can stay empty.
+            </p>
+
+            {TEXT_FIELDS.map(({ name, label, placeholder, max, rows }) => (
               <FormField
+                key={name}
                 control={form.control}
-                name="monthlyReview"
+                name={name}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-muted-foreground">
-                      Monthly Review
-                    </FormLabel>
+                    <FormLabel>{label}</FormLabel>
                     <FormControl>
                       <Textarea
                         {...field}
                         value={field.value ?? ""}
-                        maxLength={MONTHLY_REVIEW_TEXT_MAX}
-                        placeholder="Summarise your month..."
-                        className="min-h-[140px] bg-background/50 border-border/50 font-bold focus:ring-brand-blue/30 rounded-md p-4 resize-none"
+                        rows={rows}
+                        maxLength={max}
+                        placeholder={placeholder}
                       />
                     </FormControl>
-                    <FormDescription className="text-xs text-muted-foreground">
-                      Optional if you filled in learnings, challenges or next
-                      month's plan.
-                    </FormDescription>
-                    <FormMessage />
+                    <div className="flex justify-between gap-3">
+                      <FormMessage />
+                      <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                        {(field.value ?? "").length}/{max}
+                      </span>
+                    </div>
                   </FormItem>
                 )}
               />
+            ))}
 
-              <div className="grid gap-6 md:gap-8 md:grid-cols-2">
-                {textField(
-                  "blockers",
-                  "Blockers",
-                  "Anything blocking you? (optional)",
-                  MONTHLY_REVIEW_FIELD_MAX,
-                )}
-                {textField(
-                  "suggestions",
-                  "Feedback / Suggestions",
-                  "Any suggestions for improvement? (optional)",
-                  MONTHLY_REVIEW_FIELD_MAX,
-                )}
-              </div>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? "Saving…" : submitLabel}
+            </Button>
+          </form>
+        </Form>
 
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full text-sm font-bold"
-                disabled={isSaving}
-              >
-                {isSaving ? (
-                  <>
-                    <Spinner className="mr-3 h-5 w-5" />
-                    Saving...
-                  </>
-                ) : isPendingEdit ? (
-                  "Update Review"
-                ) : isRejected ? (
-                  "Resubmit Monthly Review"
-                ) : (
-                  "Submit Monthly Review"
-                )}
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+        <aside aria-label="Your month" className="min-w-0 space-y-4">
+          <StatPanel
+            label="Your month in numbers"
+            stats={[
+              {
+                label: "Tasks this month",
+                value: prefill.tasks.length.toLocaleString(),
+              },
+              {
+                label: "Leave Days",
+                value: prefill.leave_days.toLocaleString(),
+              },
+            ]}
+          />
+          <section className={`${CARD} space-y-2`}>
+            <h2 className="font-display text-lg font-bold text-foreground">
+              Tips for a quick review
+            </h2>
+            <p className="text-sm text-foreground">
+              Name one thing you finished, one thing you learned and one thing
+              you want next month. Your tasks are listed below so you do not
+              have to remember them.
+            </p>
+          </section>
+          <TasksThisMonth tasks={prefill.tasks} />
+          <section aria-label="Submitting as" className={CARD}>
+            <Facts
+              items={[
+                ["Full Name", userData?.full_name || "—"],
+                ["muid", userData?.muid || "—"],
+                ["Team", overview?.team?.name || "—"],
+              ]}
+            />
+          </section>
+        </aside>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+        Reviews move from <Badge variant="warning">Pending</Badge> to{" "}
+        <Badge variant="success">Approved</Badge> or{" "}
+        <Badge className="border-destructive/20 bg-destructive/10 text-destructive shadow-none hover:bg-destructive/10">
+          Rejected
+        </Badge>
+      </div>
+    </div>
+  );
+}
+
+function Notice({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <div role="status" className={`rounded-xl p-4 text-sm ${className}`}>
+      <p className="font-semibold text-foreground">{title}</p>
+      <p className="mt-1 text-foreground wrap-anywhere">{children}</p>
+    </div>
+  );
+}
+
+function ReviewSkeleton() {
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className={`${CARD} space-y-5 lg:col-span-2`}>
+        <Skeleton className="h-6 w-48" />
+        <div className="grid gap-2 sm:grid-cols-5">
+          {RATINGS.map(({ value }) => (
+            <Skeleton key={value} className="h-14 rounded-xl" />
+          ))}
+        </div>
+        {TEXT_FIELDS.map(({ name }) => (
+          <div key={name} className="space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+        ))}
+      </div>
+      <div className="space-y-4">
+        <Skeleton className="h-28 rounded-3xl" />
+        <Skeleton className="h-36 rounded-2xl" />
+      </div>
     </div>
   );
 }

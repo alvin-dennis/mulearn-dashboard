@@ -2,42 +2,64 @@
  * Interest Group Detail Client Component
  *
  * 📍 src/features/interest-groups/components/interest-group-detail-client.tsx
+ *
+ * Cover, heading and one tab per kind of content. Tabs with nothing in them
+ * are left out.
  */
 
 "use client";
 
 import {
-  AlignLeft,
   BookOpen,
-  Briefcase,
   Calendar,
   Clock,
-  ExternalLink,
-  FileText,
-  Github,
-  Globe,
-  Handshake,
-  Instagram,
-  Linkedin,
-  Sparkles,
-  Twitter,
-  Users,
+  Link2,
+  type LucideIcon,
+  Sparkle,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { AnchorHTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
+import {
+  isNotFoundError,
+  QueryErrorState,
+} from "@/components/ui/query-error-state";
 import { RemoteImage } from "@/components/ui/remote-image";
-import { IGIcon, useInterestGroupDetail } from "@/features/interest-groups";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CardPager, useCardPages } from "@/features/shared";
 import { formatContentDate } from "@/features/weekly-twitches/lib/format-date";
 import { cn } from "@/lib/utils";
+import { useInterestGroupDetail } from "../hooks";
 import { getClusterStyle } from "../lib/cluster";
-import { IgImpactProjects, IgSponsorChip } from "./ig-sponsor-and-projects";
-import { PersonCard } from "./person-card";
+import type { InterestGroupDetail } from "../schemas/interest-groups.schema";
+import { IGIcon } from "./ig-icon";
+import {
+  IgCommunityPartners,
+  IgImpactProjects,
+  IgSponsorChip,
+} from "./ig-sponsor-and-projects";
+import {
+  buildSocialLinks,
+  PersonCard,
+  type PersonCardProps,
+  PersonPhoto,
+  PersonRow,
+} from "./person-card";
+
+/** Community partners are built but stay hidden until their media is ready. */
+const ARE_PARTNERS_READY = false;
+
+const LIST_SIZE = 5;
+const PEOPLE_SIZE = 12;
+const STACK_SIZE = 5;
+
+type Session = NonNullable<InterestGroupDetail["media_content_links"]>[number];
 
 interface InterestGroupDetailClientProps {
   /**
@@ -45,90 +67,466 @@ interface InterestGroupDetailClientProps {
    * learning-circle feature here would create a circular dependency.
    */
   learningCircles?: ReactNode;
+  /** How many circles there are, for the tab. */
+  circleCount?: ReactNode;
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-4">
+      <h2 className="text-base font-bold text-foreground">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function ChipList({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {items.map((item) => (
+        <li
+          key={item}
+          className="rounded-2xl bg-muted px-3 py-1 text-sm text-foreground wrap-anywhere"
+        >
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LinkRow({
+  icon: Icon,
+  title,
+  detail,
+  action,
+}: {
+  icon: LucideIcon;
+  title: ReactNode;
+  detail?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
+        <Icon className="size-5" aria-hidden="true" />
+      </div>
+      <div className="min-w-0 flex-1 basis-32">
+        <p className="text-sm font-semibold text-foreground wrap-anywhere">
+          {title}
+        </p>
+        {detail && (
+          <p className="text-sm text-muted-foreground wrap-anywhere">
+            {detail}
+          </p>
+        )}
+      </div>
+      {action}
+    </li>
+  );
+}
+
+function OutsideLink({
+  href,
+  about,
+  children,
+}: {
+  href: string;
+  about: string;
+  children: string;
+}) {
+  return (
+    <Button asChild variant="outline" size="sm">
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+        <span className="sr-only"> {about} (opens in a new tab)</span>
+      </a>
+    </Button>
+  );
+}
+
+function SessionRow({ session }: { session: Session }) {
+  return (
+    <LinkRow
+      icon={Calendar}
+      title={session.title}
+      detail={
+        <span className="flex flex-wrap items-center gap-2">
+          {session.date && formatContentDate(session.date)}
+          {session.status && (
+            <Badge
+              variant={session.status === "ongoing" ? "success" : "secondary"}
+              className="capitalize"
+            >
+              {session.status}
+            </Badge>
+          )}
+        </span>
+      }
+      action={
+        session.link && (
+          <OutsideLink href={session.link} about={session.title}>
+            Join Meeting
+          </OutsideLink>
+        )
+      }
+    />
+  );
+}
+
+function LeadsSection({
+  leads,
+}: {
+  leads: NonNullable<InterestGroupDetail["leads"]>;
+}) {
+  const { visible, pager } = useCardPages(leads, LIST_SIZE);
+  if (leads.length === 0) return null;
+  return (
+    <Section title="Community Leads">
+      <ul className="divide-y divide-border">
+        {visible.map((person, index) => (
+          <PersonRow
+            key={person.muid ?? person.full_name ?? index}
+            {...person}
+            position="Lead"
+          />
+        ))}
+      </ul>
+      <CardPager label="leads" {...pager} />
+    </Section>
+  );
+}
+
+function BlogsSection({
+  blogs,
+}: {
+  blogs: NonNullable<InterestGroupDetail["top_blogs"]>;
+}) {
+  const { visible, pager } = useCardPages(blogs, LIST_SIZE);
+  if (blogs.length === 0) return null;
+  return (
+    <Section title="Top Blogs">
+      <ul className="divide-y divide-border">
+        {visible.map((blog) => (
+          <LinkRow
+            key={blog.url}
+            icon={BookOpen}
+            title={blog.title}
+            action={
+              <OutsideLink href={blog.url} about={blog.title}>
+                Read Article
+              </OutsideLink>
+            }
+          />
+        ))}
+      </ul>
+      <CardPager label="blogs" {...pager} />
+    </Section>
+  );
+}
+
+function PeopleGrid({
+  title,
+  people,
+}: {
+  title: string;
+  people: PersonCardProps[];
+}) {
+  const { visible, pager } = useCardPages(people, PEOPLE_SIZE);
+  if (people.length === 0) return null;
+  return (
+    <section aria-label={title} className="space-y-4">
+      <h2 className="text-lg font-bold text-foreground sm:text-xl">{title}</h2>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {visible.map((person) => (
+          <li key={`${person.tag}-${person.muid ?? person.name}`}>
+            <PersonCard {...person} />
+          </li>
+        ))}
+      </ul>
+      <CardPager label={title} {...pager} />
+    </section>
+  );
+}
+
+type Member = NonNullable<InterestGroupDetail["mentors"]>[number];
+
+const toCard =
+  (tag: string) =>
+  (person: Member): PersonCardProps => ({
+    name: person.full_name || "—",
+    muid: person.muid,
+    picture: person.profile_pic,
+    detail: person.muid,
+    tag,
+    links: buildSocialLinks(person.socials),
+  });
+
+function PeopleTab({ group }: { group: InterestGroupDetail }) {
+  const mentorsAndFollows: PersonCardProps[] = [
+    ...(group.mentors ?? []).map(toCard("Mentor")),
+    ...(group.people_to_follow ?? []).map((person) => ({
+      name: person.name,
+      muid: undefined,
+      picture: undefined,
+      detail: person.designation,
+      tag: "To follow",
+      links: person.twitter
+        ? [
+            {
+              href: `https://twitter.com/${person.twitter.replace("@", "")}`,
+              label: person.twitter,
+            },
+          ]
+        : [],
+    })),
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PeopleGrid
+        title="People to Follow and Mentors"
+        people={mentorsAndFollows}
+      />
+      <PeopleGrid
+        title="Think Tank"
+        people={(group.thinktank ?? []).map(toCard("Think tank"))}
+      />
+    </div>
+  );
+}
+
+function OfficeHoursTab({
+  schedule,
+  sessions,
+}: {
+  schedule?: string | null;
+  sessions: Session[];
+}) {
+  const { visible, pager } = useCardPages(sessions, LIST_SIZE);
+  return (
+    <Section title="Office Hours Sessions">
+      <ul className="divide-y divide-border">
+        {schedule && (
+          <LinkRow icon={Clock} title="Usual time" detail={schedule} />
+        )}
+        {visible.map((session) => (
+          <SessionRow key={session.id} session={session} />
+        ))}
+      </ul>
+      <CardPager label="sessions" {...pager} />
+      <Button asChild variant="outline" size="sm">
+        <Link href="/dashboard/weekly-twitches">View All Office Hours</Link>
+      </Button>
+    </Section>
+  );
+}
+
+function AboutTab({
+  group,
+  nextSession,
+  circlesHref,
+}: {
+  group: InterestGroupDetail;
+  nextSession?: Session;
+  /** Undefined for visitors, who can't open the circle list. */
+  circlesHref?: string;
+}) {
+  const prerequisites = group.prerequisites ?? [];
+  const careers = group.career_opportunities ?? [];
+  const blogs = group.top_blogs ?? [];
+  // Shown as photos here; the People tab names everyone.
+  const thinkTank = group.thinktank ?? [];
+  const hasMain =
+    group.about || prerequisites.length || careers.length || blogs.length;
+  const hasQuickLinks = group.office_hours || group.resource || nextSession;
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="min-w-0 space-y-4 lg:col-span-2">
+        {!hasMain && (
+          <StateDisplay
+            variant="no-results"
+            className="rounded-2xl border border-border bg-card"
+            title="This group is just getting started"
+            description="Its leads are still writing the details."
+            action={
+              circlesHref ? (
+                <Button asChild>
+                  <Link href={circlesHref}>See learning circles</Link>
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
+        {group.about && (
+          <Section title="About">
+            <MarkdownRenderer content={group.about} className="text-sm" />
+          </Section>
+        )}
+        {(prerequisites.length > 0 || careers.length > 0) && (
+          <div
+            className={cn(
+              "grid gap-4",
+              prerequisites.length > 0 &&
+                careers.length > 0 &&
+                "sm:grid-cols-2",
+            )}
+          >
+            {prerequisites.length > 0 && (
+              <Section title="Prerequisites">
+                <ChipList items={prerequisites} />
+              </Section>
+            )}
+            {careers.length > 0 && (
+              <Section title="Career Opportunities">
+                <ChipList items={careers} />
+              </Section>
+            )}
+          </div>
+        )}
+        <BlogsSection blogs={blogs} />
+      </div>
+
+      <div className="min-w-0 space-y-4">
+        {hasQuickLinks && (
+          <Section title="Quick Links">
+            <ul className="divide-y divide-border">
+              {group.office_hours && (
+                <LinkRow
+                  icon={Clock}
+                  title="Office Hours"
+                  detail={group.office_hours}
+                />
+              )}
+              {group.resource && (
+                <LinkRow
+                  icon={Link2}
+                  title="Resources"
+                  action={
+                    <OutsideLink href={group.resource} about="the resources">
+                      Open
+                    </OutsideLink>
+                  }
+                />
+              )}
+              {nextSession && <SessionRow session={nextSession} />}
+            </ul>
+          </Section>
+        )}
+        <LeadsSection leads={group.leads ?? []} />
+        {thinkTank.length > 0 && (
+          <Section title="Think Tank">
+            <div className="flex items-center gap-3">
+              <div className="flex -space-x-2" aria-hidden="true">
+                {thinkTank.slice(0, STACK_SIZE).map((person, index) => (
+                  <PersonPhoto
+                    key={person.muid ?? person.full_name ?? index}
+                    name={person.full_name || "—"}
+                    picture={person.profile_pic}
+                    className="border-2 border-card"
+                  />
+                ))}
+              </div>
+              <p className="text-sm text-foreground">
+                {thinkTank.length}{" "}
+                {thinkTank.length === 1 ? "member" : "members"}
+              </p>
+            </div>
+          </Section>
+        )}
+        <Section title="Need help?">
+          <p className="text-sm text-muted-foreground">
+            Have questions? Reach out to the leads or think tank members.
+          </p>
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <Skeleton className="h-36 rounded-3xl sm:h-52" />
+      <Skeleton className="h-44 rounded-3xl" />
+      <Skeleton className="h-11 w-full max-w-md rounded-full" />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <Skeleton className="h-36 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+        </div>
+        <Skeleton className="h-80 rounded-2xl" />
+      </div>
+    </div>
+  );
 }
 
 export function InterestGroupDetailClient({
   learningCircles,
+  circleCount,
 }: InterestGroupDetailClientProps) {
   const params = useParams();
   const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
-  const { data, isLoading, error } = useInterestGroupDetail(id || "");
+  const { data, isLoading, error, refetch } = useInterestGroupDetail(id || "");
   const group = data?.response?.interestGroup;
 
-  if (isLoading) {
+  const back = (
+    <BackLink href="/dashboard/interest-groups">Interest Groups</BackLink>
+  );
+
+  if (!group) {
     return (
-      <div className="flex min-h-[50vh] sm:min-h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex gap-2">
-            <div className="h-3 w-3 animate-bounce rounded-full bg-primary [animation-delay:-0.3s]" />
-            <div className="h-3 w-3 animate-bounce rounded-full bg-primary [animation-delay:-0.15s]" />
-            <div className="h-3 w-3 animate-bounce rounded-full bg-primary" />
-          </div>
-          <p className="text-sm font-medium text-muted-foreground">
-            Loading interest group…
-          </p>
-        </div>
+      <div className="w-full space-y-4">
+        {back}
+        {isLoading ? (
+          <DetailSkeleton />
+        ) : error && !isNotFoundError(error) ? (
+          <QueryErrorState
+            title="We couldn't load this interest group"
+            error={error}
+            onRetry={() => refetch()}
+          />
+        ) : (
+          <StateDisplay
+            variant="not-found"
+            titleAs="h1"
+            title="We can't find this interest group"
+            description="It may have been renamed."
+            action={
+              <Button asChild>
+                <Link href="/dashboard/interest-groups">
+                  All interest groups
+                </Link>
+              </Button>
+            }
+          />
+        )}
       </div>
     );
   }
 
-  if (error || !group) {
-    const isServerError =
-      error &&
-      "status" in error &&
-      typeof error.status === "number" &&
-      error.status >= 500;
-    return (
-      <div className="w-full space-y-6">
-        <BackLink href="/dashboard/interest-groups">Interest groups</BackLink>
-        <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-8 text-center">
-          <h3 className="text-lg font-semibold text-destructive">
-            {isServerError ? "Server Error" : "Interest Group Not Found"}
-          </h3>
-          <p className="mt-2 text-sm text-destructive/80">
-            {isServerError
-              ? "We're experiencing technical difficulties loading this interest group. Please try again later or contact support if the issue persists."
-              : "The interest group you're looking for doesn't exist or has been removed."}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Helpers ───────────────────────────────────────────────
   const cluster = getClusterStyle(group.category);
-  const officeHoursSessions = (group.media_content_links ?? []).filter(
+  const sessions = (group.media_content_links ?? []).filter(
     (link) =>
       link.content_type === "office_hours" && link.status !== "completed",
   );
-
-  const OFFICE_HOURS_STATUS_COLORS: Record<string, string> = {
-    upcoming: "app-status-applied",
-    ongoing: "app-status-accepted",
-    completed: "ig-status-cancelled",
-  };
-
-  const hasContent =
-    group.about ||
-    group.prerequisites?.length ||
-    group.career_opportunities?.length ||
-    group.top_blogs?.length ||
-    group.people_to_follow?.length ||
-    group.mentors?.length ||
-    group.leads?.length ||
-    group.thinktank ||
-    group.office_hours ||
-    group.resource ||
-    officeHoursSessions.length ||
-    group.community_partners?.length;
+  const nextSession =
+    sessions.find((session) => session.status === "ongoing") ?? sessions[0];
+  const peopleCount =
+    (group.mentors?.length ?? 0) +
+    (group.people_to_follow?.length ?? 0) +
+    (group.thinktank?.length ?? 0);
+  const projects = group.impact_projects ?? [];
 
   return (
-    <div className="w-full space-y-6">
-      <BackLink href="/dashboard/interest-groups">Interest groups</BackLink>
+    <div className="w-full space-y-4">
+      {back}
 
       {group.cover_image && (
-        <div className="relative h-36 overflow-hidden rounded-2xl empty:hidden sm:h-52">
+        <div className="relative h-36 overflow-hidden rounded-3xl empty:hidden sm:h-52">
           <RemoteImage
             src={group.cover_image}
             alt=""
@@ -139,20 +537,23 @@ export function InterestGroupDetailClient({
         </div>
       )}
 
-      <header className="flex items-start gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <IGIcon
-          key={group.id}
-          src={group.icon_image ?? group.icon}
-          size={56}
-          className={cn("rounded-xl border-0", cluster?.chipClass)}
-        />
-        <div className="min-w-0 flex-1 space-y-3">
-          <h1 className="text-2xl font-bold text-foreground wrap-anywhere md:text-3xl">
+      <header className="flex flex-col gap-4 rounded-3xl bg-brand-blue/5 bg-[radial-gradient(circle_at_85%_60%,color-mix(in_oklab,var(--brand-blue)_35%,transparent),transparent_45%)] p-5 sm:flex-row sm:items-center sm:justify-between md:px-7 md:py-6">
+        <div className="min-w-0 space-y-3">
+          <h1 className="font-display text-3xl font-bold text-foreground wrap-anywhere">
             {group.name}
           </h1>
           <div className="flex flex-wrap items-center gap-2">
             {group.category && (
-              <Badge variant="secondary" className={cluster?.chipClass}>
+              <Badge
+                variant="secondary"
+                className={cn("gap-1.5", cluster?.chipClass)}
+              >
+                {cluster && (
+                  <span
+                    aria-hidden="true"
+                    className={cn("size-1.5 rounded-full", cluster.dotClass)}
+                  />
+                )}
                 {cluster?.label ?? group.category}
               </Badge>
             )}
@@ -184,477 +585,79 @@ export function InterestGroupDetailClient({
             </p>
           )}
         </div>
+        <div className="relative self-end sm:mr-8 sm:self-center">
+          <Sparkle
+            aria-hidden="true"
+            className="absolute top-2 -left-12 size-5 fill-foreground text-foreground"
+          />
+          <Sparkle
+            aria-hidden="true"
+            className="absolute -top-2 -right-8 size-7 fill-foreground text-foreground"
+          />
+          <IGIcon
+            key={group.id}
+            src={group.icon_image ?? group.icon}
+            size={112}
+            className={cn("rounded-3xl border-0", cluster?.chipClass)}
+          />
+        </div>
       </header>
 
-      {/* ── Content grid ── */}
-      <div className="grid gap-6 md:gap-8 lg:grid-cols-12 min-w-0">
-        {/* Main column */}
-        <div className="space-y-6 md:space-y-8 lg:col-span-8 min-w-0">
-          {/* About */}
-          {group.about && (
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <div className="mb-4 sm:mb-6 flex items-center gap-3">
-                <div className="rounded-xl bg-brand-blue/10 p-2 text-brand-blue">
-                  <AlignLeft className="h-5 w-5 sm:h-6 sm:w-6" />
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-                  About
-                </h2>
-              </div>
-              <MarkdownRenderer
-                content={group.about}
-                className="text-sm sm:text-base"
-              />
-            </div>
+      <Tabs key={group.id} defaultValue="about" className="gap-4">
+        <TabsList className="justify-start overflow-x-auto">
+          <TabsTrigger value="about">About</TabsTrigger>
+          {learningCircles && (
+            <TabsTrigger value="circles">
+              Learning Circles {circleCount}
+            </TabsTrigger>
           )}
-
-          {learningCircles}
-
-          {/* Prerequisites */}
-          {group.prerequisites && group.prerequisites.length > 0 && (
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <div className="mb-4 sm:mb-6 flex items-center gap-3">
-                <div className="rounded-xl bg-brand-blue/10 p-2 text-brand-blue">
-                  <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-                  Prerequisites
-                </h2>
-              </div>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {group.prerequisites.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-3 p-3 rounded-xl bg-muted/30 border border-transparent hover:border-border transition-colors"
-                  >
-                    <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-blue" />
-                    <span className="text-sm font-medium text-foreground/90 leading-relaxed">
-                      {item}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {peopleCount > 0 && (
+            <TabsTrigger value="people">People {peopleCount}</TabsTrigger>
           )}
-
-          {/* Career Opportunities */}
-          {group.career_opportunities &&
-            group.career_opportunities.length > 0 && (
-              <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                <div className="mb-4 sm:mb-6 flex items-center gap-3">
-                  <div className="rounded-xl bg-brand-blue/10 p-2 text-brand-blue">
-                    <Briefcase className="h-5 w-5 sm:h-6 sm:w-6" />
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-                    Career Opportunities
-                  </h2>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  {group.career_opportunities.map((opp) => (
-                    <span
-                      key={opp}
-                      className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-sm font-medium text-foreground"
-                    >
-                      {opp}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-          {/* Top Blogs */}
-          {group.top_blogs && group.top_blogs.length > 0 && (
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <div className="mb-4 sm:mb-6 flex items-center gap-3">
-                <div className="rounded-xl bg-brand-blue/10 p-2 text-brand-blue">
-                  <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-                  Top Blogs
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 justify-items-stretch">
-                {group.top_blogs.map((blog) => (
-                  <a
-                    key={blog.url}
-                    href={blog.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col justify-between rounded-2xl border border-border/60 bg-muted/20 p-4 sm:p-5 transition-all hover:bg-card hover:border-primary/30 hover:shadow-md group/card"
-                  >
-                    <span className="text-sm sm:text-base font-semibold text-foreground group-hover/card:text-primary transition-colors line-clamp-2">
-                      {blog.title}
-                    </span>
-                    <div className="mt-3 sm:mt-4 flex items-center gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      <span>Read Article</span>
-                      <ExternalLink className="h-3 w-3 transition-transform group-hover/card:translate-x-1" />
-                    </div>
-                  </a>
-                ))}
-              </div>
-            </div>
+          {projects.length > 0 && (
+            <TabsTrigger value="projects">
+              Impact projects {projects.length}
+            </TabsTrigger>
           )}
-
-          {/* People to Follow */}
-          {group.people_to_follow && group.people_to_follow.length > 0 && (
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <div className="mb-4 sm:mb-6 flex items-center gap-3">
-                <div className="rounded-xl bg-brand-blue/10 p-2 text-brand-blue">
-                  <Users className="h-5 w-5 sm:h-6 sm:w-6" />
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-                  People to Follow
-                </h2>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {group.people_to_follow.map((person) => (
-                  <div
-                    key={person.name}
-                    className="flex w-full min-w-0 items-start gap-3 sm:gap-4 rounded-2xl border border-border/60 bg-muted/20 p-4 sm:p-5 transition-all hover:border-border hover:bg-card hover:shadow-sm overflow-hidden"
-                  >
-                    <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full bg-muted text-sm sm:text-lg font-bold text-muted-foreground">
-                      {person.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold text-foreground">{person.name}</p>
-                      {person.designation && (
-                        <p className="text-sm text-muted-foreground">
-                          {person.designation}
-                        </p>
-                      )}
-                      {person.twitter && (
-                        <a
-                          href={`https://twitter.com/${person.twitter.replace("@", "")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline hover:text-primary/80"
-                        >
-                          <Twitter className="h-3 w-3" />
-                          {person.twitter}
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          {sessions.length > 0 && (
+            <TabsTrigger value="office-hours">Office hours</TabsTrigger>
           )}
+        </TabsList>
 
-          {/* Mentors – full cards in main column */}
-          {group.mentors && group.mentors.length > 0 && (
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <div className="mb-4 sm:mb-6 flex items-center gap-3">
-                <div className="rounded-xl bg-brand-blue/10 p-2 text-brand-blue">
-                  <Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-                  Mentors
-                </h2>
-              </div>
-              <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 place-items-stretch">
-                {group.mentors.map((mentor, i) => (
-                  <PersonCard
-                    key={mentor.muid ?? mentor.full_name ?? i}
-                    {...mentor}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+        <TabsContent value="about">
+          <AboutTab
+            group={group}
+            nextSession={nextSession}
+            circlesHref={
+              learningCircles
+                ? `/dashboard/interest-groups/${group.id}/learning-circles`
+                : undefined
+            }
+          />
+        </TabsContent>
+        {learningCircles && (
+          <TabsContent value="circles">{learningCircles}</TabsContent>
+        )}
+        {peopleCount > 0 && (
+          <TabsContent value="people">
+            <PeopleTab group={group} />
+          </TabsContent>
+        )}
+        {projects.length > 0 && (
+          <TabsContent value="projects">
+            <IgImpactProjects projects={projects} />
+          </TabsContent>
+        )}
+        {sessions.length > 0 && (
+          <TabsContent value="office-hours">
+            <OfficeHoursTab schedule={group.office_hours} sessions={sessions} />
+          </TabsContent>
+        )}
+      </Tabs>
 
-          {/* No content fallback */}
-          {!hasContent && (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-8 sm:p-16 text-center">
-              <div className="rounded-full bg-muted p-3 sm:p-4 mb-3 sm:mb-4">
-                <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                No Details Yet
-              </h3>
-              <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-md">
-                This interest group is brand new and hasn't been populated with
-                details yet. Check back soon!
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* ── Sidebar ── */}
-        <div className="space-y-6 lg:col-span-4 min-w-0">
-          <div className="space-y-6 lg:sticky lg:top-23">
-            {/* Quick Links */}
-            <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              <div className="border-b border-border/50 bg-muted/30 px-4 sm:px-6 py-3 sm:py-4">
-                <h3 className="text-base sm:text-lg font-bold text-foreground">
-                  Quick Links
-                </h3>
-              </div>
-              <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
-                {/* Office Hours */}
-                {group.office_hours && (
-                  <div className="flex items-start gap-4">
-                    <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning">
-                      <Clock className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        Office Hours
-                      </p>
-                      <p className="mt-1 text-sm font-semibold text-foreground">
-                        {group.office_hours}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {group.resource && (
-                  <div className="pt-2">
-                    <Button className="w-full" asChild>
-                      <Link
-                        href={group.resource}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                        Access Resources
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {officeHoursSessions.length > 0 && (
-              <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                <div className="border-b border-border/50 bg-muted/30 px-4 sm:px-6 py-3 sm:py-4">
-                  <h3 className="text-base sm:text-lg font-bold text-foreground">
-                    Office Hours Sessions
-                  </h3>
-                </div>
-                <div className="p-4 sm:p-6 space-y-3">
-                  {officeHoursSessions.map((session) => (
-                    <div
-                      key={session.id}
-                      className="flex items-start gap-3 rounded-xl border border-border/60 bg-muted/20 p-3"
-                    >
-                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning">
-                        <Clock className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-semibold text-foreground line-clamp-2">
-                            {session.title}
-                          </p>
-                          {session.status && (
-                            <span
-                              className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
-                                OFFICE_HOURS_STATUS_COLORS[session.status] ?? ""
-                              }`}
-                            >
-                              {session.status}
-                            </span>
-                          )}
-                        </div>
-                        {session.date && (
-                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Calendar className="h-3 w-3" />
-                            {formatContentDate(session.date)}
-                          </p>
-                        )}
-                        {session.link && (
-                          <a
-                            href={session.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            Join Meeting
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                  <Link
-                    href="/dashboard/weekly-twitches"
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-all hover:border-primary/50 hover:text-primary"
-                  >
-                    View All Office Hours
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {group.thinktank && group.thinktank.length > 0 && (
-              <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                <div className="border-b border-border/50 bg-muted/30 px-4 sm:px-6 py-3 sm:py-4">
-                  <h3 className="text-base sm:text-lg font-bold text-foreground">
-                    Think Tanks
-                  </h3>
-                </div>
-                <div className="p-6">
-                  <div className="space-y-3">
-                    {group.thinktank.map((person, i) => (
-                      <PersonCard
-                        key={person.muid ?? person.full_name ?? i}
-                        {...person}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {group.leads && group.leads.length > 0 && (
-              <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                <div className="border-b border-border/50 bg-muted/30 px-4 sm:px-6 py-3 sm:py-4">
-                  <h3 className="text-base sm:text-lg font-bold text-foreground">
-                    Community Leads
-                  </h3>
-                </div>
-                <div className="p-6">
-                  <div className="space-y-3">
-                    {group.leads.map((lead, i) => (
-                      <PersonCard
-                        key={lead.muid ?? lead.full_name ?? i}
-                        {...lead}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ── Community Partners ── */}
-            {/*   {group.community_partners &&
-              group.community_partners.length > 0 && (
-                <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                  <div className="border-b border-border/50 bg-muted/30 px-4 sm:px-6 py-3 sm:py-4">
-                    <div className="flex items-center gap-2">
-                      <Handshake className="h-4 w-4 text-primary" />
-                      <h3 className="text-base sm:text-lg font-bold text-foreground">
-                        Community Partners
-                      </h3>
-                    </div>
-                  </div>
-                  <div className="p-4 sm:p-6 space-y-3">
-                    {group.community_partners.map((partner) => {
-                      const partnerHref = partner.website || undefined;
-                      const PartnerLink = partnerHref
-                        ? (props: AnchorHTMLAttributes<HTMLAnchorElement>) => (
-                            <a
-                              href={partnerHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              {...props}
-                            />
-                          )
-                        : undefined;
-                      const cardContent = (
-                        <div className="flex items-start gap-3">
-                          <RemoteImage
-                            src={partner.logo_key}
-                            alt={partner.name}
-                            width={40}
-                            height={40}
-                            className="h-10 w-10 shrink-0 rounded-xl object-contain border border-border/60 bg-background p-1"
-                            fallback={
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-sm">
-                                {partner.name.charAt(0).toUpperCase()}
-                              </div>
-                            }
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-foreground truncate">
-                              {partner.name}
-                            </p>
-                            {partner.description && (
-                              <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-                                {partner.description}
-                              </p>
-                            )}
-                            {(partner.linkedin ||
-                              partner.github ||
-                              partner.website ||
-                              partner.instagram) && (
-                              <div className="flex items-center gap-2 mt-1.5">
-                                {partner.website && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-xs font-medium text-primary">
-                                    <Globe className="h-3 w-3" />
-                                    Website
-                                  </span>
-                                )}
-                                {partner.linkedin && (
-                                  <a
-                                    href={partner.linkedin}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={`${partner.name} LinkedIn`}
-                                    className="text-muted-foreground hover:text-brand-blue transition-colors"
-                                  >
-                                    <Linkedin className="h-3.5 w-3.5" />
-                                  </a>
-                                )}
-                                {partner.github && (
-                                  <a
-                                    href={partner.github}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={`${partner.name} GitHub`}
-                                    className="text-muted-foreground hover:text-foreground transition-colors"
-                                  >
-                                    <Github className="h-3.5 w-3.5" />
-                                  </a>
-                                )}
-                                {partner.instagram && (
-                                  <a
-                                    href={partner.instagram}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={`${partner.name} Instagram`}
-                                    className="text-muted-foreground hover:text-chart-5 transition-colors"
-                                  >
-                                    <Instagram className="h-3.5 w-3.5" />
-                                  </a>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                      return (
-                        <Card
-                          key={partner.id}
-                          className="rounded-2xl border border-border/60 bg-muted/20 p-3 transition-all hover:border-primary/30 hover:bg-card"
-                        >
-                          {PartnerLink ? (
-                            <PartnerLink className="block text-left hover:opacity-80 transition-opacity">
-                              {cardContent}
-                            </PartnerLink>
-                          ) : (
-                            cardContent
-                          )}
-                        </Card>
-                      );
-                    })}
-                  </div>
-                </div>
-              )} */}
-
-            {/* Support / Help Box */}
-            <div className="rounded-2xl border border-border bg-card p-4 text-center sm:p-6">
-              <p className="text-sm font-medium text-muted-foreground">
-                Need help or have questions? Reach out to the leads or think
-                tank members.
-              </p>
-            </div>
-
-            {/* Release 1.91: impact projects ship with the IG detail. */}
-            <IgImpactProjects projects={group.impact_projects ?? []} />
-          </div>
-        </div>
-      </div>
+      {ARE_PARTNERS_READY && (
+        <IgCommunityPartners partners={group.community_partners ?? []} />
+      )}
     </div>
   );
 }

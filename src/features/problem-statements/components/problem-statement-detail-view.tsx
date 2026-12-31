@@ -239,6 +239,7 @@ function DetailContent({ statement }: { statement: ProblemStatement }) {
               {submittedCount > 0 && ` · ${submittedCount} submitted`}
             </span>
           </div>
+          <ProblemStatementOnBehalfOf user={curator} className="text-sm" />
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -267,7 +268,7 @@ function DetailContent({ statement }: { statement: ProblemStatement }) {
           />
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-23 lg:self-start">
+        <aside className="lg:sticky lg:top-23 lg:self-start">
           <Card className="gap-4 rounded-2xl">
             <CardHeader>
               <CardTitle className="text-base">Your participation</CardTitle>
@@ -297,17 +298,6 @@ function DetailContent({ statement }: { statement: ProblemStatement }) {
               />
             </CardContent>
           </Card>
-
-          {curator && (
-            <Card className="rounded-2xl py-4">
-              <CardContent className="px-4">
-                <ProblemStatementOnBehalfOf
-                  user={curator}
-                  className="text-sm"
-                />
-              </CardContent>
-            </Card>
-          )}
         </aside>
       </div>
     </div>

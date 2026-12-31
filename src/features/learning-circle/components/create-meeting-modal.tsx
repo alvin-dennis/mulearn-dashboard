@@ -9,11 +9,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Calendar } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,7 +45,7 @@ import {
   isMeetTimeValid,
 } from "../utils/meet-time-validation";
 
-const DAYS_OF_WEEK = [
+export const DAYS_OF_WEEK = [
   { value: 1, label: "Monday" },
   { value: 2, label: "Tuesday" },
   { value: 3, label: "Wednesday" },
@@ -242,18 +242,11 @@ export function CreateMeetingModal({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="max-w-none gap-0 sm:max-w-xl">
         {/* ── Header ── */}
-        <SheetHeader className="shrink-0 flex-row items-center gap-3.5 border-b border-border px-6 py-5 pr-14">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-            <Calendar className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <SheetTitle className="text-lg font-bold">
-              Schedule a Meeting
-            </SheetTitle>
-            <SheetDescription className="text-xs">
-              Set up a time to collaborate with your circle
-            </SheetDescription>
-          </div>
+        <SheetHeader className="shrink-0 border-b border-border px-6 py-5 pr-14">
+          <SheetTitle>Schedule a Meeting</SheetTitle>
+          <SheetDescription>
+            Set up a time to collaborate with your circle
+          </SheetDescription>
         </SheetHeader>
 
         <form
@@ -263,11 +256,11 @@ export function CreateMeetingModal({
           {/* ── Scrollable form body ── */}
           <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
             {/* Row 1: Title + Description */}
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-5">
               <div className="space-y-2">
                 <Label
                   htmlFor="title"
-                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Meeting Title
                 </Label>
@@ -287,16 +280,16 @@ export function CreateMeetingModal({
               <div className="space-y-2">
                 <Label
                   htmlFor="description"
-                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
-                  Description
+                  Agenda
                 </Label>
                 <Textarea
                   id="description"
-                  placeholder="What will be discussed..."
-                  rows={1}
+                  placeholder="What will be discussed"
+                  rows={3}
                   {...register("description")}
-                  className="resize-none rounded-xl border-border/40"
+                  className="resize-none"
                 />
                 {errors.description && (
                   <p className="text-xs font-medium text-destructive">
@@ -309,7 +302,7 @@ export function CreateMeetingModal({
             {/* Row 2: Mode + Platform */}
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Label className="text-sm font-medium text-foreground">
                   Meeting Mode
                 </Label>
                 <Select
@@ -319,7 +312,7 @@ export function CreateMeetingModal({
                     if (value === "offline") setValue("platform", null);
                   }}
                 >
-                  <SelectTrigger className="rounded-xl border-border/40">
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select mode" />
                   </SelectTrigger>
                   <SelectContent>
@@ -330,7 +323,7 @@ export function CreateMeetingModal({
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Label className="text-sm font-medium text-foreground">
                   {mode === "online" ? "Platform" : "Location"}
                 </Label>
                 {mode === "online" ? (
@@ -347,7 +340,7 @@ export function CreateMeetingModal({
                         )
                       }
                     >
-                      <SelectTrigger className="rounded-xl border-border/40">
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select platform" />
                       </SelectTrigger>
                       <SelectContent>
@@ -388,7 +381,7 @@ export function CreateMeetingModal({
               <div className="space-y-2">
                 <Label
                   htmlFor="meet_place"
-                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Meeting Link
                 </Label>
@@ -417,7 +410,7 @@ export function CreateMeetingModal({
               <div className="space-y-2">
                 <Label
                   htmlFor="meet_time"
-                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Date &amp; Time
                 </Label>
@@ -444,7 +437,7 @@ export function CreateMeetingModal({
               <div className="space-y-2">
                 <Label
                   htmlFor="duration"
-                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Duration (hours)
                 </Label>
@@ -467,11 +460,20 @@ export function CreateMeetingModal({
             {/* Row 5: Recurrence */}
             <div className="rounded-xl border border-border/40 bg-muted/20 p-5 space-y-4">
               <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id="is_recurring"
-                  className="h-4 w-4 rounded border-border/60 text-primary focus:ring-primary/30"
-                  {...register("is_recurring")}
+                <Controller
+                  control={control}
+                  name="is_recurring"
+                  render={({ field }) => (
+                    <Checkbox
+                      id="is_recurring"
+                      ref={field.ref}
+                      checked={field.value}
+                      onBlur={field.onBlur}
+                      onCheckedChange={(checked) =>
+                        field.onChange(checked === true)
+                      }
+                    />
+                  )}
                 />
                 <div>
                   <Label
@@ -491,7 +493,7 @@ export function CreateMeetingModal({
                 <div className="space-y-3 pt-1">
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <Label className="text-sm font-medium text-foreground">
                         Frequency
                       </Label>
                       <Select
@@ -503,7 +505,7 @@ export function CreateMeetingModal({
                           setValue("recurrence", null);
                         }}
                       >
-                        <SelectTrigger className="rounded-xl border-border/40">
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select frequency" />
                         </SelectTrigger>
                         <SelectContent>
@@ -516,7 +518,7 @@ export function CreateMeetingModal({
                     <div className="space-y-2">
                       <Label
                         htmlFor="recurrence"
-                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                        className="text-sm font-medium text-foreground"
                       >
                         {recurrenceType === "monthly"
                           ? "Day of month"
@@ -528,7 +530,7 @@ export function CreateMeetingModal({
                             setValue("recurrence", parseInt(value, 10))
                           }
                         >
-                          <SelectTrigger className="rounded-xl border-border/40">
+                          <SelectTrigger className="w-full">
                             <SelectValue placeholder="Select day" />
                           </SelectTrigger>
                           <SelectContent>
@@ -564,14 +566,8 @@ export function CreateMeetingModal({
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">
-                      Date & time above
-                    </span>{" "}
-                    = when this specific meeting happens. &nbsp;
-                    <span className="font-medium text-foreground">
-                      Cadence below
-                    </span>{" "}
-                    = the regular day used to suggest future dates.
+                    The date above is for this meeting only. The day here is
+                    used to suggest the next ones.
                   </p>
                 </div>
               )}

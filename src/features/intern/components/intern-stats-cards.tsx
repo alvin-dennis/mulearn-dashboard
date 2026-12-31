@@ -1,6 +1,6 @@
-import { Star, Target, Trophy } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatPanel } from "@/components/ui/stat-panel";
 import { useInternOverview, useLeaderboardMe } from "../hooks/use-intern";
 
 const RANK_MILESTONE_MESSAGES = {
@@ -66,97 +66,60 @@ const getRankMilestone = (rank: number | string) => {
 };
 
 export function InternStatsCards() {
-  const { data: overview, isLoading: isOverviewLoading } = useInternOverview();
-  const { data: meRank, isLoading: isMeLoading } = useLeaderboardMe();
+  const overviewQuery = useInternOverview();
+  const rankQuery = useLeaderboardMe();
+  const overview = overviewQuery.data;
 
-  const isLoading = isOverviewLoading || isMeLoading;
-
-  if (isLoading) {
+  if (overviewQuery.isLoading || rankQuery.isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
-          <Card
-            key={i}
-            className="border-border/40 bg-card/50 backdrop-blur-sm"
-          >
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-4 rounded-full" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <Skeleton className="h-8 w-32" />
-              <Skeleton className="h-4 w-20" />
-            </CardContent>
-          </Card>
-        ))}
+      <div className="@container rounded-3xl bg-brand-blue/10 p-2 sm:p-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 @xl:grid-cols-3">
+          {["karma", "rank", "tasks"].map((stat) => (
+            <div
+              key={stat}
+              className="space-y-2 rounded-2xl bg-card p-3 last:col-span-2 sm:p-4 @xl:last:col-span-1"
+            >
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-4 w-28 max-w-full" />
+              <Skeleton className="h-3 w-24 max-w-full" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
-  const totalKarma = overview?.total_intern_karma ?? 0;
-  const teamName = overview?.team?.name ?? "—";
-  const userRank = meRank?.rank ?? "—";
+  if (!overview) {
+    return (
+      <QueryErrorState
+        title="We couldn't load your numbers"
+        error={overviewQuery.error}
+        onRetry={() => overviewQuery.refetch()}
+      />
+    );
+  }
 
-  const completedTasks = overview?.completed_tasks ?? 0;
+  const userRank = rankQuery.data?.rank;
 
   return (
-    <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-3">
-      {/* Karma Card */}
-      <Card className="relative overflow-hidden group border-border/40 bg-card/50 backdrop-blur-sm transition-all hover:bg-card hover:shadow-xl hover:-translate-y-1">
-        <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 rounded-full blur-3xl transition-all bg-chart-1/10 group-hover:bg-chart-1/20" />
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">
-            Total Karma
-          </CardTitle>
-          <Star className="h-4 w-4 text-chart-1" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-3xl font-bold tabular-nums text-foreground">
-            {totalKarma.toLocaleString()}
-          </div>
-          <p className="text-xs text-muted-foreground mt-2 font-medium">
-            Currently in <span className="text-success">{teamName}</span>
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Leaderboard Rank Card */}
-      <Card className="relative overflow-hidden group border-border/40 bg-card/50 backdrop-blur-sm transition-all hover:bg-card hover:shadow-xl hover:-translate-y-1">
-        <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 rounded-full blur-3xl transition-all bg-chart-2/10 group-hover:bg-chart-2/20" />
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">
-            Global Rank
-          </CardTitle>
-          <Trophy className="h-4 w-4 text-chart-2" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-3xl font-bold tabular-nums text-foreground">
-            #{userRank}
-          </div>
-          <p className="text-xs text-chart-2 mt-2 font-medium">
-            {getRankMilestone(userRank)}
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Completed Tasks Card */}
-      <Card className="relative overflow-hidden group border-border/40 bg-card/50 backdrop-blur-sm transition-all hover:bg-card hover:shadow-xl hover:-translate-y-1">
-        <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 rounded-full blur-3xl transition-all bg-chart-4/10 group-hover:bg-chart-4/20" />
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">
-            Completed Tasks
-          </CardTitle>
-          <Target className="h-4 w-4 text-chart-4" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-3xl font-bold tabular-nums text-foreground">
-            {completedTasks}
-          </div>
-          <p className="text-xs text-muted-foreground mt-2 font-medium">
-            Tasks completed so far
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <StatPanel
+      label="Your internship in numbers"
+      stats={[
+        {
+          label: "Intern Karma",
+          value: overview.total_intern_karma.toLocaleString(),
+        },
+        {
+          label: "Intern Rank",
+          value: userRank ? `#${userRank.toLocaleString()}` : "Not ranked yet",
+          detail: getRankMilestone(userRank ?? "—"),
+        },
+        {
+          label: "Completed Tasks",
+          value: overview.completed_tasks.toLocaleString(),
+          detail: "Tasks completed so far",
+        },
+      ]}
+    />
   );
 }

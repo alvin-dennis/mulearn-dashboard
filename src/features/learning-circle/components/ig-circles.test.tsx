@@ -61,30 +61,43 @@ beforeEach(() => {
 });
 
 describe("IgLearningCircles", () => {
-  it("shows the group's first 6 circles and links to its full list", async () => {
+  it("pages the group's circles 10 at a time and links to its full list", async () => {
     respondWith(40);
     renderWithClient(<IgLearningCircles igId="ig-1" />);
 
     expect(
-      await screen.findByRole("link", { name: /see all 40/i }),
-    ).toHaveAttribute(
+      await screen.findAllByRole("link", { name: /^Circle 1-/ }),
+    ).toHaveLength(10);
+    expect(screen.getByRole("link", { name: "View all" })).toHaveAttribute(
       "href",
       "/dashboard/interest-groups/ig-1/learning-circles",
     );
-    expect(screen.getAllByText(/^Circle /)).toHaveLength(6);
     expect(mocks.getCircles).toHaveBeenCalledWith(
-      expect.objectContaining({ ig: "ig-1", page: 1 }),
+      expect.objectContaining({ ig: "ig-1", page: 1, perPage: 10 }),
     );
+
+    fireEvent.click(screen.getByRole("button", { name: "Go to next page" }));
+    expect(
+      await screen.findByRole("link", { name: "Circle 2-0" }),
+    ).toBeInTheDocument();
   });
 
-  it("has no See all when every circle is shown", async () => {
-    respondWith(6);
+  it("says so when the group has no circles", async () => {
+    respondWith(0);
     renderWithClient(<IgLearningCircles igId="ig-1" />);
 
-    await screen.findByText("Circle 1-0");
-    expect(screen.queryByRole("link", { name: /see all/i })).toBeNull();
+    expect(
+      await screen.findByText("No circles in this group yet"),
+    ).toBeInTheDocument();
   });
 });
+
+/** The card's title link; its button also holds the title, for screen readers. */
+const findCircle = (name: string) => screen.findByRole("link", { name });
+
+const openTab = (name: RegExp) =>
+  // Radix tabs switch on mouse down, not on click.
+  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
 
 describe("IgCircleList", () => {
   it("filters and paginates through the backend, restarting at page 1", async () => {
@@ -93,16 +106,16 @@ describe("IgCircleList", () => {
     const next = () => screen.findByRole("button", { name: "Go to next page" });
 
     fireEvent.click(await next());
-    await screen.findByText("Circle 2-0");
+    await findCircle("Circle 2-0");
 
-    fireEvent.click(screen.getByRole("button", { name: "Pending" }));
+    openTab(/^Pending/);
     await waitFor(() =>
       expect(mocks.getCircles).toHaveBeenLastCalledWith(
         expect.objectContaining({ ig: "ig-1", status: "pending", page: 1 }),
       ),
     );
 
-    fireEvent.change(screen.getByRole("searchbox"), {
+    fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "react" },
     });
     await waitFor(() =>
@@ -118,7 +131,7 @@ describe("IgCircleList", () => {
   });
 
   it("keeps focus on Next while loading and on the last page, ignoring clicks", async () => {
-    respondWith(24);
+    respondWith(18);
     renderWithClient(<IgCircleList igId="ig-1" />);
     const next = await screen.findByRole("button", { name: "Go to next page" });
 
@@ -128,7 +141,7 @@ describe("IgCircleList", () => {
     // jsdom keeps focus on natively disabled buttons, so check that directly.
     expect(next).not.toBeDisabled();
 
-    await screen.findByText("Circle 2-0");
+    await findCircle("Circle 2-0");
     expect(next).toHaveFocus();
     expect(next).not.toBeDisabled();
 
@@ -148,13 +161,13 @@ describe("IgCircleList", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Go to next page" }),
     );
-    await screen.findByText("Circle 2-0");
+    await findCircle("Circle 2-0");
 
-    fireEvent.click(screen.getByRole("button", { name: "Pending" }));
-    await screen.findByText("Circle 1-0");
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    openTab(/^Pending/);
+    await findCircle("Circle 1-0");
+    openTab(/^All/);
 
-    expect(await screen.findByText("Circle 1-0")).toBeInTheDocument();
-    expect(screen.queryByText("Circle 2-0")).toBeNull();
+    expect(await findCircle("Circle 1-0")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Circle 2-0" })).toBeNull();
   });
 });

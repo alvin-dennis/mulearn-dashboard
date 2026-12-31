@@ -20,7 +20,6 @@
  */
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, UserRound, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -28,14 +27,6 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   Form,
   FormControl,
@@ -55,6 +46,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { SkillSearchInput } from "@/components/ui/skill-search-input";
 import { useCompanyVerificationList } from "@/features/manage-companies";
 import { useCommunities } from "@/features/onboarding";
@@ -313,18 +312,18 @@ export function ProblemStatementFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl lg:max-w-4xl">
-        <DialogHeader className="shrink-0 border-b border-border px-6 pt-6 pb-4 text-left">
-          <DialogTitle>
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="max-w-full gap-0 sm:max-w-2xl">
+        <SheetHeader className="shrink-0 border-b border-border px-6 pt-6 pr-14 pb-4 text-left">
+          <SheetTitle className="text-xl">
             {isEditing ? "Edit Problem Statement" : "New Problem Statement"}
-          </DialogTitle>
-          <DialogDescription>
+          </SheetTitle>
+          <SheetDescription>
             {isEditing
               ? "Changes to a published statement are visible to learners right away."
               : "Saved as a draft. Publish it from its page when it's ready."}
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
         <Form {...form}>
           <form
@@ -499,7 +498,7 @@ export function ProblemStatementFormDialog({
                     </FormControl>
                     <FormDescription>
                       {(field.value ?? []).length}/{MAX_SKILLS}
-                      {" — press Enter or comma to add."}
+                      {". Press Enter or comma to add."}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -511,40 +510,26 @@ export function ProblemStatementFormDialog({
                   <p className="text-sm font-medium text-foreground">
                     Curated and supported by
                   </p>
-                  {mentioned ? (
-                    <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm">
-                      <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      <span className="truncate font-medium text-foreground">
-                        {mentioned.full_name}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        ({mentioned.muid})
-                      </span>
-                      <button
-                        type="button"
-                        className="ml-auto rounded-sm opacity-60 transition-opacity hover:opacity-100 disabled:pointer-events-none"
-                        onClick={() => setMentioned(null)}
-                        disabled={isPending}
-                        aria-label="Remove mentioned user"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <MuidSearchInput
-                      onSelectUser={(user) =>
-                        setMentioned({
-                          muid: user.muid,
-                          full_name: user.full_name,
-                        })
+                  <MuidSearchInput
+                    selectedUser={
+                      mentioned && {
+                        muid: mentioned.muid,
+                        name: mentioned.full_name,
                       }
-                      placeholder="Search a user by name or muid…"
-                      disabled={isPending}
-                    />
-                  )}
+                    }
+                    onSelectUser={(user) =>
+                      setMentioned({
+                        muid: user.muid,
+                        full_name: user.full_name,
+                      })
+                    }
+                    onClear={() => setMentioned(null)}
+                    placeholder="Search a user by name or muid…"
+                    disabled={isPending}
+                  />
                   <p className="text-sm text-muted-foreground">
-                    Optional. Mention the user this statement is drafted for —
-                    they'll get a notification.
+                    Optional. Mention the user this statement is drafted for.
+                    They'll get a notification.
                   </p>
                 </div>
               )}
@@ -574,7 +559,7 @@ export function ProblemStatementFormDialog({
               />
             </div>
 
-            <DialogFooter className="shrink-0 gap-2 border-t border-border px-6 py-4">
+            <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t border-border px-6 py-4">
               <Button
                 type="button"
                 variant="outline"
@@ -584,13 +569,12 @@ export function ProblemStatementFormDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="animate-spin" />}
-                {isEditing ? "Save Changes" : "Create Draft"}
+                {isPending ? "Saving…" : isEditing ? "Save" : "Save draft"}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

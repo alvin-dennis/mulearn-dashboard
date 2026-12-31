@@ -11,7 +11,7 @@ export { CardPager, useCardPages } from "./components/card-pager";
 export { ChartCard } from "./components/chart-card";
 export { KarmaBadge } from "./components/karma-badge";
 export { LevelBadge } from "./components/level-badge";
-export { PersonCell } from "./components/person-cell";
+export { PersonAvatar, PersonCell } from "./components/person-cell";
 export { RegionDashboard } from "./components/region-dashboard";
 export {
   type ListState,

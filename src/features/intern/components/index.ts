@@ -16,6 +16,7 @@ export {
 } from "./activity-detail-dialog";
 export { QuestLog } from "./activity-log";
 export { QuestLogHistory } from "./activity-log-history";
+export { ChoiceGroup } from "./choice-group";
 export {
   ComplexityAnswers,
   ComplexityQuestionnaire,
@@ -23,8 +24,10 @@ export {
   getComplexityError,
   type TComplexityValue,
 } from "./complexity-questionnaire";
+export { Facts, TextBlock } from "./detail-parts";
 export { InternDateInput } from "./intern-date-input";
 export { InternDetailDialog } from "./intern-detail-dialog";
+export { InternFootnote } from "./intern-footnote";
 export { InternHeader } from "./intern-header";
 export { InternPageHeader } from "./intern-page-header";
 export { InternStatsCards } from "./intern-stats-cards";

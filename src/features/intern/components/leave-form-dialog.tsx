@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSubmitLeave } from "../hooks/use-intern";
+import type { TLeaveSubmitPayload } from "../types";
 import { getISTDateString } from "../utils/intern-helpers";
 import { InternDateInput } from "./intern-date-input";
 
@@ -33,221 +33,194 @@ interface LeaveFormDialogProps {
 const LEAVE_MAX_DAYS = 30;
 const LEAVE_MAX_AHEAD_DAYS = 90;
 
-// Intern dates are IST, not the browser's calendar.
-const getTodayDateString = () => getISTDateString();
-const getMaxEndDateString = () => getISTDateString(LEAVE_MAX_AHEAD_DAYS);
+type LeaveErrors = Partial<Record<"start" | "end" | "reason", string>>;
+
+/** Whole days covered, counting both ends. 0 when the dates are unusable. */
+function countDays(start: string, end: string): number {
+  if (!start || !end) return 0;
+  const days = (Date.parse(end) - Date.parse(start)) / 86_400_000 + 1;
+  return days > 0 ? days : 0;
+}
+
+function getErrors(start: string, end: string, reason: string): LeaveErrors {
+  const errors: LeaveErrors = {};
+  if (!start) errors.start = "Pick a start date.";
+  else if (start < getISTDateString()) {
+    errors.start = "The start date can't be in the past.";
+  }
+  if (!end) errors.end = "Pick an end date.";
+  else if (start && end < start) {
+    errors.end = "The end date can't be before the start date.";
+  } else if (end > getISTDateString(LEAVE_MAX_AHEAD_DAYS)) {
+    errors.end = `Leave can end at most ${LEAVE_MAX_AHEAD_DAYS} days from today.`;
+  } else if (countDays(start, end) > LEAVE_MAX_DAYS) {
+    errors.end = `One request can cover at most ${LEAVE_MAX_DAYS} days.`;
+  }
+  if (!reason.trim()) errors.reason = "Say why you need this leave.";
+  return errors;
+}
 
 export function LeaveFormDialog({ open, onOpenChange }: LeaveFormDialogProps) {
-  const [leaveType, setLeaveType] = useState<"SICK" | "CASUAL" | "EMERGENCY">(
-    "CASUAL",
-  );
+  const [leaveType, setLeaveType] =
+    useState<TLeaveSubmitPayload["leave_type"]>("CASUAL");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [reason, setReason] = useState("");
-  const [daysCount, setDaysCount] = useState(0);
+  const [hasTried, setHasTried] = useState(false);
 
   const submitMutation = useSubmitLeave();
 
   useEffect(() => {
-    if (open) {
-      const todayStr = getTodayDateString();
-      setStartDate(todayStr);
-      setEndDate(todayStr);
-      setReason("");
-      setLeaveType("CASUAL");
-    }
+    if (!open) return;
+    // Intern dates are IST, not the browser's calendar.
+    const today = getISTDateString();
+    setStartDate(today);
+    setEndDate(today);
+    setReason("");
+    setLeaveType("CASUAL");
+    setHasTried(false);
   }, [open]);
 
-  useEffect(() => {
-    if (startDate && endDate) {
-      const start = new Date(startDate);
-      const end = new Date(endDate);
-      const diffTime = end.getTime() - start.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-      setDaysCount(diffDays > 0 ? diffDays : 0);
-    } else {
-      setDaysCount(0);
-    }
-  }, [startDate, endDate]);
+  const days = countDays(startDate, endDate);
+  const errors = getErrors(startDate, endDate, reason);
+  const shown = hasTried ? errors : {};
 
   const handleSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
-
-    if (!startDate || !endDate) {
-      toast.error("Please select both start and end dates");
-      return;
-    }
-
-    const todayStr = getTodayDateString();
-    if (startDate < todayStr) {
-      toast.error("Start date cannot be in the past");
-      return;
-    }
-
-    if (new Date(startDate) > new Date(endDate)) {
-      toast.error("End date cannot be before start date");
-      return;
-    }
-
-    if (daysCount > LEAVE_MAX_DAYS) {
-      toast.error(`A leave request can cover at most ${LEAVE_MAX_DAYS} days`);
-      return;
-    }
-
-    if (endDate > getMaxEndDateString()) {
-      toast.error(
-        `End date cannot be more than ${LEAVE_MAX_AHEAD_DAYS} days ahead`,
-      );
-      return;
-    }
-
-    if (!reason.trim()) {
-      toast.error("Please provide a reason for the leave");
-      return;
-    }
-
+    setHasTried(true);
+    if (Object.keys(errors).length > 0) return;
     submitMutation.mutate(
       {
         leave_type: leaveType,
         start_date: startDate,
         end_date: endDate,
-        reason: reason,
+        reason,
       },
-      {
-        onSuccess: () => {
-          onOpenChange(false);
-          const todayStr = getTodayDateString();
-          setStartDate(todayStr);
-          setEndDate(todayStr);
-          setReason("");
-          setLeaveType("CASUAL");
-        },
-      },
+      { onSuccess: () => onOpenChange(false) },
     );
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card/95 backdrop-blur-xl border-border/60 w-full max-w-[calc(100%-2rem)] sm:max-w-md p-4 sm:p-6 rounded-2xl max-h-[calc(100vh-2rem)] flex flex-col">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-xl font-semibold text-foreground">
-            Apply for Leave
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Submit a leave request. Your coordinator will review it.
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Apply for Leave</DialogTitle>
+          <DialogDescription>
+            Your Lead reviews every request.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 w-full">
-          <div className="space-y-5 pt-2 my-2 pr-1 overflow-y-auto w-full min-w-0 flex-1">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex min-h-0 flex-col gap-4"
+        >
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-1">
             <div className="space-y-2">
-              <Label className="text-xs font-medium text-muted-foreground">
-                Leave Type
-              </Label>
+              <Label htmlFor="leave-form-type">Leave Type</Label>
               <Select
                 value={leaveType}
-                onValueChange={(val) =>
-                  setLeaveType(val as "SICK" | "CASUAL" | "EMERGENCY")
+                onValueChange={(value) =>
+                  setLeaveType(value as TLeaveSubmitPayload["leave_type"])
                 }
               >
-                <SelectTrigger className="w-full h-10 font-medium text-xs border-border/40 bg-background/50">
-                  <SelectValue placeholder="Select Type" />
+                <SelectTrigger id="leave-form-type" className="w-full">
+                  <SelectValue />
                 </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="bg-card border-border/60 font-bold"
-                >
-                  <SelectItem value="CASUAL" className="text-xs">
-                    Casual Leave
-                  </SelectItem>
-                  <SelectItem value="SICK" className="text-xs">
-                    Sick Leave
-                  </SelectItem>
-                  <SelectItem value="EMERGENCY" className="text-xs">
-                    Emergency Leave
-                  </SelectItem>
+                <SelectContent position="popper">
+                  <SelectItem value="CASUAL">Casual Leave</SelectItem>
+                  <SelectItem value="SICK">Sick Leave</SelectItem>
+                  <SelectItem value="EMERGENCY">Emergency Leave</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="leave-form-start"
-                  className="text-xs font-medium text-muted-foreground"
-                >
-                  Start Date
-                </Label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                id="leave-form-start"
+                label="Start Date"
+                error={shown.start}
+              >
                 <InternDateInput
                   id="leave-form-start"
-                  min={getTodayDateString()}
+                  min={getISTDateString()}
                   value={startDate}
                   onChange={setStartDate}
                 />
-              </div>
-              <div className="space-y-2">
-                <Label
-                  htmlFor="leave-form-end"
-                  className="text-xs font-medium text-muted-foreground"
-                >
-                  End Date
-                </Label>
+              </Field>
+              <Field id="leave-form-end" label="End Date" error={shown.end}>
                 <InternDateInput
                   id="leave-form-end"
-                  min={startDate || getTodayDateString()}
-                  max={getMaxEndDateString()}
+                  min={startDate || getISTDateString()}
+                  max={getISTDateString(LEAVE_MAX_AHEAD_DAYS)}
                   value={endDate}
                   onChange={setEndDate}
                 />
-              </div>
+              </Field>
             </div>
 
-            {daysCount > 0 && (
-              <div className="p-3 bg-muted/30 border border-border/20 rounded-xl flex items-center justify-between text-xs gap-2">
-                <span className="font-medium text-muted-foreground">
-                  Calculated Duration
-                </span>
-                <span className="font-semibold text-brand-blue tabular-nums">
-                  {daysCount} {daysCount === 1 ? "Day" : "Days"}
-                </span>
-              </div>
+            {days > 0 && (
+              <p
+                aria-live="polite"
+                className="rounded-xl bg-brand-blue/10 px-4 py-3 text-sm font-semibold text-brand-blue"
+              >
+                Duration: {days} {days === 1 ? "day" : "days"}
+              </p>
             )}
 
-            <div className="space-y-2">
-              <Label className="text-xs font-medium text-muted-foreground">
-                Reason / Notes
-              </Label>
+            <Field id="leave-form-reason" label="Reason" error={shown.reason}>
               <Textarea
-                required
-                placeholder="Provide a clear description of the leave..."
+                id="leave-form-reason"
+                rows={4}
                 value={reason}
+                aria-invalid={Boolean(shown.reason)}
+                aria-describedby={
+                  shown.reason ? "leave-form-reason-error" : undefined
+                }
                 onChange={(e) => setReason(e.target.value)}
-                className="min-h-[100px] bg-background/50 border-border/40 font-semibold focus:ring-brand-blue/30 resize-none p-3 sm:p-4 text-xs"
               />
-            </div>
+            </Field>
           </div>
 
-          <DialogFooter className="pt-4 gap-2">
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={submitMutation.isPending}
-              className="gap-2 text-xs h-10 shadow-lg"
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              variant="trusty"
-              disabled={submitMutation.isPending}
-              className="gap-2 text-xs h-10 shadow-lg"
-            >
-              {submitMutation.isPending ? "Submitting..." : "Apply Leave"}
+            <Button type="submit" disabled={submitMutation.isPending}>
+              {submitMutation.isPending ? "Sending…" : "Send request"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Field({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

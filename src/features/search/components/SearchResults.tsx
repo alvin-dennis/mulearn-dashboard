@@ -1,83 +1,123 @@
 "use client";
 
-import { Spinner } from "@/components/ui/spinner";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
-import type { CampusSearchResult, UserSearchResult } from "../schemas";
-import { CampusSearchCard } from "./CampusSearchCard";
-import { UserSearchCard } from "./UserSearchCard";
+import { useInfiniteScroll } from "../hooks/useInfiniteScroll";
+import type { useInfiniteSearch } from "../hooks/useInfiniteSearch";
 
-interface BaseSearchResultsProps {
-  searchQuery: string;
-  isLoading: boolean;
-  isError: boolean;
-  loadMoreRef: React.RefObject<HTMLDivElement>;
-  hasNextPage: boolean;
+const GRID_CLASS = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+
+/** Placeholders in the shape of the result cards. */
+export function SearchCardsSkeleton({ count = 8 }: { count?: number }) {
+  return (
+    <div className={GRID_CLASS} aria-busy="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
+          key={index}
+          className="space-y-3 rounded-2xl border border-border bg-card p-4"
+        >
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-20 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-5 w-full max-w-32" />
+              <Skeleton className="h-3 w-full max-w-28" />
+              <Skeleton className="h-5 w-16 rounded-full" />
+            </div>
+          </div>
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-6 w-28 rounded-full" />
+          <Skeleton className="h-8 w-full rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
-interface UserSearchResultsProps extends BaseSearchResultsProps {
-  type: "user";
-  data: UserSearchResult[] | undefined;
+interface SearchResultsProps<T> {
+  /** What useSearchUsers, useSearchMentors or useSearchCampuses returns. */
+  search: ReturnType<typeof useInfiniteSearch<T>>;
+  /** Unique across the results. */
+  getKey: (item: T) => string;
+  renderCard: (item: T) => ReactNode;
+  /** Plural, such as "learners". */
+  noun: string;
+  empty: { title: string; description: string };
+  /** Clears whatever hides the results. Leave out when nothing is set. */
+  onClear?: () => void;
+  clearLabel?: string;
 }
 
-interface CampusSearchResultsProps extends BaseSearchResultsProps {
-  type: "campus";
-  data: CampusSearchResult[] | undefined;
-}
+/** The cards of one search tab. More load as people scroll down. */
+export function SearchResults<T>({
+  search,
+  getKey,
+  renderCard,
+  noun,
+  empty,
+  onClear,
+  clearLabel = "Clear search",
+}: SearchResultsProps<T>) {
+  const { items, total, isLoading, error, hasNextPage, isFetchingNextPage } =
+    search;
+  const loadMoreRef = useInfiniteScroll({
+    onLoadMore: search.fetchNextPage,
+    // After an error, wait for Retry instead of asking again and again. The
+    // skeletons replace the end marker, so start watching again after them.
+    hasMore: hasNextPage && !error && !isLoading,
+    isLoading: isFetchingNextPage,
+  });
 
-type SearchResultsProps = UserSearchResultsProps | CampusSearchResultsProps;
+  if (isLoading) return <SearchCardsSkeleton />;
+  if (error && items.length === 0) {
+    return (
+      <QueryErrorState
+        title={`The ${noun} didn't load`}
+        error={error}
+        onRetry={() => search.refetch()}
+      />
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <StateDisplay
+        variant="no-results"
+        title={empty.title}
+        description={empty.description}
+        action={
+          onClear && (
+            <Button type="button" variant="outline" onClick={onClear}>
+              {clearLabel}
+            </Button>
+          )
+        }
+      />
+    );
+  }
 
-export function SearchResults({
-  searchQuery,
-  isLoading,
-  isError,
-  data,
-  loadMoreRef,
-  hasNextPage,
-  type,
-}: SearchResultsProps) {
   return (
     <div className="space-y-4">
-      {/* Minimum query length message */}
-      {searchQuery.length < 3 && (
-        <p className="text-center text-muted-foreground">
-          Enter at least 3 characters to search
-        </p>
-      )}
-
-      {/* Error state */}
-      {isError && (
-        <p className="text-center text-destructive">
-          Failed to load results. Please try again.
-        </p>
-      )}
-
-      {/* Empty state */}
-      {data?.length === 0 && searchQuery.length >= 3 && !isLoading && (
-        <StateDisplay
-          variant="no-results"
-          size="sm"
-          description={`No ${type === "user" ? "members" : "campuses"} match "${searchQuery}". Try a different path and keep exploring.`}
+      <p className="text-sm text-muted-foreground">
+        {total.toLocaleString()} {noun}
+      </p>
+      <ul className={GRID_CLASS}>
+        {items.map((item) => (
+          <li key={getKey(item)}>{renderCard(item)}</li>
+        ))}
+      </ul>
+      {isFetchingNextPage ? (
+        <SearchCardsSkeleton count={4} />
+      ) : error ? (
+        <QueryErrorState
+          title={`More ${noun} didn't load`}
+          error={error}
+          onRetry={() => search.fetchNextPage()}
         />
-      )}
-
-      {/* Results */}
-      {data?.map((item) =>
-        type === "user" ? (
-          <UserSearchCard key={item.id} user={item as UserSearchResult} />
-        ) : (
-          <CampusSearchCard key={item.id} campus={item as CampusSearchResult} />
-        ),
-      )}
-
-      {/* Infinite scroll trigger */}
-      {hasNextPage && <div ref={loadMoreRef} className="h-10" />}
-
-      {/* Loading indicator */}
-      {isLoading && searchQuery.length >= 3 && (
-        <div className="flex justify-center py-8">
-          <Spinner className="h-8 w-8" />
-        </div>
-      )}
+      ) : null}
+      {hasNextPage && !error && <div ref={loadMoreRef} className="h-10" />}
     </div>
   );
 }

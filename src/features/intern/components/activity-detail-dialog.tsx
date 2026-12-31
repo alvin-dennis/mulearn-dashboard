@@ -1,7 +1,7 @@
 "use client";
 
-import { Clock, Edit2, HelpCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,7 +35,6 @@ import type {
   TMonthlyReview,
   TMonthlyReviewPayload,
   TMonthlyReviewStatus,
-  TTaskAppraisal,
   TTimesheet,
   TTimesheetUpdatePayload,
 } from "../types";
@@ -46,6 +45,7 @@ import {
   formatTaskStatus,
   isTimesheetEditable,
 } from "../utils/intern-helpers";
+import { Facts, TextBlock } from "./detail-parts";
 import { TaskKarmaChip, TaskStateBadge } from "./task-state-badge";
 import {
   AppraisalResult,
@@ -110,45 +110,93 @@ export function getActivityBadge(activity: UnifiedActivity) {
   );
 }
 
+const SOFT_RED =
+  "border-destructive/20 bg-destructive/10 text-destructive shadow-none hover:bg-destructive/10";
+
 export function getActivityStatusBadge(status: string) {
   switch (status) {
     case "SUBMITTED":
-      return (
-        <div className="bg-success/15 text-success border border-success/30 font-semibold text-xs rounded-full px-2.5 py-0.5 flex items-center gap-1 shrink-0">
-          Submitted
-        </div>
-      );
+      return <Badge variant="success">Submitted</Badge>;
     case "MISSING":
-      return (
-        <div className="bg-destructive/15 text-destructive border border-destructive/30 font-semibold text-xs rounded-full px-2.5 py-0.5 flex items-center gap-1 shrink-0">
-          Missing
-        </div>
-      );
+      return <Badge className={SOFT_RED}>Missing</Badge>;
     case "APPROVED":
-      return (
-        <div className="bg-success/15 text-success border border-success/30 font-semibold text-xs rounded-full px-2.5 py-0.5 flex items-center gap-1 shrink-0">
-          Approved
-        </div>
-      );
+      return <Badge variant="success">Approved</Badge>;
     case "PENDING":
-      return (
-        <div className="bg-warning/15 text-warning border border-warning/30 font-semibold text-xs rounded-full px-2.5 py-0.5 shrink-0">
-          Pending
-        </div>
-      );
+      return <Badge variant="warning">Pending</Badge>;
     case "REJECTED":
-      return (
-        <div className="bg-destructive/15 text-destructive border border-destructive/30 font-semibold text-xs rounded-full px-2.5 py-0.5 shrink-0">
-          Rejected
-        </div>
-      );
+      return <Badge className={SOFT_RED}>Rejected</Badge>;
     default:
-      return (
-        <div className="bg-muted text-muted-foreground border border-border font-semibold text-xs rounded-full px-2.5 py-0.5 shrink-0">
-          {status}
-        </div>
-      );
+      return <Badge variant="secondary">{status}</Badge>;
   }
+}
+
+/** Task name with its status on the right. */
+function TaskLine({
+  children,
+  status,
+}: {
+  children: ReactNode;
+  status: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 text-sm">
+      <span className="min-w-0 font-medium text-foreground wrap-anywhere">
+        {children}
+      </span>
+      <span className="shrink-0 text-xs font-semibold text-brand-blue">
+        {formatTaskStatus(status)}
+      </span>
+    </div>
+  );
+}
+
+const LIST_CLASS =
+  "divide-y divide-border rounded-xl border border-border px-4 *:py-3";
+
+function TextField({
+  id,
+  label,
+  value,
+  onChange,
+  maxLength,
+  rows = 2,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  maxLength: number;
+  rows?: number;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={maxLength}
+        rows={rows}
+      />
+    </div>
+  );
+}
+
+function TaskView({ task }: { task: TInternTask }) {
+  return (
+    <>
+      <Facts
+        items={[
+          ["Category", task.category || "—"],
+          ["Complexity", task.complexity || "—"],
+          ["Karma", <TaskKarmaChip key="karma" task={task} />],
+        ]}
+      />
+      <TextBlock label="Task Description" text={task.description} />
+      <TaskSubmissionSummary task={task} />
+      {task.appraisal && <AppraisalResult appraisal={task.appraisal} />}
+    </>
+  );
 }
 
 interface ActivityDetailDialogProps {
@@ -203,7 +251,7 @@ export function ActivityDetailDialog({
     }
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the item changes
+  // Reset only when the item changes.
   useEffect(resetForm, [selectedItem]);
 
   const editTimesheetMutation = useEditTimesheet();
@@ -223,7 +271,7 @@ export function ActivityDetailDialog({
     !!monthlyPrefill?.window_open &&
     monthlyPrefill.year === selectedMonthlyReview.year &&
     monthlyPrefill.month === selectedMonthlyReview.month;
-  const isMonthlyLocked = !canEditMonthlyReview || !isEditMode;
+  const isEditingReview = canEditMonthlyReview && isEditMode;
   const monthlyEditError = !selectedMonthlyReview
     ? null
     : ![mrReview, mrLearnings, mrChallenges, mrNextPlan].some((v) => v.trim())
@@ -275,7 +323,7 @@ export function ActivityDetailDialog({
     selectedItem?.type === "timesheet"
       ? canEditTimesheet
       : canEditMonthlyReview;
-  const isTimesheetLocked = !canEditTimesheet || !isEditMode;
+  const isEditingTimesheet = canEditTimesheet && isEditMode;
 
   const tsHoursNum = Number(tsHours);
   const timesheetEditError =
@@ -294,489 +342,340 @@ export function ActivityDetailDialog({
   const isSaving =
     editTimesheetMutation.isPending || editMonthlyReviewMutation.isPending;
 
+  const renderTimesheet = (ts: TTimesheet) => (
+    <>
+      <Facts
+        items={[
+          ["Entry Date", formatDateOnly(ts.entry_date)],
+          ...(isEditingTimesheet
+            ? []
+            : ([["Hours Worked", Number(ts.hours) || ts.hours]] as [
+                string,
+                ReactNode,
+              ][])),
+          ...(ts.team
+            ? ([
+                [
+                  "Team",
+                  `${ts.team.name}${ts.is_current_team === false ? " (previous team)" : ""}`,
+                ],
+              ] as [string, ReactNode][])
+            : []),
+        ]}
+      />
+
+      {ts.task && ts.task.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-foreground">
+            Task Updates
+          </h3>
+          <ul className={LIST_CLASS}>
+            {ts.task.map((t) => (
+              <li key={t.task_id}>
+                <TaskLine status={t.status}>{t.title}</TaskLine>
+                {t.remark && (
+                  <p className="mt-1 text-sm text-muted-foreground wrap-anywhere">
+                    {t.remark}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {isEditingTimesheet ? (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="ts-hours">Hours Worked</Label>
+            <Input
+              id="ts-hours"
+              type="number"
+              step="0.25"
+              min="0.25"
+              max="24"
+              value={tsHours}
+              onChange={(e) => setTsHours(e.target.value)}
+            />
+          </div>
+          <TextField
+            id="ts-description"
+            label="Work Description"
+            value={tsDescription}
+            onChange={setTsDescription}
+            maxLength={2000}
+            rows={4}
+          />
+          <TextField
+            id="ts-blockers"
+            label="Blockers"
+            value={tsBlockers}
+            onChange={setTsBlockers}
+            maxLength={1000}
+          />
+          <TextField
+            id="ts-end-note"
+            label="End of Day Note"
+            value={tsEndOfDayNote}
+            onChange={setTsEndOfDayNote}
+            maxLength={1000}
+            rows={3}
+          />
+        </>
+      ) : (
+        <>
+          <TextBlock label="Work Description" text={ts.description} />
+          <TextBlock label="Blockers" text={ts.blockers || "None"} />
+          <TextBlock label="End of Day Note" text={ts.end_of_day_note} />
+          <TextBlock label="Last edit reason" text={ts.edit_reason} />
+        </>
+      )}
+
+      <TextBlock
+        label="Review note"
+        text={ts.review_note}
+        detail={ts.reviewed_by?.full_name}
+      />
+
+      {!canEditTimesheet && (
+        <p className="text-sm text-muted-foreground">
+          The edit window for this timesheet has closed.
+        </p>
+      )}
+
+      {isEditMode && (
+        <div className="space-y-2">
+          <Label htmlFor="ts-edit-reason">Edit Reason (Mandatory)</Label>
+          <Input
+            id="ts-edit-reason"
+            placeholder="e.g. Corrected description and hours"
+            value={tsEditReason}
+            maxLength={300}
+            onChange={(e) => setTsEditReason(e.target.value)}
+          />
+          {timesheetEditError && (
+            <p role="status" className="text-sm text-destructive">
+              {timesheetEditError}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  const renderReview = (review: TMonthlyReview) => {
+    const remarks = review.task_remarks;
+    return (
+      <>
+        <Facts
+          items={[
+            [
+              "Period",
+              `${formatDateOnly(review.period_start)} – ${formatDateOnly(review.period_end)}`,
+            ],
+            ["Leave Days", review.leave_days],
+            ...(isEditingReview
+              ? []
+              : ([
+                  [
+                    "Monthly Rating",
+                    remarks?.rating ? `${remarks.rating} / 5` : "Not rated",
+                  ],
+                ] as [string, ReactNode][])),
+          ]}
+        />
+
+        <TextBlock
+          label="Review note"
+          text={review.review_note}
+          detail={
+            review.reviewed_at &&
+            `Reviewed ${formatDateWithTime(review.reviewed_at)}`
+          }
+        />
+
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-foreground">
+            Tasks Completed
+          </h3>
+          {review.tasks_completed.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No completed tasks this month.
+            </p>
+          ) : (
+            <ul className={LIST_CLASS}>
+              {review.tasks_completed.map((t) => (
+                <li key={t.task_id}>
+                  <TaskLine status={t.final_status}>
+                    {t.output_link ? (
+                      <a
+                        href={t.output_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-brand-blue underline-offset-4 hover:underline"
+                      >
+                        {t.title}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      t.title
+                    )}
+                  </TaskLine>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {isEditingReview ? (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="mr-rating">Monthly Rating</Label>
+              <Select value={mrRating} onValueChange={setMrRating}>
+                <SelectTrigger id="mr-rating" className="w-full">
+                  <SelectValue placeholder="Not rated" />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {n} / 5
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <TextField
+              id="mr-learnings"
+              label="Learnings"
+              value={mrLearnings}
+              onChange={setMrLearnings}
+              maxLength={MONTHLY_REVIEW_FIELD_MAX}
+            />
+            <TextField
+              id="mr-challenges"
+              label="Challenges Faced"
+              value={mrChallenges}
+              onChange={setMrChallenges}
+              maxLength={MONTHLY_REVIEW_FIELD_MAX}
+            />
+            <TextField
+              id="mr-next-plan"
+              label="Next Month's Plan"
+              value={mrNextPlan}
+              onChange={setMrNextPlan}
+              maxLength={MONTHLY_REVIEW_FIELD_MAX}
+            />
+            <TextField
+              id="mr-review"
+              label="Monthly Review"
+              value={mrReview}
+              onChange={setMrReview}
+              maxLength={MONTHLY_REVIEW_TEXT_MAX}
+              rows={4}
+            />
+            <TextField
+              id="mr-blockers"
+              label="Blockers"
+              value={mrBlockers}
+              onChange={setMrBlockers}
+              maxLength={MONTHLY_REVIEW_FIELD_MAX}
+            />
+            <TextField
+              id="mr-suggestions"
+              label="Suggestions"
+              value={mrSuggestions}
+              onChange={setMrSuggestions}
+              maxLength={MONTHLY_REVIEW_FIELD_MAX}
+            />
+            {monthlyEditError && (
+              <p role="status" className="text-sm text-destructive">
+                {monthlyEditError}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <TextBlock label="Learnings" text={remarks?.learnings} />
+            <TextBlock
+              label="Challenges Faced"
+              text={remarks?.challenges_faced}
+            />
+            <TextBlock
+              label="Next Month's Plan"
+              text={remarks?.next_month_plan}
+            />
+            <TextBlock label="Monthly Review" text={review.monthly_review} />
+            <TextBlock label="Blockers" text={review.blockers} />
+            <TextBlock label="Suggestions" text={review.suggestions} />
+          </>
+        )}
+
+        {!canEditMonthlyReview && review.status === "PENDING" && (
+          <p className="text-sm text-muted-foreground">
+            The submission window for this review has closed.
+          </p>
+        )}
+      </>
+    );
+  };
+
   return (
     <Sheet open={!!selectedItem} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="max-w-full gap-0 sm:max-w-xl">
         {selectedItem && (
           <>
             <SheetHeader className="border-b pr-14">
-              <SheetTitle className="text-xl font-semibold text-foreground break-words">
-                {selectedItem.type === "timesheet"
+              <SheetTitle className="font-display text-xl font-bold text-foreground wrap-anywhere">
+                {selectedTimesheet
                   ? "Daily Timesheet"
                   : selectedMonthlyReview
                     ? `Monthly Review · ${formatReviewMonth(selectedMonthlyReview)}`
-                    : "Completed Task"}
+                    : (selectedItem.raw as TInternTask).title}
               </SheetTitle>
-              <SheetDescription className="text-xs font-medium text-muted-foreground mt-1 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
+              <SheetDescription>
                 {selectedItem.type === "completed_task"
                   ? "Completed on"
                   : "Submitted on"}{" "}
                 {selectedItem.dateStr}
               </SheetDescription>
+              <div>{getActivityBadge(selectedItem)}</div>
             </SheetHeader>
 
-            <div className="min-h-0 flex-1 overflow-y-auto space-y-4 p-4">
-              {/* Status and Points/Karma Banner */}
-              <div className="flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl border border-border/40 bg-background/40">
-                <div className="space-y-0.5">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Status
-                  </p>
-                  <div className="flex items-center gap-2 mt-1">
-                    {getActivityBadge(selectedItem)}
-                  </div>
-                </div>
-
-                {selectedItem.type === "completed_task" && (
-                  <div className="text-right">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Karma
-                    </p>
-                    <TaskKarmaChip task={selectedItem.raw as TInternTask} />
-                  </div>
-                )}
-              </div>
-
-              {/* Reviewer Note / Remarks */}
-              {selectedItem.type !== "completed_task" &&
-                (selectedItem.raw as TTimesheet | TMonthlyReview)
-                  .review_note && (
-                  <div className="p-3.5 rounded-xl border border-destructive/20 bg-destructive/5 space-y-1">
-                    <p className="text-xs font-semibold text-destructive flex items-center gap-1">
-                      <HelpCircle className="w-3.5 h-3.5" />
-                      Review Remarks
-                    </p>
-                    <p className="text-xs font-medium text-foreground leading-relaxed break-all">
-                      {
-                        (selectedItem.raw as TTimesheet | TMonthlyReview)
-                          .review_note
-                      }
-                    </p>
-                    {selectedMonthlyReview?.reviewed_at && (
-                      <p className="text-xs text-muted-foreground">
-                        Reviewed{" "}
-                        {formatDateWithTime(selectedMonthlyReview.reviewed_at)}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-              {/* Completed Task Fields */}
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+              {selectedTimesheet && renderTimesheet(selectedTimesheet)}
+              {selectedMonthlyReview && renderReview(selectedMonthlyReview)}
               {selectedItem.type === "completed_task" && (
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Category
-                    </Label>
-                    <Input
-                      value={(selectedItem.raw as TInternTask).category || ""}
-                      disabled={true}
-                      className="bg-background/50 border-border/50 font-medium cursor-not-allowed"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Complexity
-                    </Label>
-                    <Input
-                      value={(selectedItem.raw as TInternTask).complexity || ""}
-                      disabled={true}
-                      className="bg-background/50 border-border/50 font-medium cursor-not-allowed"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Task Description
-                    </Label>
-                    <Textarea
-                      value={
-                        (selectedItem.raw as TInternTask).description || ""
-                      }
-                      disabled={true}
-                      rows={4}
-                      className="bg-background/50 border-border/50 font-medium resize-none cursor-not-allowed"
-                    />
-                  </div>
-
-                  <TaskSubmissionSummary
-                    task={selectedItem.raw as TInternTask}
-                  />
-                  {(selectedItem.raw as TInternTask).appraisal && (
-                    <AppraisalResult
-                      appraisal={
-                        (selectedItem.raw as TInternTask)
-                          .appraisal as TTaskAppraisal
-                      }
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* Timesheet Form Fields */}
-              {selectedTimesheet && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">
-                        Entry Date
-                      </Label>
-                      <Input
-                        value={selectedTimesheet.entry_date}
-                        disabled
-                        className="bg-background/50 border-border/50 font-medium cursor-not-allowed"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">
-                        Hours Worked
-                      </Label>
-                      <Input
-                        type="number"
-                        step="0.25"
-                        min="0.25"
-                        max="24"
-                        value={tsHours}
-                        onChange={(e) => setTsHours(e.target.value)}
-                        disabled={isTimesheetLocked}
-                        className={`bg-background/50 border-border/50 font-medium ${isTimesheetLocked ? "cursor-not-allowed" : ""}`}
-                      />
-                    </div>
-                  </div>
-
-                  {selectedTimesheet.task &&
-                    selectedTimesheet.task.length > 0 && (
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium text-muted-foreground">
-                          Task Updates
-                        </Label>
-                        <ul className="space-y-1.5">
-                          {selectedTimesheet.task.map((t) => (
-                            <li
-                              key={t.task_id}
-                              className="rounded-lg border border-border/40 bg-background/40 px-3 py-2"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-foreground">
-                                  {t.title}
-                                </span>
-                                <span className="text-xs font-semibold text-brand-blue">
-                                  {formatTaskStatus(t.status)}
-                                </span>
-                              </div>
-                              {t.remark && (
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  {t.remark}
-                                </p>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Work Description
-                    </Label>
-                    <Textarea
-                      value={tsDescription}
-                      onChange={(e) => setTsDescription(e.target.value)}
-                      disabled={isTimesheetLocked}
-                      maxLength={2000}
-                      rows={4}
-                      className={`bg-background/50 border-border/50 font-medium resize-none ${isTimesheetLocked ? "cursor-not-allowed" : ""}`}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Blockers
-                    </Label>
-                    <Textarea
-                      value={tsBlockers}
-                      onChange={(e) => setTsBlockers(e.target.value)}
-                      disabled={isTimesheetLocked}
-                      maxLength={1000}
-                      rows={2}
-                      className={`bg-background/50 border-border/50 font-medium resize-none ${isTimesheetLocked ? "cursor-not-allowed" : ""}`}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      End of Day Note
-                    </Label>
-                    <Textarea
-                      value={tsEndOfDayNote}
-                      onChange={(e) => setTsEndOfDayNote(e.target.value)}
-                      disabled={isTimesheetLocked}
-                      maxLength={1000}
-                      rows={3}
-                      className={`bg-background/50 border-border/50 font-medium resize-none ${isTimesheetLocked ? "cursor-not-allowed" : ""}`}
-                    />
-                  </div>
-
-                  {selectedTimesheet.edit_reason && !isEditMode && (
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-semibold text-xs">
-                        Last edit reason:
-                      </span>{" "}
-                      {selectedTimesheet.edit_reason}
-                    </p>
-                  )}
-
-                  {selectedTimesheet.team && (
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-semibold text-xs">Team:</span>{" "}
-                      {selectedTimesheet.team.name}
-                      {selectedTimesheet.is_current_team === false &&
-                        " (previous team)"}
-                    </p>
-                  )}
-
-                  {selectedTimesheet.review_note && (
-                    <div className="p-3 rounded-xl border border-brand-blue/30 bg-brand-blue/5 text-xs space-y-1">
-                      <p className="text-xs font-semibold text-brand-blue">
-                        Review note
-                        {selectedTimesheet.reviewed_by &&
-                          ` · ${selectedTimesheet.reviewed_by.full_name}`}
-                      </p>
-                      <p className="text-foreground/90">
-                        {selectedTimesheet.review_note}
-                      </p>
-                    </div>
-                  )}
-
-                  {!canEditTimesheet && (
-                    <p className="text-xs text-muted-foreground">
-                      The edit window for this timesheet has closed.
-                    </p>
-                  )}
-
-                  {isEditMode && (
-                    <div className="space-y-1.5 p-3 rounded-xl border border-warning/30 bg-warning/5">
-                      <Label className="text-xs font-semibold text-warning">
-                        Edit Reason (Mandatory)
-                      </Label>
-                      <Input
-                        placeholder="e.g. Corrected description and hours"
-                        value={tsEditReason}
-                        maxLength={300}
-                        onChange={(e) => setTsEditReason(e.target.value)}
-                        className="bg-background/50 border-border/50 font-medium mt-1"
-                      />
-                      {timesheetEditError && (
-                        <p className="text-xs font-medium text-destructive">
-                          {timesheetEditError}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Monthly Review Fields */}
-              {selectedMonthlyReview && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">
-                        Period
-                      </Label>
-                      <Input
-                        value={`${formatDateOnly(selectedMonthlyReview.period_start)} – ${formatDateOnly(selectedMonthlyReview.period_end)}`}
-                        disabled
-                        className="bg-background/50 border-border/50 font-medium cursor-not-allowed"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">
-                        Leave Days
-                      </Label>
-                      <Input
-                        value={String(selectedMonthlyReview.leave_days)}
-                        disabled
-                        className="bg-background/50 border-border/50 font-medium cursor-not-allowed"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Tasks Completed
-                    </Label>
-                    {selectedMonthlyReview.tasks_completed.length === 0 ? (
-                      <p className="text-xs text-muted-foreground italic">
-                        No completed tasks this month.
-                      </p>
-                    ) : (
-                      <ul className="space-y-1.5">
-                        {selectedMonthlyReview.tasks_completed.map((t) => (
-                          <li
-                            key={t.task_id}
-                            className="rounded-lg border border-border/40 bg-background/40 px-3 py-2 flex items-center justify-between gap-2"
-                          >
-                            <span className="text-xs font-bold text-foreground">
-                              {t.output_link ? (
-                                <a
-                                  href={t.output_link}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="hover:underline"
-                                >
-                                  {t.title}
-                                </a>
-                              ) : (
-                                t.title
-                              )}
-                            </span>
-                            <span className="text-xs font-semibold text-brand-blue">
-                              {formatTaskStatus(t.final_status)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Monthly Rating
-                    </Label>
-                    <Select
-                      value={mrRating}
-                      onValueChange={setMrRating}
-                      disabled={isMonthlyLocked}
-                    >
-                      <SelectTrigger className="w-full bg-background/50 border-border/50 font-medium">
-                        <SelectValue placeholder="Not rated" />
-                      </SelectTrigger>
-                      <SelectContent position="popper">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            {n} / 5
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {(
-                    [
-                      ["Learnings", mrLearnings, setMrLearnings],
-                      ["Challenges Faced", mrChallenges, setMrChallenges],
-                      ["Next Month's Plan", mrNextPlan, setMrNextPlan],
-                    ] as const
-                  ).map(([label, value, setValue]) => (
-                    <div key={label} className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">
-                        {label}
-                      </Label>
-                      <Textarea
-                        value={value}
-                        onChange={(e) => setValue(e.target.value)}
-                        disabled={isMonthlyLocked}
-                        maxLength={MONTHLY_REVIEW_FIELD_MAX}
-                        rows={2}
-                        className="bg-background/50 border-border/50 font-medium resize-none"
-                      />
-                    </div>
-                  ))}
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Monthly Review
-                    </Label>
-                    <Textarea
-                      value={mrReview}
-                      onChange={(e) => setMrReview(e.target.value)}
-                      disabled={isMonthlyLocked}
-                      maxLength={MONTHLY_REVIEW_TEXT_MAX}
-                      rows={4}
-                      className="bg-background/50 border-border/50 font-medium resize-none"
-                    />
-                  </div>
-
-                  {(
-                    [
-                      ["Blockers", mrBlockers, setMrBlockers],
-                      ["Suggestions", mrSuggestions, setMrSuggestions],
-                    ] as const
-                  ).map(([label, value, setValue]) => (
-                    <div key={label} className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">
-                        {label}
-                      </Label>
-                      <Textarea
-                        value={value}
-                        onChange={(e) => setValue(e.target.value)}
-                        disabled={isMonthlyLocked}
-                        maxLength={MONTHLY_REVIEW_FIELD_MAX}
-                        rows={2}
-                        className="bg-background/50 border-border/50 font-medium resize-none"
-                      />
-                    </div>
-                  ))}
-
-                  {!canEditMonthlyReview &&
-                    selectedMonthlyReview.status === "PENDING" && (
-                      <p className="text-xs text-muted-foreground">
-                        The submission window for this review has closed.
-                      </p>
-                    )}
-
-                  {isEditMode && monthlyEditError && (
-                    <p className="text-xs font-medium text-destructive">
-                      {monthlyEditError}
-                    </p>
-                  )}
-                </div>
+                <TaskView task={selectedItem.raw as TInternTask} />
               )}
             </div>
 
             <SheetFooter className="flex-row justify-end border-t">
-              {canEdit &&
-                (!isEditMode ? (
-                  <Button
-                    type="button"
-                    onClick={() => setIsEditMode(true)}
-                    className="font-semibold text-xs h-9"
-                  >
-                    <Edit2 className="w-3.5 h-3.5 mr-1" />
-                    Edit Submission
+              {isEditMode ? (
+                <>
+                  <Button type="button" variant="outline" onClick={resetForm}>
+                    Cancel
                   </Button>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={resetForm}
-                      className="font-semibold text-xs h-9"
-                    >
-                      Cancel
-                    </Button>
+                  {canEdit && (
                     <Button
                       type="button"
                       onClick={handleSaveChanges}
                       disabled={!!saveError || isSaving}
-                      className="font-semibold text-xs h-9"
                     >
-                      Save Changes
+                      {isSaving ? "Saving…" : "Save Changes"}
                     </Button>
-                  </>
-                ))}
-              {!isEditMode && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onClose}
-                  className="font-semibold text-xs h-9"
-                >
-                  Close
-                </Button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Button type="button" variant="outline" onClick={onClose}>
+                    Close
+                  </Button>
+                  {canEdit && (
+                    <Button type="button" onClick={() => setIsEditMode(true)}>
+                      Edit Submission
+                    </Button>
+                  )}
+                </>
               )}
             </SheetFooter>
           </>

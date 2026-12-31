@@ -22,10 +22,10 @@ export function SearchTabsClient({ tabs }: SearchTabsClientProps) {
       className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-muted p-1"
     >
       {tabs.map((tab) => {
-        const isActive = pathname === tab.href;
+        const isActive = pathname === tab.href.split("?")[0];
         return (
           <Link
-            key={tab.href}
+            key={tab.label}
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(

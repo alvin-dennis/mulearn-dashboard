@@ -87,7 +87,11 @@ const CIRCLES_PER_PAGE = 12;
 export function useCircles(
   search = "",
   page = 1,
-  filters?: { status?: "joined" | "pending" | "not_joined"; ig?: string },
+  filters?: {
+    status?: "joined" | "pending" | "not_joined";
+    ig?: string;
+    perPage?: number;
+  },
 ) {
   return useQuery({
     queryKey: learningCircleKeys.circleList({ search, page, ...filters }),
@@ -95,7 +99,7 @@ export function useCircles(
       getCircles({
         search: search || undefined,
         page,
-        perPage: CIRCLES_PER_PAGE,
+        perPage: filters?.perPage ?? CIRCLES_PER_PAGE,
         status: filters?.status,
         ig: filters?.ig,
       }),
@@ -117,6 +121,7 @@ export function useActiveInvites() {
     data: invites,
     isLoading: invitesLoading,
     error: invitesError,
+    refetch: refetchInvites,
   } = useMyPendingInvites();
   const {
     data: userCircles,
@@ -144,6 +149,8 @@ export function useActiveInvites() {
     joinedCircleIds,
     isLoading: invitesLoading || circlesLoading,
     isError: !!(invitesError || circlesError),
+    invitesError,
+    refetchInvites,
   };
 }
 
@@ -634,6 +641,8 @@ export function useInviteByLink(linkId: string) {
   return useQuery({
     queryKey: learningCircleKeys.inviteByLink(linkId),
     queryFn: () => getInviteByLink(linkId),
+    // A dead link never starts working, so say so right away.
+    retry: false,
     staleTime: STALE_TIME,
     enabled: !!linkId,
   });

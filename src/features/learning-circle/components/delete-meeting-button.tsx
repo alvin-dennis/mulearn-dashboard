@@ -9,18 +9,11 @@
 
 "use client";
 
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDeleteMeeting } from "../hooks";
 
 interface DeleteMeetingButtonProps {
@@ -54,71 +47,24 @@ export function DeleteMeetingButton({
     <>
       <Button
         type="button"
-        variant="plain-destructive"
-        size="icon"
+        variant="destructive"
+        size="sm"
         onClick={() => setOpen(true)}
-        title="Delete meeting"
-        aria-label={`Delete ${meetingTitle}`}
       >
-        <Trash2 className="h-4 w-4" />
+        <Trash2 />
+        Delete meeting
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden rounded-2xl border border-border p-0 sm:max-w-[420px]">
-          <div>
-            <DialogHeader className="px-6 pt-6 pb-4">
-              <DialogTitle className="flex items-center gap-3 text-lg">
-                <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-destructive/10 border border-destructive/20">
-                  <Trash2 className="h-5 w-5 text-destructive" />
-                </div>
-                <span className="text-[18px] font-bold tracking-[-0.01em] text-destructive">
-                  Delete Meeting
-                </span>
-              </DialogTitle>
-              <DialogDescription className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
-                Are you sure you want to delete{" "}
-                <span className="font-bold text-foreground">
-                  {meetingTitle}
-                </span>
-                ? This action cannot be undone. All attendee records and RSVP
-                data associated with this meeting will be permanently removed.
-              </DialogDescription>
-            </DialogHeader>
-
-            {/* Recurring meeting warning */}
-            {isRecurring && (
-              <div className="mx-6 mb-4 flex items-start gap-3 rounded-xl border border-warning/25 bg-warning/10 px-4 py-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-                <p className="text-[13px] leading-relaxed text-foreground">
-                  <span className="font-semibold">Recurring meeting</span> —
-                  only this occurrence will be deleted. The rest of the series
-                  will remain unaffected.
-                </p>
-              </div>
-            )}
-
-            <div className="flex justify-end gap-3 border-t border-border bg-muted/50 px-6 py-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpen(false)}
-                disabled={isPending}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={isPending}
-              >
-                {isPending && <Spinner className="mr-2 h-4 w-4" />}
-                Delete Meeting
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        variant="destructive"
+        title="Delete this meeting?"
+        description={`"${meetingTitle}" and its attendee and RSVP records are removed.${isRecurring ? " Only this occurrence is deleted; the rest of the series stays." : ""} This can't be undone.`}
+        confirmLabel="Delete meeting"
+        isPending={isPending}
+        onConfirm={handleDelete}
+      />
     </>
   );
 }

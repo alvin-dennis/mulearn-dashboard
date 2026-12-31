@@ -8,7 +8,7 @@
 
 import type { Metadata } from "next";
 import { InterestGroupDetailClient } from "@/features/interest-groups";
-import { IgLearningCircles } from "@/features/learning-circle";
+import { IgCircleCount, IgLearningCircles } from "@/features/learning-circle";
 import { isAuthenticated } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
@@ -32,6 +32,7 @@ export default async function InterestGroupDetailPage({
       learningCircles={
         signedIn ? <IgLearningCircles key={id} igId={id} /> : null
       }
+      circleCount={signedIn ? <IgCircleCount igId={id} /> : null}
     />
   );
 }

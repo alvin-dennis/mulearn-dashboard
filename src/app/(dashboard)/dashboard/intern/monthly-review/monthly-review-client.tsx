@@ -1,80 +1,61 @@
 "use client";
 
-import { LineChart, Trophy } from "lucide-react";
+import { BackLink } from "@/components/ui/back-link";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   formatDateOnly,
-  formatReviewMonth,
-  InternPageHeader,
+  getActivityStatusBadge,
   MonthlyReviewForm,
   useMonthlyReviewPrefill,
 } from "@/features/intern";
 
-const STATUS_LABEL: Record<string, { label: string; className: string }> = {
-  NONE: { label: "Not submitted", className: "text-warning" },
-  PENDING: { label: "Pending", className: "text-warning" },
-  APPROVED: { label: "Approved", className: "text-success" },
-  REJECTED: { label: "Rejected", className: "text-destructive" },
-};
-
 export function MonthlyReviewPageClient() {
   const { data: prefill } = useMonthlyReviewPrefill();
-
-  const status = STATUS_LABEL[prefill?.existing_review?.status ?? "NONE"];
+  const status = prefill?.existing_review?.status;
 
   return (
-    <div className="w-full space-y-6">
-      <InternPageHeader
-        icon={LineChart}
-        iconTone="bg-brand-purple/10 text-brand-purple"
-        title="Monthly Review"
-        description={
+    <div className="space-y-5">
+      <BackLink href="/dashboard/intern" className="mb-2">
+        Intern Overview
+      </BackLink>
+      <PageHeader
+        title={
           prefill ? (
             <>
-              {formatReviewMonth(prefill)} · window{" "}
-              <strong className="text-foreground">
-                {formatDateOnly(prefill.opens_on)} –{" "}
-                {formatDateOnly(prefill.closes_on)}
-              </strong>{" "}
-              (IST)
+              Your <span className="text-brand-blue">{prefill.month_name}</span>{" "}
+              review
             </>
           ) : (
-            "Reflect on your month during the last 2 and first 2 days of each month."
+            <>
+              Monthly <span className="text-brand-blue">Review</span>
+            </>
           )
         }
-      >
-        {prefill && (
-          <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3">
-            <div className="p-2 bg-brand-blue/10 rounded-xl">
-              <Trophy className="w-6 h-6 text-brand-blue" />
-            </div>
-            <div className="flex flex-col justify-center gap-1">
-              <span className="text-sm font-semibold text-brand-blue leading-none">
-                {formatReviewMonth(prefill)}
+        description={
+          prefill ? (
+            <span className="flex flex-wrap items-center gap-2">
+              {prefill.window_open ? (
+                <Badge variant="success">Window open</Badge>
+              ) : (
+                <Badge variant="secondary">Window closed</Badge>
+              )}
+              <span>
+                {formatDateOnly(prefill.opens_on)} to{" "}
+                {formatDateOnly(prefill.closes_on)} (IST)
               </span>
-              <span className="text-xs font-medium text-muted-foreground leading-none">
-                Status:{" "}
-                <span className={`font-semibold ${status.className}`}>
-                  {status.label}
-                </span>
-                {" · "}
-                {prefill.window_open ? (
-                  <span className="text-success font-semibold">
-                    Window open
-                  </span>
-                ) : (
-                  <span className="font-semibold">
-                    Opens {formatDateOnly(prefill.opens_on)}
-                  </span>
-                )}
-              </span>
-            </div>
-          </div>
-        )}
-      </InternPageHeader>
-
-      <div className="max-w-4xl mx-auto">
-        <MonthlyReviewForm />
-      </div>
+              {status ? (
+                getActivityStatusBadge(status)
+              ) : (
+                <Badge variant="secondary">Not submitted</Badge>
+              )}
+            </span>
+          ) : (
+            "Look back on your month during its last 2 days and the first 2 days of the next."
+          )
+        }
+      />
+      <MonthlyReviewForm />
     </div>
   );
 }

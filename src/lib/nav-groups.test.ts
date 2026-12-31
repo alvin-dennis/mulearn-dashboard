@@ -164,6 +164,23 @@ describe("management workspaces per role", () => {
     expect(shouldExpandAll(groups)).toBe(false);
   });
 
+  it("Intern and Intern Lead: the eight intern pages, in order", () => {
+    for (const role of [ROLES.INTERN, ROLES.INTERN_LEAD]) {
+      const group = groupsFor([role]).find(({ id }) => id === "intern");
+      expect(group?.items.map((item) => item.title)).toEqual([
+        "Overview",
+        "Tasks",
+        "Timesheet",
+        "Leave",
+        "Monthly Review",
+        "Team",
+        "Leaderboard",
+        "Activity Log",
+      ]);
+    }
+    expect(groupIds(groupsFor([ROLES.ADMIN]))).not.toContain("intern");
+  });
+
   it("a plain student has no management workspace", () => {
     const groups = groupsFor([ROLES.STUDENT]);
     expect(groups).toEqual([]);

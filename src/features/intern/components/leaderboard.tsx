@@ -1,36 +1,48 @@
 "use client";
 
-import { ChevronRight, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useUserInfo, useUserProfile } from "@/features/auth";
+import { KarmaBadge, PersonAvatar } from "@/features/shared";
 import { cn } from "@/lib/utils";
-import { useLeaderboardMe, useTopLeaderboard } from "../hooks/use-intern";
+import {
+  useLeaderboard,
+  useLeaderboardMe,
+  useTopLeaderboard,
+} from "../hooks/use-intern";
 import { isCurrentLeaderboardUser } from "../utils/intern-helpers";
+
+interface TopRow {
+  id: string;
+  muid?: string;
+  rank: number;
+  name: string;
+  points: number;
+  picture?: string | null;
+}
 
 export function EliteLeaders() {
   const { data: userInfo, isLoading: isUserLoading } = useUserInfo();
   const { data: profile, isLoading: isProfileLoading } = useUserProfile();
-  const { data: topLeaderboard, isLoading: isTopLoading } = useTopLeaderboard();
+  const {
+    data: topLeaderboard,
+    isLoading: isTopLoading,
+    error,
+    refetch,
+  } = useTopLeaderboard();
   const { data: meRank, isLoading: isMeLoading } = useLeaderboardMe();
+  // The top list has no photos; the full leaderboard does. Same request as the
+  // leaderboard page's podium, so the two share one cached answer.
+  const { data: board } = useLeaderboard({ page: 1, page_size: 3 });
+  const ownPicture = profile?.profile_pic || userInfo?.profile_pic;
+  const getPicture = (row: TopRow, isCurrentUser: boolean) =>
+    (isCurrentUser && ownPicture) ||
+    board?.data.find((item) => item.user_id === row.id)?.profile_pic ||
+    row.picture;
 
   const isLoading =
     isUserLoading || isProfileLoading || isTopLoading || isMeLoading;
@@ -53,7 +65,7 @@ export function EliteLeaders() {
     [profile?.id, profile?.muid, userInfo?.muid],
   );
 
-  const allRows = useMemo(() => {
+  const allRows = useMemo<TopRow[]>(() => {
     return (topLeaderboard || [])
       .filter((item) => item.status !== "INACTIVE")
       .map((item) => ({
@@ -61,8 +73,8 @@ export function EliteLeaders() {
         muid: item.muid,
         rank: item.rank,
         name: item.full_name,
-        actualName: item.full_name,
         points: item.karma,
+        picture: item.profile_pic,
       }));
   }, [topLeaderboard]);
 
@@ -90,7 +102,6 @@ export function EliteLeaders() {
           muid: profile?.muid || userInfo?.muid,
           rank: meRank?.rank ?? 0,
           name: userDisplayName,
-          actualName: userDisplayName,
           points: meRank?.karma ?? 0,
         };
       }
@@ -108,129 +119,78 @@ export function EliteLeaders() {
     isLoading,
   ]);
 
-  if (isLoading) {
-    return (
-      <Card className="border-border/40 bg-card/40 backdrop-blur-md overflow-hidden pt-6">
-        <CardHeader className="flex flex-row items-center justify-between pb-4">
-          <div>
-            <CardTitle className="text-lg font-semibold flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-warning" />
-              Top Interns
-            </CardTitle>
-            <CardDescription className="text-xs text-muted-foreground">
-              All-time Hall of Fame
-            </CardDescription>
+  const renderRows = () => {
+    if (isLoading) {
+      return [1, 2, 3, 4].map((row) => (
+        <li key={row} className="flex items-center gap-3 py-3">
+          <Skeleton className="size-9 rounded-xl" />
+          <Skeleton className="size-9 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-5 w-16 rounded-full" />
           </div>
-        </CardHeader>
-        <CardContent className="p-4 space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="flex justify-between items-center">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    );
-  }
+        </li>
+      ));
+    }
+    return topRows.map((row, index) => {
+      const isCurrentUser = isCurrentLeaderboardUser(
+        { user_id: row.id, muid: row.muid },
+        leaderboardIdentity,
+      );
+      return (
+        <li key={row.id} className="flex items-center gap-3 py-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-sm font-bold text-brand-blue tabular-nums">
+            <span className="sr-only">Rank </span>
+            {row.rank || index + 1}
+          </span>
+          <PersonAvatar
+            name={row.name}
+            picture={getPicture(row, isCurrentUser)}
+          />
+          <div className="min-w-0 space-y-1">
+            <p className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "text-sm text-foreground wrap-anywhere",
+                  isCurrentUser ? "font-bold" : "font-semibold",
+                )}
+              >
+                {row.name}
+              </span>
+              {isCurrentUser && <Badge>You</Badge>}
+            </p>
+            <KarmaBadge karma={row.points} />
+          </div>
+        </li>
+      );
+    });
+  };
 
   return (
-    <Card className="border-border/40 bg-card/40 backdrop-blur-md overflow-hidden pt-6">
-      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
-        <div>
-          <CardTitle className="text-lg font-semibold flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-warning" />
-            Top Interns
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground">
-            All-time Hall of Fame
-          </CardDescription>
-        </div>
-        <Link href="/dashboard/intern/leaderboard">
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-2 text-xs h-10 shadow-lg"
-          >
-            Full Board <ChevronRight className="w-4 h-4 ml-1" />
-          </Button>
-        </Link>
-      </CardHeader>
-      <CardContent className="p-0">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/10 border-b border-border/20 hover:bg-transparent">
-              <TableHead className="font-semibold text-xs w-12 text-center text-muted-foreground">
-                Rank
-              </TableHead>
-              <TableHead className="font-semibold text-xs text-muted-foreground">
-                Intern
-              </TableHead>
-              <TableHead className="font-semibold text-xs text-right pr-6 text-muted-foreground w-24">
-                Karma
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {topRows.map((row, index) => {
-              const isCurrentUser = isCurrentLeaderboardUser(
-                { user_id: row.id, muid: row.muid },
-                leaderboardIdentity,
-              );
-              return (
-                <TableRow
-                  key={row.id}
-                  className={cn(
-                    "border-b border-border/10 transition-all",
-                    isCurrentUser
-                      ? "bg-brand-blue/10 hover:bg-brand-blue/20"
-                      : "odd:bg-muted/30 even:bg-transparent hover:bg-muted/20",
-                  )}
-                >
-                  <TableCell className="font-semibold text-muted-foreground/60 text-xs text-center py-3">
-                    {row.rank || index + 1}
-                  </TableCell>
-                  <TableCell className="py-3">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={cn(
-                          "text-xs text-foreground truncate max-w-[120px] sm:max-w-none inline-block align-bottom",
-                          isCurrentUser ? "font-bold" : "font-medium",
-                        )}
-                      >
-                        {row.name}
-                      </span>
-                      {isCurrentUser && (
-                        <Badge
-                          variant="outline"
-                          className="text-xs font-semibold h-5 px-1.5"
-                        >
-                          YOU
-                        </Badge>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 text-right pr-6">
-                    <div className="flex items-center justify-end gap-1 font-bold text-xs text-foreground">
-                      {row.points}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-            {topRows.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={3}
-                  className="text-center py-8 text-sm text-muted-foreground italic"
-                >
-                  No top interns yet
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <section
+      aria-label="Top Interns"
+      className="rounded-2xl border border-border bg-card p-4 sm:p-5"
+    >
+      <h2 className="font-display text-lg font-bold text-foreground">
+        Top Interns
+      </h2>
+      <p className="mb-3 text-sm text-muted-foreground">
+        All-time Hall of Fame
+      </p>
+      {error && !topLeaderboard && !isLoading ? (
+        <QueryErrorState
+          title="We couldn't load the top interns"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      ) : (
+        <ul className="divide-y divide-border rounded-2xl border border-border px-4">
+          {renderRows()}
+        </ul>
+      )}
+      <Button asChild variant="outline" size="sm" className="mt-4">
+        <Link href="/dashboard/intern/leaderboard">Full Board</Link>
+      </Button>
+    </section>
   );
 }

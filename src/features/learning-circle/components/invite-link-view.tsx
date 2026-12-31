@@ -9,114 +9,136 @@
 
 "use client";
 
-import { Check, Loader2, Users, X } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Card } from "@/components/ui/card";
+import { PageBanner } from "@/components/ui/page-banner";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
+import { formatShortDate } from "@/lib/datetime";
 import { useInviteByLink, useRespondToInviteByLink } from "../hooks";
+import { getInviteInfo } from "./pending-invites";
 
 interface InviteLinkViewProps {
   linkId: string;
 }
 
 export function InviteLinkView({ linkId }: InviteLinkViewProps) {
-  const { data: invite, isLoading, isError } = useInviteByLink(linkId);
+  const { data: invite, isLoading } = useInviteByLink(linkId);
   const respondToInvite = useRespondToInviteByLink();
-
-  const handleRespond = (isAccepted: boolean) => {
-    respondToInvite.mutate({
-      linkId,
-      data: { action: isAccepted ? "accept" : "reject" },
-    });
-  };
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <Spinner className="h-8 w-8" />
-      </div>
-    );
-  }
-
-  if (isError || !invite) {
-    return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10">
-          <X className="h-8 w-8 text-destructive" />
-        </div>
-        <h1 className="text-xl font-bold text-foreground">
-          This invite no longer works
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Ask the circle lead for a new link.
-        </p>
-        <Button asChild>
-          <Link href="/dashboard/learning-circle">Browse circles</Link>
-        </Button>
+      <div className="space-y-4" aria-busy="true">
+        <Skeleton className="h-44 rounded-3xl" />
+        <Skeleton className="h-40 rounded-2xl" />
       </div>
     );
   }
 
   if (respondToInvite.isSuccess) {
+    const hasJoined = respondToInvite.variables.data.action === "accept";
+    const circleId = invite?.circle_id;
     return (
-      <div className="flex min-h-96 flex-col items-center justify-center gap-4 text-center">
-        <div className="flex size-16 items-center justify-center rounded-2xl bg-success/10 text-success">
-          <Check className="size-8" />
-        </div>
-        <h1 className="text-xl font-bold text-foreground">Response sent</h1>
-        <Button asChild>
-          <Link href="/dashboard/learning-circle">Go to circles</Link>
-        </Button>
-      </div>
+      <StateDisplay
+        variant="no-notifications"
+        titleAs="h1"
+        title={hasJoined ? "You're in" : "Invitation declined"}
+        description={
+          hasJoined
+            ? "Say hello at the next meeting."
+            : "You won't be added to this circle."
+        }
+        action={
+          <Button asChild>
+            {hasJoined && circleId ? (
+              <Link href={`/dashboard/learning-circle/${circleId}`}>
+                Open circle
+              </Link>
+            ) : (
+              <Link href="/dashboard/learning-circle">Browse circles</Link>
+            )}
+          </Button>
+        }
+      />
     );
   }
 
-  let inviterName = "";
-  if (invite.invited_by) {
-    if (typeof invite.invited_by === "object") {
-      inviterName = invite.invited_by.full_name || "Unknown";
-    } else {
-      inviterName = invite.invited_by;
-    }
+  if (!invite) {
+    return (
+      <StateDisplay
+        variant="not-found"
+        titleAs="h1"
+        title="This link no longer works"
+        description="It may have expired or been replaced. Ask the circle's lead for a new one."
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild variant="outline">
+              <Link href="/dashboard/learning-circle/invites">
+                My invitations
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/learning-circle">Browse circles</Link>
+            </Button>
+          </div>
+        }
+      />
+    );
   }
 
-  return (
-    <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-6">
-      <div className="flex size-12 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
-        <Users className="size-6" />
-      </div>
-      <h1 className="mt-4 text-2xl font-bold text-foreground wrap-anywhere">
-        You're invited to{" "}
-        <span className="text-brand-blue">
-          {invite.circle_name ||
-            invite.circle_title ||
-            invite.circle ||
-            invite.title ||
-            "a learning circle"}
-        </span>
-      </h1>
-      {inviterName && (
-        <p className="mt-1 text-sm text-muted-foreground">
-          {inviterName} invited you to join.
-        </p>
-      )}
+  const { circleName, inviterName } = getInviteInfo(invite);
+  const details = [
+    invite.ig,
+    invite.created_at && `Invited ${formatShortDate(invite.created_at)}`,
+  ].filter(Boolean);
+  const respond = (action: "accept" | "reject") =>
+    respondToInvite.mutate({ linkId, data: { action } });
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          onClick={() => handleRespond(false)}
-          disabled={respondToInvite.isPending}
-        >
-          Decline
-        </Button>
-        <Button
-          onClick={() => handleRespond(true)}
-          disabled={respondToInvite.isPending}
-        >
-          {respondToInvite.isPending && <Loader2 className="animate-spin" />}
-          Join circle
-        </Button>
-      </div>
+  return (
+    <div className="space-y-4">
+      <PageBanner
+        title={
+          <>
+            You're invited to{" "}
+            <span className="text-brand-blue">{circleName}</span>
+          </>
+        }
+        description={
+          inviterName
+            ? `${inviterName} invited you to join this learning circle.`
+            : "Join this learning circle to learn with its members."
+        }
+        illustration="/images/illustrations/circle-invite.svg"
+      />
+
+      <Card className="gap-3 rounded-2xl p-4 shadow-none">
+        <h2 className="font-display text-2xl font-bold text-foreground wrap-anywhere">
+          {circleName}
+        </h2>
+        {details.length > 0 && (
+          <p className="text-sm text-muted-foreground wrap-anywhere">
+            {details.join(" · ")}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={respondToInvite.isPending}
+            onClick={() => respond("reject")}
+          >
+            Decline
+          </Button>
+          <Button
+            type="button"
+            disabled={respondToInvite.isPending}
+            onClick={() => respond("accept")}
+          >
+            Join circle
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 }

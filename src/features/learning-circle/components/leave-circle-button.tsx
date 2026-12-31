@@ -13,15 +13,7 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useLeaveCircle } from "../hooks";
 
 interface LeaveCircleButtonProps {
@@ -48,42 +40,27 @@ export function LeaveCircleButton({
 
   return (
     <>
-      <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
-        <LogOut className="h-3.5 w-3.5" />
+      <Button
+        type="button"
+        variant="destructive"
+        size="sm"
+        onClick={() => setOpen(true)}
+      >
+        <LogOut />
         Leave Circle
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle>Leave Circle</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to leave{" "}
-              <span className="font-bold text-foreground">{circleName}</span>?
-              You will need to request to join again to rejoin.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setOpen(false)}
-              disabled={isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={handleLeave}
-              disabled={isPending}
-            >
-              {isPending && <Spinner className="mr-2 h-4 w-4" />}
-              Leave
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        variant="destructive"
+        title={`Leave "${circleName}"?`}
+        description="You can ask to join again later."
+        confirmLabel="Leave"
+        cancelLabel="Stay"
+        isPending={isPending}
+        onConfirm={handleLeave}
+      />
     </>
   );
 }

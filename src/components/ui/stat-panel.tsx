@@ -3,7 +3,7 @@
  *
  * 📍 src/components/ui/stat-panel.tsx
  *
- * Four or seven number cards on a pale blue panel. Each has its number on the
+ * Three, four or seven number cards on a pale blue panel. Each has its number on the
  * left and, if given, a picture of it on the right.
  */
 
@@ -42,14 +42,19 @@ export function StatPanel({ label, stats }: StatPanelProps) {
       {/* Sized by this panel, not the screen, since the sidebar varies. */}
       <dl
         className={cn(
-          "grid grid-cols-2 gap-2 @3xl:grid-cols-4",
+          "grid grid-cols-2 gap-2",
+          stats.length === 3 ? "@xl:grid-cols-3" : "@3xl:grid-cols-4",
           stats.length > 4 ? "@5xl:grid-cols-7" : "sm:gap-3",
         )}
       >
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className="flex min-w-0 flex-col rounded-2xl bg-card p-3 sm:p-4"
+            className={cn(
+              "flex min-w-0 flex-col rounded-2xl bg-card p-3 sm:p-4",
+              // Two per row on phones, so a third card fills its own row.
+              stats.length === 3 && "last:col-span-2 @xl:last:col-span-1",
+            )}
           >
             <dt className="order-2 text-sm font-semibold text-foreground">
               {stat.label}

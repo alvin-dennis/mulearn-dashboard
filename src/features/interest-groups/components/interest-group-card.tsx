@@ -22,6 +22,11 @@ type InterestGroupCardProps = {
 export function InterestGroupCard({ group }: InterestGroupCardProps) {
   const cluster = getClusterStyle(group.category);
   const category = cluster?.label ?? group.category;
+  const facts = [
+    group.code,
+    group.members != null &&
+      `${group.members.toLocaleString()} active ${group.members === 1 ? "member" : "members"}`,
+  ].filter(Boolean);
 
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border border-border bg-card p-4 transition-colors focus-within:border-brand-blue hover:border-brand-blue/50">
@@ -49,8 +54,10 @@ export function InterestGroupCard({ group }: InterestGroupCardProps) {
           {group.name}
         </Link>
       </h2>
-      {group.code && (
-        <p className="mt-0.5 text-sm text-muted-foreground">{group.code}</p>
+      {facts.length > 0 && (
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {facts.join(" · ")}
+        </p>
       )}
 
       <div className="mt-auto pt-3">
@@ -58,7 +65,7 @@ export function InterestGroupCard({ group }: InterestGroupCardProps) {
           aria-hidden="true"
           className="flex items-center justify-end gap-1 border-t border-border pt-3 text-sm font-medium text-brand-blue"
         >
-          View group
+          View Group
           <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
         </div>
       </div>

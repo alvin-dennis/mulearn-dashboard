@@ -21,18 +21,21 @@ import {
   CalendarDays,
   CircleDot,
   ClipboardCheck,
+  Clock,
   FilePenLine,
   FileText,
   Folder,
   Globe,
   Handshake,
   HeartHandshake,
+  History,
   Home,
   Layers,
   LayoutDashboard,
   Lightbulb,
   LineChart,
   Link,
+  ListChecks,
   Map as MapIcon,
   MapPin,
   Radio,
@@ -75,13 +78,19 @@ import {
 export type NavSection = "main" | "management" | "bottom";
 
 /** Workspace a management item belongs to (sidebar dropdowns, in this order). */
-export type NavGroupId = "platform" | "regions" | "mentoring" | "company";
+export type NavGroupId =
+  | "platform"
+  | "regions"
+  | "mentoring"
+  | "company"
+  | "intern";
 
 export const NAV_GROUPS: readonly { id: NavGroupId; label: string }[] = [
   { id: "platform", label: "Management" },
   { id: "regions", label: "Campus & Regions" },
   { id: "mentoring", label: "Mentoring" },
   { id: "company", label: "Company" },
+  { id: "intern", label: "Intern" },
 ];
 
 /** Sub-label inside the company workspace. */
@@ -197,6 +206,18 @@ function capabilityPage(
     dynamicCheck: (roles, context) =>
       ADMIN_ROLES.some((r) => roles.includes(r)) ||
       (context.dynamicTypes?.includes(capability) ?? false),
+  };
+}
+
+/** An intern page: visible to interns and Intern Leads. */
+function internPage(
+  item: Omit<NavItem, "section" | "group" | "roles">,
+): NavItem {
+  return {
+    ...item,
+    section: "management",
+    group: "intern",
+    roles: [ROLES.INTERN, ROLES.INTERN_LEAD],
   };
 }
 
@@ -401,16 +422,56 @@ export const NAV_ITEMS: readonly NavItem[] = [
       !!context.companyAccess &&
       COMPANY_CAPABILITIES[context.companyAccess].viewTalentPool,
   },
-  {
-    id: "intern-dashboard",
-    title: "Intern",
-    href: "/dashboard/intern",
-    icon: LayoutDashboard,
-    section: "main",
-    roles: [ROLES.INTERN, ROLES.INTERN_LEAD],
-  },
 
   // ── Management Section (role-gated) ───────────────────────
+  internPage({
+    id: "intern-dashboard",
+    title: "Overview",
+    href: "/dashboard/intern",
+    icon: LayoutDashboard,
+  }),
+  internPage({
+    id: "intern-tasks",
+    title: "Tasks",
+    href: "/dashboard/intern/tasks",
+    icon: ListChecks,
+  }),
+  internPage({
+    id: "intern-timesheet",
+    title: "Timesheet",
+    href: "/dashboard/intern/timesheet",
+    icon: Clock,
+  }),
+  internPage({
+    id: "intern-leave",
+    title: "Leave",
+    href: "/dashboard/intern/leave",
+    icon: CalendarDays,
+  }),
+  internPage({
+    id: "intern-monthly-review",
+    title: "Monthly Review",
+    href: "/dashboard/intern/monthly-review",
+    icon: ClipboardCheck,
+  }),
+  internPage({
+    id: "intern-team",
+    title: "Team",
+    href: "/dashboard/intern/team",
+    icon: Users,
+  }),
+  internPage({
+    id: "intern-leaderboard",
+    title: "Leaderboard",
+    href: "/dashboard/intern/leaderboard",
+    icon: Trophy,
+  }),
+  internPage({
+    id: "intern-activity-log",
+    title: "Activity Log",
+    href: "/dashboard/intern/quest-log",
+    icon: History,
+  }),
 
   {
     id: "mentor-sessions",

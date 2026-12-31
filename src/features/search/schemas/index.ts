@@ -8,6 +8,7 @@
 
 export type {
   CampusSearchData,
+  CampusSearchItem,
   CampusSearchResponse,
   CampusSearchResult,
   CampusSortBy,

@@ -8,8 +8,7 @@
 
 "use client";
 
-import { ArrowRight, Mail, Search } from "lucide-react";
-import Link from "next/link";
+import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
@@ -27,8 +26,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { useInterestGroupsList } from "@/features/profile";
 import { useDebounce } from "@/hooks/use-debounce";
-import { useActiveInvites, useCircles, useUserCircles } from "../hooks";
+import { useCircles, useUserCircles } from "../hooks";
 import { CircleCard } from "./circle-card";
+
+/** Multiples of the grid's three columns. */
+const PAGE_SIZES = [12, 24, 48];
 
 export function CircleList() {
   const router = useRouter();
@@ -39,6 +41,7 @@ export function CircleList() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState(urlFilter);
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(PAGE_SIZES[0]);
   const debouncedSearch = useDebounce(searchQuery, 300);
   const isJoinedView = statusFilter === "joined";
 
@@ -49,9 +52,8 @@ export function CircleList() {
     }
   }, [searchParams, statusFilter]);
 
-  const { activeInvitesCount } = useActiveInvites();
   const userCirclesQuery = useUserCircles();
-  const circlesQuery = useCircles(debouncedSearch, page);
+  const circlesQuery = useCircles(debouncedSearch, page, { perPage });
   const userCircles = userCirclesQuery.data;
   const data = circlesQuery.data;
   const { isLoading, isError, error, refetch } = isJoinedView
@@ -105,34 +107,14 @@ export function CircleList() {
 
   return (
     <div className="space-y-6">
-      {activeInvitesCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
-              <Mail className="size-5" />
-            </div>
-            <p className="text-sm font-semibold text-foreground">
-              You have {activeInvitesCount} circle{" "}
-              {activeInvitesCount === 1 ? "invite" : "invites"} to answer
-            </p>
-          </div>
-          <Button size="sm" asChild>
-            <Link href="/dashboard/learning-circle/invites">
-              View invites
-              <ArrowRight />
-            </Link>
-          </Button>
-        </div>
-      )}
-
       {/* Search & Filter */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
-            aria-label="Search circles by name, topic or organization"
-            placeholder="Search by name, topic or organization"
+            aria-label="Search circles by name, topic, or organization"
+            placeholder="Search circles by name, topic, or organization"
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
             className="h-10 rounded-full pl-9"
@@ -145,9 +127,13 @@ export function CircleList() {
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All circles</SelectItem>
-            <SelectItem value="joined">My circles</SelectItem>
+          <SelectContent
+            position="popper"
+            side="bottom"
+            avoidCollisions={false}
+          >
+            <SelectItem value="all">All Circles</SelectItem>
+            <SelectItem value="joined">My Circles</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -169,17 +155,28 @@ export function CircleList() {
           variant="no-results"
           title={
             searchQuery
-              ? "No matching circles"
+              ? "No circles match"
               : isJoinedView
                 ? "You haven't joined a circle yet"
                 : "No learning circles yet"
           }
           description={
             searchQuery
-              ? "Try a different name, topic or organization."
+              ? "Try another name, topic or organization."
               : isJoinedView
-                ? "Join a circle and it will show up here."
+                ? "Pick one from all circles or start your own."
                 : "Create the first one and start learning with peers."
+          }
+          action={
+            searchQuery ? (
+              <Button variant="outline" onClick={() => handleSearchChange("")}>
+                Clear search
+              </Button>
+            ) : isJoinedView ? (
+              <Button onClick={() => handleFilterChange("all")}>
+                All Circles
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -197,11 +194,16 @@ export function CircleList() {
 
       {/* Pagination — server-paginated "All Circles" view only; "My Circles" is a
           single unpaginated fetch of the user's own circles. */}
-      {!isJoinedView && pagination && pagination.totalPages > 1 && (
+      {!isJoinedView && pagination && pagination.count > PAGE_SIZES[0] && (
         <Pagination
           currentPage={page}
           totalPages={pagination.totalPages}
-          perPage={12}
+          perPage={perPage}
+          perPageOptions={PAGE_SIZES}
+          onPerPageChange={(size) => {
+            setPerPage(size);
+            setPage(1);
+          }}
           totalCount={pagination.count}
           currentPageCount={circles.length}
           onPageChange={setPage}

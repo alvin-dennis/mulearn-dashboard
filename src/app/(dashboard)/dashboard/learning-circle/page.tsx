@@ -7,9 +7,12 @@
  */
 
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
-import { CircleList } from "@/features/learning-circle";
-import { LearningCircleHeader } from "./learning-circle-header";
+import { PageBanner } from "@/components/ui/page-banner";
+import {
+  CircleInvitesLink,
+  CircleList,
+  CreateCircleAction,
+} from "@/features/learning-circle";
 
 export const metadata: Metadata = {
   title: "Learning Circle",
@@ -18,12 +21,19 @@ export const metadata: Metadata = {
 
 export default function LearningCirclePage() {
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Learning Circle"
-        description="Join or create a circle and learn with others"
-        action={<LearningCircleHeader />}
-      />
+    <div className="space-y-4">
+      <PageBanner
+        title={
+          <>
+            Join a <span className="text-brand-blue">Learning Circle</span>
+          </>
+        }
+        description="Join or create learning circles to collaborate with others"
+        illustration="/images/illustrations/group-discussion.svg"
+      >
+        <CreateCircleAction />
+        <CircleInvitesLink />
+      </PageBanner>
 
       <CircleList />
     </div>

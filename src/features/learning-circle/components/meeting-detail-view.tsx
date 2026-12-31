@@ -3,49 +3,35 @@
  *
  * 📍 src/features/learning-circle/components/meeting-detail-view.tsx
  *
- * Full meeting detail page with info, attendees, join/RSVP actions,
- * and conditional report sections based on permissions.
+ * One meeting: a ticket with its main action, the steps from RSVP to report,
+ * the reports, who is coming, and the lead's tools.
  */
 
 "use client";
 
-import { addMinutes, format, formatDistanceToNow, isFuture } from "date-fns";
-import {
-  AlertCircle,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Download,
-  Edit2,
-  ExternalLink,
-  Key,
-  LogOut,
-  MapPin,
-  QrCode,
-  Radio,
-  Repeat,
-  UserRound,
-  Users,
-  Video,
-} from "lucide-react";
+import { addMinutes, format } from "date-fns";
+import { Copy, Download, Edit2, ExternalLink, QrCode } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { endpoints } from "@/api/endpoints";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BackLink } from "@/components/ui/back-link";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+  isNotFoundError,
+  QueryErrorState,
+} from "@/components/ui/query-error-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
+import { TicketCard } from "@/components/ui/ticket-card";
 import { useUserInfo } from "@/features/auth";
+import { CardPager, useCardPages } from "@/features/shared";
 import { useCsvDownload } from "@/hooks/use-csv-download";
-import { formatShortDate } from "@/lib/datetime";
+import { formatShortDate, formatTime } from "@/lib/datetime";
 import {
   useCircleDetail,
   useCircleMeetings,
@@ -57,120 +43,136 @@ import {
   useRemoveRsvpMeeting,
   useRsvpMeeting,
 } from "../hooks";
+import type { MeetingAttendee } from "../schemas";
 import { AttendeeReportView } from "./attendee-report-view";
+import { PersonLine } from "./circle-members";
+import { DAYS_OF_WEEK } from "./create-meeting-modal";
 import { DeleteMeetingButton } from "./delete-meeting-button";
 import { EditMeetingModal } from "./edit-meeting-modal";
 import { JoinMeetingModal } from "./join-meeting-modal";
 import { MeetingReportForm } from "./meeting-report-form";
+import { MeetingSteps } from "./meeting-steps";
 import { QrModal } from "./qr-modal";
 
-/* ─── Status config ─── */
-const STATUS_CONFIG = {
-  live: {
-    label: "Live Now",
-    dot: true,
-  },
-  upcoming: {
-    label: "Upcoming",
-    dot: false,
-  },
-  recurring: {
-    label: "Recurring",
-    dot: false,
-  },
-  scheduled: {
-    label: "Scheduled",
-    dot: false,
-  },
-  ended: {
-    label: "Ended",
-    dot: false,
-  },
-} as const;
+const ATTENDEES_PER_PAGE = 8;
 
-/** How early a meeting flips to "Live Now" ahead of its scheduled start time. */
-const LIVE_SOON_WINDOW_MS = 2 * 60 * 60 * 1000;
-
-function formatMeetingDuration(duration?: number): string {
-  if (!duration || duration <= 0) return "1h";
-  if (duration > 24) {
-    const hours = Math.floor(duration / 60);
-    const mins = duration % 60;
-    if (hours > 0 && mins > 0) return `${hours}h ${mins}m`;
-    if (hours > 0) return `${hours}h`;
-    return `${mins}m`;
-  }
-  const hours = Math.floor(duration);
-  const mins = Math.round((duration - hours) * 60);
-  if (hours > 0 && mins > 0) return `${hours}h ${mins}m`;
-  if (hours > 0) return `${hours}h`;
-  return `${mins}m`;
+/** Durations come in hours. A few old meetings have theirs in minutes. */
+function getDurationMinutes(duration?: number): number {
+  if (!duration || duration <= 0) return 60;
+  return duration > 24 ? duration : Math.round(duration * 60);
 }
 
-function getMeetingEndTime(meetTime: Date, duration?: number): Date {
-  if (!duration || duration <= 0) return addMinutes(meetTime, 60);
-  if (duration > 24) {
-    return addMinutes(meetTime, duration);
-  }
-  return addMinutes(meetTime, Math.round(duration * 60));
+function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [
+    hours > 0 && `${hours} ${hours === 1 ? "hour" : "hours"}`,
+    rest > 0 && `${rest} min`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-function getTimeTillMeeting(
-  meetTime: Date,
-  isStarted?: boolean,
-  isEnded?: boolean,
+/** "Weekly on Friday". `recurrence` is a weekday (1 to 7) or a day of the month. */
+function describeRecurrence(
+  type?: string | null,
+  recurrence?: number | null,
 ): string {
-  if (isEnded) return "Ended";
-  if (isStarted) return "Live now";
-  if (isFuture(meetTime)) {
-    return `Starts ${formatDistanceToNow(meetTime, { addSuffix: true })}`;
+  const day = DAYS_OF_WEEK.find(({ value }) => value === recurrence)?.label;
+  if (type === "weekly") return day ? `Weekly on ${day}` : "Weekly";
+  if (type === "monthly") {
+    return recurrence ? `Monthly on day ${recurrence}` : "Monthly";
   }
-  return "Started";
+  return "Recurring";
 }
 
-function getStatus(meeting: {
-  is_ended: boolean;
-  is_started: boolean;
-  is_recurring?: boolean;
-  meet_time: Date;
-}) {
-  // "Ended" takes precedence over "Recurring": an occurrence that has ended is
-  // shown as Ended even when the meeting is part of a recurring series.
-  if (meeting.is_ended) return STATUS_CONFIG.ended;
-  if (meeting.is_started) return STATUS_CONFIG.live;
-  if (meeting.meet_time.getTime() - Date.now() <= LIVE_SOON_WINDOW_MS) {
-    // Start time has passed but the organiser hasn't marked it started yet.
-    if (!isFuture(meeting.meet_time)) return STATUS_CONFIG.live;
-    // Still upcoming, within 2h of start — show as "starting soon", not live.
-    return STATUS_CONFIG.scheduled;
-  }
-  if (meeting.is_recurring) return STATUS_CONFIG.recurring;
-  return STATUS_CONFIG.upcoming;
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-semibold text-foreground wrap-anywhere">
+        {children}
+      </dd>
+    </div>
+  );
 }
 
-function parseLocalTime(timeStr: string) {
-  if (!timeStr) return new Date();
-  return new Date(timeStr);
+function MeetingSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <Skeleton className="h-8 w-40 rounded-full" />
+      <Skeleton className="h-40 rounded-2xl" />
+      <Skeleton className="h-20 rounded-2xl" />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-64 rounded-2xl" />
+      </div>
+    </div>
+  );
 }
 
-/* ─── Avatar colors ─── */
-const ATTENDEE_COLORS = [
-  "bg-chart-1/30 text-foreground",
-  "bg-chart-2/30 text-foreground",
-  "bg-chart-3/30 text-foreground",
-  "bg-chart-5/30 text-foreground",
-  "bg-chart-4/30 text-foreground",
-  "bg-warning/20 text-foreground",
-  "bg-brand-purple/20 text-foreground",
-  "bg-destructive/20 text-foreground",
-];
-
-function getAttendeeColor(name: string) {
-  const hash = name.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  return ATTENDEE_COLORS[hash % ATTENDEE_COLORS.length];
+interface AttendeesCardProps {
+  attendees: MeetingAttendee[];
+  /** The API sends ids here, so profiles are found through the members list. */
+  getMuid: (userId: string) => string | undefined;
+  children?: ReactNode;
 }
 
-/* ─── Component ─── */
+function AttendeesCard({ attendees, getMuid, children }: AttendeesCardProps) {
+  const { visible, pager } = useCardPages(attendees, ATTENDEES_PER_PAGE);
+  const joinedCount = attendees.filter((person) => person.is_joined).length;
+
+  return (
+    <Card className="gap-2 rounded-2xl p-4 shadow-none">
+      <div>
+        <h2 className="font-bold text-foreground">
+          Attendees ({attendees.length.toLocaleString()})
+        </h2>
+        {attendees.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {joinedCount.toLocaleString()} joined,{" "}
+            {(attendees.length - joinedCount).toLocaleString()} RSVP'd
+          </p>
+        )}
+      </div>
+      {attendees.length === 0 ? (
+        <StateDisplay
+          variant="no-results"
+          size="sm"
+          title="No attendees yet"
+          description="People appear here once they RSVP."
+        />
+      ) : (
+        <ul className="divide-y divide-border">
+          {visible.map((person) => (
+            <li
+              key={person.user_id}
+              className="flex items-center justify-between gap-2"
+            >
+              <PersonLine
+                name={person.full_name}
+                muid={getMuid(person.user_id)}
+                picture={person.profile_pic}
+                detail={[
+                  person.is_creator && "Created this meeting",
+                  person.is_joined ? "Joined" : "RSVP'd",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+              {person.is_report_submitted && (
+                <Badge variant="success">Report sent</Badge>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <CardPager label="attendees" {...pager} />
+      {children}
+    </Card>
+  );
+}
+
 interface MeetingDetailViewProps {
   meetingId: string;
   circleId: string;
@@ -182,29 +184,33 @@ export function MeetingDetailView({
 }: MeetingDetailViewProps) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
-  const searchParams = useSearchParams();
-  const joinMeetCode = searchParams?.get("join_meet");
   const [showJoinQr, setShowJoinQr] = useState(false);
   const [showLinkQr, setShowLinkQr] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const joinMeetCode = useSearchParams()?.get("join_meet");
 
-  const csvFilename = `meeting-attendees-${meetingId}-${format(new Date(), "yyyy-MM-dd")}.csv`;
   const { downloadCsv, isDownloading } = useCsvDownload(
     endpoints.learningCircle.meetingReportExport(meetingId),
-    csvFilename,
+    `meeting-attendees-${meetingId}-${format(new Date(), "yyyy-MM-dd")}.csv`,
   );
 
-  const { data: rawMeeting, isLoading } = useMeetingDetail(meetingId);
+  const {
+    data: rawMeeting,
+    isLoading,
+    error,
+    refetch,
+  } = useMeetingDetail(meetingId);
   const { data: circle } = useCircleDetail(circleId);
   const { data: members } = useCircleMembers(circleId);
   const { data: circleMeetings } = useCircleMeetings(circleId);
+  const { data: userInfo } = useUserInfo();
   const rsvpMeeting = useRsvpMeeting();
   const removeRsvpMeeting = useRemoveRsvpMeeting();
-  const pendingRsvpMeetingIds = usePendingRsvpMeetingIds();
-  const isRsvpLoading = pendingRsvpMeetingIds.has(meetingId);
-  const { data: userInfo } = useUserInfo();
   const leaveMeeting = useLeaveMeeting();
-  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const isRsvpLoading = usePendingRsvpMeetingIds().has(meetingId);
+  const permissions = useCirclePermissions(circle ?? undefined, members);
 
+  // The detail response has no recurrence or RSVP fields; the list does.
   const listMeetingInfo = circleMeetings?.find((m) => m.id === meetingId);
   const meeting = rawMeeting
     ? {
@@ -216,54 +222,26 @@ export function MeetingDetailView({
       }
     : undefined;
 
-  const permissions = useCirclePermissions(
-    circle ?? undefined,
-    members ?? undefined,
-  );
-
-  // Resolve the creator's display name:
-  // 1. Use `created_by` from the detail API response (name string) if present.
-  // 2. Fall back to looking them up in the members list by their UUID.
   const creatorMember = meeting?.created_by_id
     ? members?.members?.find(
         (m) =>
           m.id === meeting.created_by_id || m.muid === meeting.created_by_id,
       )
     : undefined;
-
-  const creatorName =
-    meeting?.created_by || creatorMember?.full_name || undefined;
-
-  // Fallback to meeting.created_by_id if not found, in case it's already an muid
+  const creatorName = meeting?.created_by || creatorMember?.full_name;
+  // Falls back to created_by_id, in case it is already a muid.
   const creatorMuid = creatorMember?.muid || meeting?.created_by_id;
-
   const isCreator = creatorMuid
     ? members?.members?.some((m) => m.muid === creatorMuid && m.is_leader) ||
       permissions.role === "owner"
     : false;
+  const isOwnMeeting = userInfo?.muid != null && userInfo.muid === creatorMuid;
 
-  /**
-   * BUG-014: canDeleteThisMeeting covers owner, lead (via permissions.canDeleteMeeting)
-   * AND the meeting's direct creator (any role who originally created it).
-   * This is intentionally NOT restricted to !meeting.is_ended so that
-   * creators can clean up accidentally-created or past meetings.
-   */
-  const canDeleteThisMeeting =
-    permissions.canDeleteMeeting ||
-    (userInfo?.muid != null && userInfo.muid === creatorMuid);
-
-  const canEditThisMeeting =
-    permissions.canEditMeeting ||
-    (userInfo?.muid != null && userInfo.muid === creatorMuid);
-
-  /**
-   * Attendee CSV export access: circle owner/lead (canSubmitReport) OR the
-   * meeting's own creator, per the backend's export permission (owner/lead/
-   * meeting creator).
-   */
-  const canExportAttendees =
-    permissions.canSubmitReport ||
-    (userInfo?.muid != null && userInfo.muid === creatorMuid);
+  // Deleting stays possible after the meeting ends, to clean up mistakes.
+  const canDelete = permissions.canDeleteMeeting || isOwnMeeting;
+  const canEdit =
+    (permissions.canEditMeeting || isOwnMeeting) && !meeting?.is_ended;
+  const canExportAttendees = permissions.canSubmitReport || isOwnMeeting;
 
   const currentMember = members?.members?.find(
     (m) => m.muid === userInfo?.muid,
@@ -275,31 +253,14 @@ export function MeetingDetailView({
           (currentMember != null && a.user_id === currentMember.id),
       )
     : undefined;
-  const hasAttendeeRecord = Boolean(currentUserAttendee);
   const hasJoined = currentUserAttendee?.is_joined ?? false;
-  const joinedAttendees = meeting?.attendees.filter((a) => a.is_joined) ?? [];
-  const pendingJoinAttendees =
-    meeting?.attendees.filter((a) => !a.is_joined) ?? [];
-
-  // Only circle members can RSVP/join a meeting (mirrors the backend member
-  // gate). is_member comes from the meeting detail serializer.
+  // The server only lets members join, and only while the meeting is running.
   const canJoin = Boolean(
-    meeting?.is_started &&
-      !meeting?.is_ended &&
-      !hasJoined &&
-      meeting?.is_member,
-  );
-  const isJoinWaitingForStart = Boolean(
-    meeting &&
-      !meeting.is_started &&
-      !meeting.is_ended &&
-      !hasJoined &&
-      meeting.is_member,
+    meeting?.is_started && !meeting.is_ended && !hasJoined && meeting.is_member,
   );
 
-  // Handle an incoming `?join_meet=CODE` intent (from the shared QR/link) exactly
-  // once per code. If the user can join, open the prefilled modal; otherwise tell
-  // them why instead of silently dropping the intent.
+  // Handle an incoming `?join_meet=CODE` (from the shared QR/link) once per
+  // code: open the prefilled dialog, or say why they can't join.
   const handledJoinCodeRef = useRef<string | null>(null);
   useEffect(() => {
     if (!joinMeetCode || !meeting) return;
@@ -308,487 +269,357 @@ export function MeetingDetailView({
 
     if (canJoin) {
       setShowJoinModal(true);
-      return;
-    }
-
-    if (hasJoined) {
+    } else if (hasJoined) {
       toast.info("You've already joined this meeting.");
     } else if (meeting.is_ended) {
       toast.error("This meeting has ended — you can no longer join.");
-    } else if (!meeting.is_member) {
-      // Non-members get a persistent banner with a CTA instead of a toast.
-    } else if (!meeting.is_started) {
+    } else if (meeting.is_member) {
       toast.info(
         "This meeting hasn't started yet. You can join once it begins.",
       );
     }
+    // Non-members see a card with a button instead of a toast.
   }, [joinMeetCode, meeting, canJoin, hasJoined]);
 
-  if (isLoading || !meeting) {
+  const backLink = (
+    <BackLink href={`/dashboard/learning-circle/${circleId}`}>
+      {circle?.title ?? "circle"}
+    </BackLink>
+  );
+
+  if (isLoading) return <MeetingSkeleton />;
+
+  if (!meeting) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <Spinner className="h-8 w-8 text-primary" />
+      <div className="space-y-4">
+        {backLink}
+        {error && !isNotFoundError(error) ? (
+          <QueryErrorState
+            title="This meeting didn't load"
+            error={error}
+            onRetry={() => refetch()}
+          />
+        ) : (
+          <StateDisplay
+            variant="not-found"
+            titleAs="h1"
+            title="We can't find this meeting"
+            description="It may have been deleted, or the link is wrong."
+          />
+        )}
       </div>
     );
   }
 
-  const meetTime = parseLocalTime(meeting.meet_time);
-  const endTime = getMeetingEndTime(meetTime, meeting.duration);
-  const timeTillMeeting = getTimeTillMeeting(
-    meetTime,
-    meeting.is_started,
-    meeting.is_ended,
-  );
+  const startsAt = new Date(meeting.meet_time);
+  const minutes = getDurationMinutes(meeting.duration);
+  const endsAt = addMinutes(startsAt, minutes);
   const isOnline = meeting.mode === "online";
-  // A meeting occurrence is active only until it ends — being recurring does NOT
-  // keep an ended occurrence active (RSVP/join/leave must close once it ends).
+  const place = meeting.meet_place || (isOnline ? "Online" : "TBA");
+  const recurrence = meeting.is_recurring
+    ? describeRecurrence(meeting.recurrence_type, meeting.recurrence)
+    : null;
+
+  // Being recurring doesn't keep an ended meeting open.
   const isActive = !meeting.is_ended;
-  // RSVP is only meaningful before the meeting starts; once it's live the
-  // only action is Join — hide RSVP to avoid confusion.
-  // is_rsvp and can_remove_rsvp are only returned by CircleMeetupMinSerializer
-  // (the list endpoint). CircleMeetupInfoSerializer (the detail endpoint) does
-  // NOT expose is_rsvp — but the attendees array includes RSVP'd users
-  // (is_joined: false means RSVP'd, is_joined: true means joined).
-  // Use hasAttendeeRecord as primary signal; listMeetingInfo?.is_rsvp as backup.
-  const isRsvpd = Boolean(hasAttendeeRecord || listMeetingInfo?.is_rsvp);
+  const isRsvpd = Boolean(currentUserAttendee || listMeetingInfo?.is_rsvp);
   const canRsvp =
     isActive && !meeting.is_started && !isRsvpd && meeting.is_member;
-  // For canRemoveRsvp:
-  // - Primary: user is in attendees (RSVP'd) and has NOT joined
-  // - Backend enforces the 30-min cutoff; can_remove_rsvp from the list is used
-  //   when available, otherwise default to true (can_remove_rsvp !== false)
+  // The server also enforces the cutoff, so a missing flag means "allowed".
   const canRemoveRsvp =
     isActive &&
     !meeting.is_started &&
     isRsvpd &&
     !hasJoined &&
     meeting.is_member &&
-    (listMeetingInfo !== undefined
-      ? listMeetingInfo.can_remove_rsvp !== false
-      : true);
+    listMeetingInfo?.can_remove_rsvp !== false;
   const canLeave = hasJoined && isActive;
-  const status = getStatus({ ...meeting, meet_time: meetTime });
+
+  const showMeetCode = Boolean(meeting.meet_code && isCreator);
+  const showAttendeeReport = meeting.is_ended && currentUserAttendee;
+  const showMeetingReport = meeting.is_ended && permissions.canSubmitReport;
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(meeting.meet_code ?? "");
+      toast.success("Meeting code copied");
+    } catch {
+      toast.error("Couldn't copy the code");
+    }
+  };
+
+  const details = (
+    <Card className="gap-4 rounded-2xl p-4 shadow-none">
+      <h2 className="font-bold text-foreground">Meeting details</h2>
+      {meeting.description && (
+        <p className="text-sm whitespace-pre-line text-foreground wrap-anywhere">
+          {meeting.description}
+        </p>
+      )}
+      <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+        <Fact label="Date">{formatShortDate(meeting.meet_time)}</Fact>
+        <Fact label="Time">
+          {formatTime(meeting.meet_time)} to {formatTime(endsAt.toISOString())}
+        </Fact>
+        <Fact label="Duration">{formatDuration(minutes)}</Fact>
+        <Fact label={isOnline ? "Platform" : "Location"}>
+          {isOnline && meeting.meet_link ? (
+            <a
+              href={meeting.meet_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-brand-blue hover:underline"
+            >
+              {place}
+              <ExternalLink className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          ) : (
+            place
+          )}
+        </Fact>
+        {recurrence && <Fact label="Recurrence">{recurrence}</Fact>}
+        <Fact label="Interest Group">{meeting.ig}</Fact>
+        {creatorName && <Fact label="Created by">{creatorName}</Fact>}
+      </dl>
+      {isOnline && meeting.meet_link && (
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowLinkQr(true)}
+          >
+            <QrCode />
+            Show Link QR
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
 
   return (
-    <div className="space-y-6">
-      <BackLink href={`/dashboard/learning-circle/${circleId}`}>
-        {circle?.title ?? "circle"}
-      </BackLink>
+    <div className="space-y-4">
+      {backLink}
 
-      {/* Non-member notice — someone who opened a shared meeting link but is not a
-          circle member cannot RSVP/join. Point them to the circle to join first. */}
-      {!meeting.is_member && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            <div>
-              <h3 className="text-[15px] font-bold text-foreground">
-                You're not a member of this circle
-              </h3>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                Join the learning circle first to RSVP and join its meetings.
-              </p>
-            </div>
+      <TicketCard
+        date={meeting.meet_time}
+        caption={formatTime(meeting.meet_time)}
+        emptyLabel="Not set"
+        isMuted={meeting.is_ended}
+        className="h-auto"
+      >
+        <h1 className="font-display text-2xl font-bold text-foreground wrap-anywhere">
+          {meeting.title}
+        </h1>
+        <p className="text-sm text-muted-foreground wrap-anywhere">
+          {[
+            place,
+            formatDuration(minutes),
+            recurrence,
+            creatorName && `Created by ${creatorName}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {meeting.is_ended ? (
+            <Badge variant="secondary">Ended</Badge>
+          ) : meeting.is_started ? (
+            <Badge variant="success">Happening now</Badge>
+          ) : (
+            <Badge
+              variant="secondary"
+              className="bg-brand-blue/10 text-brand-blue"
+            >
+              Upcoming
+            </Badge>
+          )}
+          {hasJoined ? (
+            <Badge variant="success">You joined</Badge>
+          ) : (
+            isRsvpd && isActive && <Badge variant="purple">You're going</Badge>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {canRsvp && (
+            <Button
+              type="button"
+              disabled={isRsvpLoading}
+              onClick={() => rsvpMeeting.mutate(meetingId)}
+            >
+              RSVP
+            </Button>
+          )}
+          {canRemoveRsvp && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isRsvpLoading}
+              onClick={() => removeRsvpMeeting.mutate(meetingId)}
+            >
+              Remove RSVP
+            </Button>
+          )}
+          {canJoin && (
+            <Button type="button" onClick={() => setShowJoinModal(true)}>
+              Join Meeting
+            </Button>
+          )}
+          {canLeave && (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => setShowLeaveConfirm(true)}
+            >
+              Leave Meeting
+            </Button>
+          )}
+        </div>
+      </TicketCard>
+
+      {meeting.is_member ? (
+        <MeetingSteps
+          startsAt={startsAt}
+          endsAt={endsAt}
+          isStarted={meeting.is_started}
+          isEnded={meeting.is_ended}
+          isRsvpd={isRsvpd}
+          hasJoined={hasJoined}
+          hasReported={currentUserAttendee?.is_report_submitted ?? false}
+          goingCount={meeting.attendees.length}
+        />
+      ) : (
+        <Card className="flex-row flex-wrap items-center justify-between gap-3 rounded-2xl border-brand-blue/20 bg-brand-blue/5 p-4 shadow-none">
+          <div>
+            <h2 className="font-bold text-foreground">Join the circle first</h2>
+            <p className="text-sm text-muted-foreground">
+              Members can RSVP and join its meetings.
+            </p>
           </div>
-          <Button asChild variant="default" className="shrink-0">
+          <Button asChild>
             <Link href={`/dashboard/learning-circle/${circleId}`}>
               Go to Circle
             </Link>
           </Button>
-        </div>
+        </Card>
       )}
 
-      {/* ─── Hero Header / Info Grid Card ─── */}
-      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 border border-border flex flex-col">
-        <div className="flex items-center justify-between gap-3 pb-4 border-b border-border mb-6">
-          <span className="min-w-0 text-[15px] font-bold text-foreground flex items-center gap-2">
-            <span className="truncate">Meeting — {meeting.ig}</span>
-            {status.dot && (
-              <span className="relative flex h-2 w-2 ml-1 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
-              </span>
-            )}
-          </span>
-          <span
-            className={`shrink-0 inline-flex rounded-full px-3 py-1 text-[12px] font-semibold ${
-              status === STATUS_CONFIG.ended
-                ? "bg-muted text-muted-foreground"
-                : status === STATUS_CONFIG.live
-                  ? "bg-success/10 text-success"
-                  : status === STATUS_CONFIG.recurring
-                    ? "bg-muted text-foreground"
-                    : "bg-primary/10 text-primary"
-            }`}
-          >
-            {status.label}
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-4 mb-8 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1 sm:pr-6">
-            <h1 className="text-[22px] sm:text-[28px] font-bold tracking-tight text-foreground break-words">
-              {meeting.title}
-            </h1>
-            {meeting.description && (
-              <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted-foreground">
-                {meeting.description}
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:shrink-0">
-            {canEditThisMeeting && !meeting.is_ended && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setShowEditModal(true)}
-                className="gap-1.5"
-                title="Edit Meeting"
-                aria-label="Edit Meeting"
-              >
-                <Edit2 className="h-3.5 w-3.5" />
-                Edit Meeting
-              </Button>
-            )}
-            {canDeleteThisMeeting && (
-              <DeleteMeetingButton
-                meetingId={meetingId}
-                meetingTitle={meeting.title}
-                circleId={circleId}
-                isRecurring={meeting.is_recurring}
-              />
-            )}
-            {canRsvp && (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  if (isRsvpLoading) return;
-                  rsvpMeeting.mutate(meetingId);
-                }}
-                disabled={isRsvpLoading}
-              >
-                {isRsvpLoading ? <Spinner className="h-3.5 w-3.5" /> : "RSVP"}
-              </Button>
-            )}
-            {canRemoveRsvp && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  if (isRsvpLoading) return;
-                  removeRsvpMeeting.mutate(meetingId);
-                }}
-                disabled={isRsvpLoading}
-              >
-                {isRsvpLoading && <Spinner className="h-3.5 w-3.5" />}
-                Remove RSVP
-              </Button>
-            )}
-            {canJoin && (
-              <Button
-                type="button"
-                variant="default"
-                onClick={() => setShowJoinModal(true)}
-              >
-                Join
-              </Button>
-            )}
-            {isJoinWaitingForStart && (
-              <Button
-                type="button"
-                variant="secondary"
-                disabled
-                title="You can join after the meeting starts"
-              >
-                Join opens at start
-              </Button>
-            )}
-
-            {canLeave && (
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => setShowLeaveConfirm(true)}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Leave
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Info Grid (Replacing gradient info blocks) */}
-        <div className="grid gap-x-12 gap-y-6 sm:grid-cols-2 lg:grid-cols-4 mb-2">
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Calendar className="h-4 w-4" />
-              <span className="text-[13px] font-medium">Date</span>
-            </div>
-            <span className="text-[15px] font-semibold text-foreground">
-              {formatShortDate(meetTime.toISOString())}
-            </span>
-          </div>
-
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Clock className="h-4 w-4" />
-              <span className="text-[13px] font-medium">Time</span>
-            </div>
-            <span className="text-[15px] font-semibold text-foreground">
-              {format(meetTime, "h:mm a")} – {format(endTime, "h:mm a")}
-            </span>
-            <span className="text-[12px] font-medium text-muted-foreground mt-0.5">
-              {formatMeetingDuration(meeting.duration)} • {timeTillMeeting}
-            </span>
-          </div>
-
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              {isOnline ? (
-                <Video className="h-4 w-4" />
-              ) : (
-                <MapPin className="h-4 w-4" />
-              )}
-              <span className="text-[13px] font-medium">
-                {isOnline ? "Platform" : "Location"}
-              </span>
-              {isOnline && meeting.meet_link && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setShowLinkQr(true)}
-                  className="ml-1 h-6 w-6 text-muted-foreground hover:text-primary"
-                  title="Show link QR code"
-                  aria-label="Show link QR code"
-                >
-                  <QrCode className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
-            {isOnline && meeting.meet_link ? (
-              <a
-                href={meeting.meet_link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[15px] font-semibold text-primary hover:text-primary/80 flex items-center gap-1.5 transition-colors"
-              >
-                {meeting.meet_place || "Online"}{" "}
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            ) : (
-              <span
-                className="text-[15px] font-semibold text-foreground truncate"
-                title={meeting.meet_place || "TBA"}
-              >
-                {meeting.meet_place || "TBA"}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Users className="h-4 w-4" />
-              <span className="text-[13px] font-medium">Attendees</span>
-            </div>
-            <span className="text-[15px] font-semibold text-foreground">
-              {joinedAttendees.length} Joined
-            </span>
-            {pendingJoinAttendees.length > 0 && (
-              <span className="mt-0.5 text-[12px] font-medium text-muted-foreground">
-                {pendingJoinAttendees.length} RSVP'd
-              </span>
-            )}
-          </div>
-
-          {creatorName && (
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <UserRound className="h-4 w-4" />
-                <span className="text-[13px] font-medium">Created by</span>
-              </div>
-              <span
-                className="text-[15px] font-semibold text-foreground truncate"
-                title={creatorName}
-              >
-                {creatorName}
-              </span>
-            </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-4">
+          {showAttendeeReport && (
+            <AttendeeReportView
+              meetingId={meetingId}
+              isLocked={!hasJoined}
+              instructions={meeting.report_description}
+            />
           )}
-
-          {meeting.is_recurring && (
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <Repeat className="h-4 w-4" />
-                <span className="text-[13px] font-medium">Recurrence</span>
-              </div>
-              <span className="text-[15px] font-semibold text-foreground capitalize">
-                {meeting.recurrence_type || "Yes"}{" "}
-                {meeting.recurrence ? `(${meeting.recurrence} times)` : ""}
-              </span>
-            </div>
+          {showMeetingReport && (
+            <MeetingReportForm
+              meetingId={meetingId}
+              attendees={meeting.attendees}
+            />
           )}
-        </div>
-
-        {/* Meet Code */}
-        {meeting.meet_code && isCreator && (
-          <div className="mt-6 flex items-center justify-between rounded-xl border border-warning/20 bg-warning/5 p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-warning/10 text-warning">
-                <Key className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-[13px] font-medium text-warning/70">
-                  Meeting Code
-                </p>
-                <div className="flex items-center gap-3">
-                  <p className="text-[16px] font-bold tabular-nums tracking-widest text-warning">
-                    {meeting.meet_code}
-                  </p>
+          {details}
+          {(canEdit || canDelete) && (
+            <Card className="gap-3 rounded-2xl p-4 shadow-none">
+              <h2 className="font-bold text-foreground">For the lead</h2>
+              <div className="flex flex-wrap gap-2">
+                {canEdit && (
                   <Button
                     type="button"
-                    variant="plain"
+                    variant="outline"
                     size="sm"
-                    onClick={() => setShowJoinQr(true)}
-                    className="flex items-center gap-1 bg-warning/10 px-2 py-1 text-xs font-semibold text-warning hover:bg-warning/20 hover:text-warning"
+                    onClick={() => setShowEditModal(true)}
                   >
-                    <QrCode className="h-3.5 w-3.5" />
-                    Share QR
+                    <Edit2 />
+                    Edit Meeting
                   </Button>
-                </div>
+                )}
+                {canDelete && (
+                  <DeleteMeetingButton
+                    meetingId={meetingId}
+                    meetingTitle={meeting.title}
+                    circleId={circleId}
+                    isRecurring={meeting.is_recurring}
+                  />
+                )}
               </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ─── Attendees ─── */}
-      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 border border-border flex flex-col">
-        <div className="mb-6 flex items-center justify-between gap-3 flex-wrap">
-          <h3 className="text-[16px] font-bold text-foreground flex items-center gap-2 flex-wrap">
-            Attendees{" "}
-            <span className="text-sm font-medium text-muted-foreground">
-              ({joinedAttendees.length} joined
-              {pendingJoinAttendees.length > 0
-                ? `, ${pendingJoinAttendees.length} RSVP'd`
-                : ""}
-              )
-            </span>
-          </h3>
-          {canExportAttendees && (
-            <Button
-              type="button"
-              id="meeting-attendees-export-csv"
-              aria-label="Download attendees CSV"
-              variant="outline"
-              size="sm"
-              onClick={downloadCsv}
-              disabled={isDownloading}
-              className="text-[12px]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {isDownloading ? "Downloading…" : "Download CSV"}
-            </Button>
+            </Card>
           )}
         </div>
 
-        {meeting.attendees.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-muted py-10">
-            <Users className="mb-2 h-8 w-8 text-muted-foreground/40" />
-            <p className="text-[13px] font-medium text-muted-foreground">
-              No attendees yet
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-            {meeting.attendees.map((attendee) => {
-              const colorClass = getAttendeeColor(attendee.full_name);
-              return (
-                <div
-                  key={attendee.user_id}
-                  className="flex items-center justify-between rounded-xl border border-border bg-muted/30 p-3 transition-colors hover:bg-muted/80"
+        <aside className="space-y-4">
+          {showMeetCode && (
+            <Card className="gap-3 rounded-2xl p-4 shadow-none">
+              <h2 className="font-bold text-foreground">Meeting code</h2>
+              <p className="flex flex-wrap gap-1.5 rounded-xl bg-brand-blue/10 p-3">
+                <span className="sr-only">{meeting.meet_code}</span>
+                {[...(meeting.meet_code ?? "")].map((character, index) => (
+                  <span
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a code can repeat a character
+                    key={index}
+                    aria-hidden="true"
+                    className="flex size-8 items-center justify-center rounded-lg border border-brand-blue bg-card font-bold text-brand-blue"
+                  >
+                    {character}
+                  </span>
+                ))}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={copyCode}
                 >
-                  <div className="flex items-center gap-3 min-w-0 pr-2">
-                    <Avatar className="h-10 w-10 border border-card shadow-sm shrink-0">
-                      {attendee.profile_pic && (
-                        <AvatarImage src={attendee.profile_pic} />
-                      )}
-                      <AvatarFallback
-                        className={`text-[13px] font-bold ${colorClass}`}
-                      >
-                        {attendee.full_name.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <p className="text-[14px] font-semibold text-foreground truncate">
-                      {attendee.full_name}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {attendee.is_joined && (
-                      <span
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-success/10 text-success"
-                        title="Joined"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                      </span>
-                    )}
-                    {!attendee.is_joined && (
-                      <span className="rounded-full bg-warning/10 px-2 py-1 text-xs font-bold text-warning">
-                        RSVP'd
-                      </span>
-                    )}
-                    {attendee.is_report_submitted && (
-                      <span
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary"
-                        title="Report Submitted"
-                      >
-                        <Radio className="h-4 w-4" />
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                  <Copy />
+                  Copy
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowJoinQr(true)}
+                >
+                  <QrCode />
+                  Share QR
+                </Button>
+              </div>
+            </Card>
+          )}
+
+          <AttendeesCard
+            attendees={meeting.attendees}
+            getMuid={(userId) =>
+              members?.members?.find((member) => member.id === userId)?.muid
+            }
+          >
+            {canExportAttendees && (
+              <div>
+                <Button
+                  type="button"
+                  id="meeting-attendees-export-csv"
+                  variant="outline"
+                  size="sm"
+                  onClick={downloadCsv}
+                  disabled={isDownloading}
+                >
+                  <Download />
+                  {isDownloading ? "Downloading…" : "Download attendees CSV"}
+                </Button>
+              </div>
+            )}
+          </AttendeesCard>
+        </aside>
       </div>
 
-      {/* Attendee Report — visible to joined attendees */}
-      {hasJoined && meeting.is_ended && (
-        <AttendeeReportView meetingId={meetingId} />
-      )}
-      {!hasJoined && currentUserAttendee && meeting.is_ended && (
-        <div className="flex items-start gap-3 rounded-2xl border border-warning/25 bg-warning/10 p-5 text-foreground">
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
-          <div>
-            <h3 className="text-[15px] font-bold">Attendee Report Locked</h3>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              You are listed for this meeting, but you did not join it with the
-              meeting code. Only joined attendees can submit attendee reports.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Meeting Report — visible to owner/lead */}
-      {meeting && permissions.canSubmitReport && meeting.is_ended && (
-        <MeetingReportForm
-          meetingId={meetingId}
-          attendees={meeting.attendees}
-        />
-      )}
-
-      {meeting && (
-        <EditMeetingModal
-          circleId={circleId}
-          meeting={meeting}
-          open={showEditModal}
-          onOpenChange={setShowEditModal}
-        />
-      )}
+      <EditMeetingModal
+        circleId={circleId}
+        meeting={meeting}
+        open={showEditModal}
+        onOpenChange={setShowEditModal}
+      />
       <JoinMeetingModal
         meetingId={meetingId}
         open={showJoinModal}
@@ -796,7 +627,7 @@ export function MeetingDetailView({
         defaultCode={joinMeetCode || ""}
         meetLink={meeting.meet_link ?? undefined}
       />
-      {meeting?.meet_code && (
+      {meeting.meet_code && (
         <QrModal
           open={showJoinQr}
           onOpenChange={setShowJoinQr}
@@ -809,7 +640,7 @@ export function MeetingDetailView({
           }
         />
       )}
-      {meeting?.meet_link && (
+      {meeting.meet_link && (
         <QrModal
           open={showLinkQr}
           onOpenChange={setShowLinkQr}
@@ -818,50 +649,21 @@ export function MeetingDetailView({
           value={meeting.meet_link}
         />
       )}
-
-      <Dialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm}>
-        <DialogContent className="sm:max-w-90">
-          <DialogHeader>
-            <DialogTitle>
-              {hasJoined ? "Leave Meeting?" : "Cancel RSVP?"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">
-              {hasJoined
-                ? "You will be removed from the attendees list. You can rejoin if the meeting is still active."
-                : "You will be removed from the RSVP list. You can RSVP again if you change your mind."}
-            </p>
-            {hasJoined && meeting?.meet_link && (
-              <p className="text-xs text-muted-foreground/70">
-                Note: This only updates your in-app participation status. If the
-                meeting is open in another browser tab, please close it
-                manually.
-              </p>
-            )}
-          </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <Button
-              variant="outline"
-              onClick={() => setShowLeaveConfirm(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={leaveMeeting.isPending}
-              onClick={() => {
-                leaveMeeting.mutate(meetingId, {
-                  onSuccess: () => setShowLeaveConfirm(false),
-                });
-              }}
-            >
-              {leaveMeeting.isPending && <Spinner className="mr-2 h-4 w-4" />}
-              {hasJoined ? "Leave Meeting" : "Cancel RSVP"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={showLeaveConfirm}
+        onOpenChange={setShowLeaveConfirm}
+        variant="warning"
+        title="Leave this meeting?"
+        description={`You will be removed from the attendees. You can rejoin while the meeting is running.${meeting.meet_link ? " If it's open in another tab, close that tab yourself." : ""}`}
+        confirmLabel="Leave Meeting"
+        cancelLabel="Stay"
+        isPending={leaveMeeting.isPending}
+        onConfirm={() =>
+          leaveMeeting.mutate(meetingId, {
+            onSuccess: () => setShowLeaveConfirm(false),
+          })
+        }
+      />
     </div>
   );
 }

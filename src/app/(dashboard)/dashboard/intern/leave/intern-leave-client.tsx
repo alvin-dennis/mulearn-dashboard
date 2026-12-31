@@ -1,496 +1,335 @@
 "use client";
 
-import {
-  AlertCircle,
-  AlertTriangle,
-  CalendarDays,
-  FileText,
-  PlaneTakeoff,
-  Send,
-} from "lucide-react";
+import { X } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { Blank } from "@/components/dashboard/table/Blank";
 import Pagination from "@/components/dashboard/table/pagination";
+import { RowActionButton } from "@/components/dashboard/table/row-action-button";
+import Table from "@/components/dashboard/table/Table";
+import THead from "@/components/dashboard/table/Thead";
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorState } from "@/components/ui/query-error-state";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatPanel } from "@/components/ui/stat-panel";
+import { StateDisplay } from "@/components/ui/state-display";
 import {
   formatDateOnly,
-  InternDateInput,
-  InternPageHeader,
+  getActivityStatusBadge,
+  LeaveFormDialog,
+  type TLeaveRequest,
   useCancelLeave,
   useLeaveBalance,
   useLeaveRequests,
-  useSubmitLeave,
 } from "@/features/intern";
 
+const TYPES = [
+  { value: "CASUAL", label: "Casual" },
+  { value: "SICK", label: "Sick" },
+  { value: "EMERGENCY", label: "Emergency" },
+] as const;
+
+const STATUSES = [
+  { value: "PENDING", label: "Pending" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "CANCELLED", label: "Cancelled" },
+];
+
+const COLUMNS = [
+  { column: "type", Label: "Type", isSortable: false },
+  { column: "dates", Label: "Dates", isSortable: false },
+  { column: "duration", Label: "Duration", isSortable: false },
+  { column: "reason", Label: "Reason", isSortable: false },
+  { column: "status", Label: "Status", isSortable: false },
+];
+
+const formatDays = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
+
+const formatType = (type: string) =>
+  TYPES.find(({ value }) => value === type)?.label ?? type;
+
+const formatRange = ({ start_date, end_date }: TLeaveRequest) =>
+  start_date === end_date
+    ? formatDateOnly(start_date)
+    : `${formatDateOnly(start_date)} – ${formatDateOnly(end_date)}`;
+
+function renderCell(column: string, leave: TLeaveRequest) {
+  switch (column) {
+    case "type":
+      return (
+        <span className="font-medium text-foreground">
+          {formatType(leave.leave_type)}
+        </span>
+      );
+    case "dates":
+      return <span>{formatRange(leave)}</span>;
+    case "duration":
+      return (
+        <span className="whitespace-nowrap">
+          {leave.duration_days ? formatDays(leave.duration_days) : "—"}
+        </span>
+      );
+    case "reason":
+      return (
+        <div className="max-w-md space-y-0.5 wrap-anywhere">
+          <p className="text-foreground">{leave.reason}</p>
+          {leave.review_note && (
+            <p className="text-xs text-muted-foreground">
+              <strong className="text-foreground">
+                {leave.reviewed_by?.full_name ?? "Reviewer"}:
+              </strong>{" "}
+              {leave.review_note}
+            </p>
+          )}
+        </div>
+      );
+    default:
+      return leave.status === "CANCELLED" ? (
+        <Badge variant="secondary">Cancelled</Badge>
+      ) : (
+        getActivityStatusBadge(leave.status)
+      );
+  }
+}
+
 export function LeaveManagementPageClient() {
-  const [activeTab, setActiveTab] = useState("balance");
-  const [currentPage, setCurrentPage] = useState(1);
-  const perPage = 10;
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [leaveToCancel, setLeaveToCancel] = useState<TLeaveRequest | null>(
+    null,
+  );
+  const [type, setType] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
-  // Inline form state
-  const [leaveType, setLeaveType] = useState<
-    "SICK" | "CASUAL" | "EMERGENCY" | ""
-  >("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [reason, setReason] = useState("");
+  // The server has no type or status filter, so every request is loaded once
+  // and filtered here.
+  const historyQuery = useLeaveRequests({ page: 1, perPage: 366 });
+  const cancelMutation = useCancelLeave();
 
-  const { data: balance, isLoading: isBalanceLoading } = useLeaveBalance();
-  const {
-    data: history,
-    isLoading: isHistoryLoading,
-    error: historyError,
-    refetch: refetchHistory,
-  } = useLeaveRequests({
-    page: currentPage,
-    perPage: perPage,
-  });
-  const cancelLeaveMutation = useCancelLeave();
-  const submitLeaveMutation = useSubmitLeave();
+  const leaves = historyQuery.data?.data ?? [];
+  const matching = leaves.filter(
+    (leave) =>
+      (!type || leave.leave_type === type) &&
+      (!status || leave.status === status),
+  );
+  const totalPages = Math.max(Math.ceil(matching.length / perPage), 1);
+  const currentPage = Math.min(page, totalPages);
+  const visible = matching.slice(
+    (currentPage - 1) * perPage,
+    currentPage * perPage,
+  );
 
-  const handleCancelLeave = (id: string) => {
-    cancelLeaveMutation.mutate(id);
-  };
+  const applyButton = (
+    <Button type="button" onClick={() => setIsFormOpen(true)}>
+      Apply for leave
+    </Button>
+  );
 
-  const handleSubmitLeave = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    if (!leaveType || !startDate || !endDate || !reason.trim()) {
-      toast.error("Please fill in all required fields.");
-      return;
+  const renderHistory = () => {
+    if (historyQuery.error && !historyQuery.data) {
+      return (
+        <QueryErrorState
+          title="We couldn't load your leave history"
+          error={historyQuery.error}
+          onRetry={() => historyQuery.refetch()}
+        />
+      );
     }
-    if (new Date(endDate) < new Date(startDate)) {
-      toast.error("End date cannot be before start date.");
-      return;
+    if (!historyQuery.isLoading && leaves.length === 0) {
+      return (
+        <StateDisplay
+          variant="no-events"
+          title="No leave history found"
+          description="Your requests and decisions appear here."
+          action={applyButton}
+        />
+      );
     }
-    submitLeaveMutation.mutate(
-      {
-        leave_type: leaveType,
-        start_date: startDate,
-        end_date: endDate,
-        reason: reason.trim(),
-      },
-      {
-        onSuccess: () => {
-          setLeaveType("");
-          setStartDate("");
-          setEndDate("");
-          setReason("");
-        },
-      },
+    return (
+      <>
+        <div className="flex flex-wrap gap-2">
+          <FilterSelect
+            label="Type"
+            value={type}
+            onChange={(value) => {
+              setType(value);
+              setPage(1);
+            }}
+            options={TYPES.map((option) => ({ ...option }))}
+            allLabel="Type: All"
+            className="w-auto rounded-full sm:w-auto"
+          />
+          <FilterSelect
+            label="Status"
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+            options={STATUSES}
+            allLabel="Status: All"
+            className="w-auto rounded-full sm:w-auto"
+          />
+        </div>
+        {!historyQuery.isLoading && matching.length === 0 ? (
+          <StateDisplay
+            variant="no-results"
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setType("");
+                  setStatus("");
+                }}
+              >
+                Clear filters
+              </Button>
+            }
+          />
+        ) : (
+          <Table
+            rows={visible.map(({ id }) => ({ id }))}
+            isLoading={historyQuery.isLoading}
+            page={currentPage}
+            perPage={perPage}
+            columnOrder={COLUMNS}
+            id={["id"]}
+            slNoCellClassName="hidden"
+            customCellRender={(column, row) => {
+              const leave = visible.find(({ id }) => id === row.id);
+              return leave ? renderCell(column, leave) : null;
+            }}
+            customActionRender={(row) => {
+              const leave = visible.find(({ id }) => id === row.id);
+              return leave?.status === "PENDING" ? (
+                <RowActionButton
+                  icon={X}
+                  label="Cancel request"
+                  tone="destructive"
+                  onClick={() => setLeaveToCancel(leave)}
+                />
+              ) : null;
+            }}
+          >
+            <THead
+              columnOrder={COLUMNS}
+              onIconClick={() => {}}
+              action
+              slNoClassName="hidden"
+            />
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              perPage={perPage}
+              totalCount={matching.length}
+              onPageChange={setPage}
+              onPerPageChange={(size) => {
+                setPerPage(size);
+                setPage(1);
+              }}
+            />
+            <Blank />
+          </Table>
+        )}
+      </>
     );
   };
 
-  const isLoading = isBalanceLoading || isHistoryLoading;
+  return (
+    <div className="space-y-5">
+      <BackLink href="/dashboard/intern" className="mb-2">
+        Intern Overview
+      </BackLink>
+      <PageHeader
+        title={
+          <>
+            Leave <span className="text-brand-blue">Desk</span>
+          </>
+        }
+        description="Apply for leave and view your history"
+        action={applyButton}
+      />
+
+      <LeaveUsed />
+
+      <section aria-label="Leave History" className="space-y-3">
+        <h2 className="font-display text-xl font-bold text-foreground">
+          Leave History
+        </h2>
+        {renderHistory()}
+      </section>
+
+      <LeaveFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
+      <ConfirmDialog
+        open={leaveToCancel !== null}
+        onOpenChange={(open) => {
+          if (!open) setLeaveToCancel(null);
+        }}
+        title="Cancel this leave request?"
+        description={
+          leaveToCancel
+            ? `${formatType(leaveToCancel.leave_type)} leave, ${formatRange(leaveToCancel)}. Your Lead won't review it any more.`
+            : ""
+        }
+        confirmLabel="Cancel request"
+        cancelLabel="Keep it"
+        variant="destructive"
+        isPending={cancelMutation.isPending}
+        onConfirm={() => {
+          if (!leaveToCancel) return;
+          cancelMutation.mutate(leaveToCancel.id, {
+            onSettled: () => setLeaveToCancel(null),
+          });
+        }}
+      />
+    </div>
+  );
+}
+
+/** Approved days taken so far. The server sends no allowance. */
+function LeaveUsed() {
+  const { data, isLoading, error, refetch } = useLeaveBalance();
 
   if (isLoading) {
     return (
-      <div className="flex h-[80vh] items-center justify-center">
-        <Spinner className="w-8 h-8 text-primary" />
+      <div className="@container rounded-3xl bg-brand-blue/10 p-2 sm:p-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 @xl:grid-cols-3">
+          {TYPES.map(({ value }) => (
+            <div
+              key={value}
+              className="space-y-2 rounded-2xl bg-card p-3 last:col-span-2 sm:p-4 @xl:last:col-span-1"
+            >
+              <Skeleton className="h-8 w-28 max-w-full" />
+              <Skeleton className="h-4 w-24 max-w-full" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
-
-  const balanceCategories = [
-    {
-      key: "CASUAL",
-      title: "Casual Leave",
-      desc: "For general personal reasons",
-      color: "from-brand-blue/20 to-brand-blue/5",
-      borderColor: "border-brand-blue/30",
-      textColor: "text-brand-blue",
-      icon: PlaneTakeoff,
-      balance: balance?.CASUAL,
-    },
-    {
-      key: "SICK",
-      title: "Sick Leave",
-      desc: "For health and medical recovery",
-      color: "from-destructive/20 to-destructive/5",
-      borderColor: "border-destructive/30",
-      textColor: "text-destructive",
-      icon: AlertCircle,
-      balance: balance?.SICK,
-    },
-    {
-      key: "EMERGENCY",
-      title: "Emergency Leave",
-      desc: "Unforeseen urgent situations",
-      color: "from-warning/20 to-warning/5",
-      borderColor: "border-warning/30",
-      textColor: "text-warning",
-      icon: AlertTriangle,
-      balance: balance?.EMERGENCY,
-    },
-  ];
-
-  return (
-    <div className="space-y-4 mx-auto w-full">
-      <InternPageHeader
-        icon={PlaneTakeoff}
-        iconTone="bg-warning/10 text-warning"
-        eyebrow="Leave Desk"
-        title="Leave Management"
-        description="Track your leave balances, history of requests, and submit new leaves."
+  if (!data) {
+    return (
+      <QueryErrorState
+        title="We couldn't load the days you've used"
+        error={error}
+        onRetry={() => refetch()}
       />
-
-      <Tabs
-        value={activeTab}
-        onValueChange={setActiveTab}
-        className="w-full space-y-6"
-      >
-        <TabsList>
-          <TabsTrigger value="balance" className="font-semibold px-6">
-            Leave Balance
-          </TabsTrigger>
-          <TabsTrigger value="history" className="font-semibold px-6">
-            Request History
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="balance" className="space-y-6 outline-none">
-          {/* Leave balance cards grid */}
-          <div className="grid gap-6 sm:grid-cols-3">
-            {balanceCategories.map((cat) => {
-              const Icon = cat.icon;
-              const used = cat.balance?.used ?? 0;
-
-              return (
-                <Card
-                  key={cat.key}
-                  className={`relative overflow-hidden border ${cat.borderColor} bg-gradient-to-br ${cat.color} backdrop-blur-sm transition-all hover:shadow-xl hover:-translate-y-1`}
-                >
-                  <div className="absolute top-0 right-0 -mt-2 -mr-2 w-16 h-16 opacity-10 pointer-events-none">
-                    <Icon className="w-full h-full text-foreground" />
-                  </div>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`text-xs font-semibold ${cat.textColor}`}
-                      >
-                        {cat.title}
-                      </span>
-                      <Icon className={`w-4 h-4 ${cat.textColor}`} />
-                    </div>
-                    <CardDescription className="text-xs font-medium text-muted-foreground mt-0.5">
-                      {cat.desc}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="pt-2 border-t border-border/10 mt-2">
-                    <div className="text-xs font-bold text-muted-foreground">
-                      USED: {used}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="history" className="outline-none">
-          {/* Leave request history table */}
-          <Card className="border-border/40 bg-card/40 backdrop-blur-md overflow-hidden shadow-xl">
-            <CardHeader className="pb-4 border-b border-border/20">
-              <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                <FileText className="w-5 h-5 text-muted-foreground" />
-                Request History
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
-                View history of requested leaves and track approval status
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="border-b border-border/20 bg-muted/10 text-xs font-semibold text-muted-foreground hover:bg-muted/10">
-                      <TableHead className="p-4 pl-6">Leave Type</TableHead>
-                      <TableHead className="p-4">Start Date</TableHead>
-                      <TableHead className="p-4">End Date</TableHead>
-                      <TableHead className="p-4">Duration</TableHead>
-                      <TableHead className="p-4">Reason / Notes</TableHead>
-                      <TableHead className="p-4">Status</TableHead>
-                      <TableHead className="p-4 pr-6 text-right">
-                        Actions
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-border/20">
-                    {history?.data?.map((req) => {
-                      const statusColors = {
-                        PENDING: "bg-warning/10 text-warning border-warning/30",
-                        APPROVED:
-                          "bg-success/10 text-success border-success/30",
-                        REJECTED:
-                          "bg-destructive/10 text-destructive border-destructive/30",
-                        CANCELLED:
-                          "bg-muted/35 text-muted-foreground border-border/30",
-                      };
-
-                      const isCancelling =
-                        cancelLeaveMutation.isPending &&
-                        cancelLeaveMutation.variables === req.id;
-
-                      return (
-                        <TableRow
-                          key={req.id}
-                          className="hover:bg-muted/10 transition-colors text-sm font-semibold text-foreground group"
-                        >
-                          <TableCell className="p-4 pl-6">
-                            <Badge
-                              variant="outline"
-                              className="font-semibold px-2 py-0.5 text-xs"
-                            >
-                              {req.leave_type}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="p-4 text-xs">
-                            {formatDateOnly(req.start_date)}
-                          </TableCell>
-                          <TableCell className="p-4 text-xs">
-                            {formatDateOnly(req.end_date)}
-                          </TableCell>
-                          <TableCell className="p-4 text-xs text-brand-blue font-bold">
-                            {req.duration_days
-                              ? `${req.duration_days} ${req.duration_days === 1 ? "day" : "days"}`
-                              : "-"}
-                          </TableCell>
-                          <TableCell
-                            className="p-4 max-w-xs truncate text-xs text-muted-foreground"
-                            title={req.reason}
-                          >
-                            {req.reason}
-                            {req.review_note && (
-                              <div className="text-xs text-destructive/80 mt-1 font-medium">
-                                Reviewer: {req.review_note}
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="p-4">
-                            <Badge
-                              variant="outline"
-                              className={`font-semibold text-xs px-2 py-0.5 rounded-full ${
-                                statusColors[req.status] ||
-                                "bg-muted text-muted-foreground"
-                              }`}
-                            >
-                              {req.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="p-4 pr-6 text-right">
-                            {req.status === "PENDING" && (
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => handleCancelLeave(req.id)}
-                                disabled={cancelLeaveMutation.isPending}
-                                className="text-xs font-semibold"
-                              >
-                                {isCancelling ? (
-                                  <Spinner className="w-3.5 h-3.5" />
-                                ) : (
-                                  "Cancel"
-                                )}
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                    {(!history?.data || history.data.length === 0) && (
-                      <TableRow>
-                        <TableCell
-                          colSpan={7}
-                          className="p-12 text-center text-sm text-muted-foreground"
-                        >
-                          {historyError ? (
-                            <QueryErrorState
-                              title="We couldn't load your leave history"
-                              error={historyError}
-                              onRetry={() => refetchHistory()}
-                            />
-                          ) : (
-                            "You haven't asked for leave yet."
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Pagination */}
-              {history?.pagination && history.pagination.totalPages > 1 && (
-                <div className="p-4 border-t border-border/20">
-                  <Pagination
-                    currentPage={currentPage}
-                    totalPages={history.pagination.totalPages}
-                    perPage={perPage}
-                    totalCount={history.pagination.count}
-                    currentPageCount={history.data.length}
-                    onPageChange={setCurrentPage}
-                  />
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* ── Inline Leave Application Form ───────────────────────────── */}
-      {activeTab === "balance" && (
-        <div className="pt-4 border-t border-border/30">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-brand-purple/10 rounded-xl">
-              <CalendarDays className="w-5 h-5 text-brand-purple" />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-foreground">
-                Apply for Leave
-              </h3>
-              <p className="text-xs text-muted-foreground font-medium">
-                Submit a new leave request — your campus lead will review it.
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmitLeave}>
-            <Card className="border-border/40 bg-card/40 backdrop-blur-md shadow-xl">
-              <CardContent className="pt-6 space-y-6">
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {/* Leave Type */}
-                  <div className="space-y-2">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Leave Type <span className="text-destructive">*</span>
-                    </Label>
-                    <Select
-                      required
-                      value={leaveType}
-                      onValueChange={(v) =>
-                        setLeaveType(v as "SICK" | "CASUAL" | "EMERGENCY")
-                      }
-                    >
-                      <SelectTrigger className="w-full bg-background/50 border-border/50 h-10 font-bold focus:ring-brand-purple/30">
-                        <SelectValue placeholder="Select leave type..." />
-                      </SelectTrigger>
-                      <SelectContent position="popper">
-                        <SelectItem
-                          value="CASUAL"
-                          className="font-bold text-xs"
-                        >
-                          Casual Leave
-                        </SelectItem>
-                        <SelectItem value="SICK" className="font-bold text-xs">
-                          Sick Leave
-                        </SelectItem>
-                        <SelectItem
-                          value="EMERGENCY"
-                          className="font-bold text-xs"
-                        >
-                          Emergency Leave
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Start Date */}
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="leave-start-date"
-                      className="text-xs font-medium text-muted-foreground"
-                    >
-                      Start Date <span className="text-destructive">*</span>
-                    </Label>
-                    <InternDateInput
-                      id="leave-start-date"
-                      value={startDate}
-                      onChange={setStartDate}
-                    />
-                  </div>
-
-                  {/* End Date */}
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="leave-end-date"
-                      className="text-xs font-medium text-muted-foreground"
-                    >
-                      End Date <span className="text-destructive">*</span>
-                    </Label>
-                    <InternDateInput
-                      id="leave-end-date"
-                      value={endDate}
-                      min={startDate}
-                      onChange={setEndDate}
-                    />
-                  </div>
-                </div>
-
-                {/* Reason */}
-                <div className="space-y-2">
-                  <Label className="text-xs font-medium text-muted-foreground">
-                    Reason <span className="text-destructive">*</span>
-                  </Label>
-                  <Textarea
-                    required
-                    placeholder="Briefly explain why you need this leave..."
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    className="min-h-[120px] bg-background/50 border-border/50 font-bold focus:ring-brand-purple/30 resize-none p-4"
-                  />
-                </div>
-
-                <div className="pt-2">
-                  <Button
-                    type="submit"
-                    size="lg"
-                    disabled={submitLeaveMutation.isPending}
-                    className="text-sm font-bold transition-all duration-300 gap-2"
-                  >
-                    {submitLeaveMutation.isPending ? (
-                      <>
-                        <Spinner className="h-4 w-4" />
-                        Submitting...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        Submit Leave Request
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </form>
-        </div>
-      )}
-    </div>
+    );
+  }
+  return (
+    <StatPanel
+      label="Leave days used"
+      stats={TYPES.map(({ value, label }) => ({
+        label: `${label} Leave`,
+        value: `${formatDays(data[value]?.used ?? 0)} used`,
+      }))}
+    />
   );
 }

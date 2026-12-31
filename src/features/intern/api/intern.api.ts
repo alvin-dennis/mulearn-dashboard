@@ -323,9 +323,14 @@ export const internApi = {
   getFullLeaderboard: async (
     params?: TInternQueryParams,
   ): Promise<TPaginatedData<TLeaderboardRow>> => {
-    const qs = buildQueryString(params);
+    // Unlike the other lists, this one reads `page` and `page_size`, and has
+    // no search.
+    const query = new URLSearchParams({
+      page: String(params?.page ?? 1),
+      page_size: String(params?.page_size ?? params?.perPage ?? 10),
+    });
     return apiClient.get<TPaginatedData<TLeaderboardRow>>(
-      `${endpoints.intern.leaderboard}${qs}`,
+      `${endpoints.intern.leaderboard}?${query}`,
     );
   },
 

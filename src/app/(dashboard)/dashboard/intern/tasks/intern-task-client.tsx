@@ -1,64 +1,76 @@
 "use client";
 
-import { CheckCircle2, Clock, Search } from "lucide-react";
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import Link from "next/link";
+import { useCallback, useState } from "react";
+import { Blank } from "@/components/dashboard/table/Blank";
+import Pagination from "@/components/dashboard/table/pagination";
+import { SearchBar } from "@/components/dashboard/table/SearchBar";
+import Table from "@/components/dashboard/table/Table";
+import THead from "@/components/dashboard/table/Thead";
+import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { StateDisplay } from "@/components/ui/state-display";
 import {
-  formatDateOnly,
   formatTaskStatus,
-  InternPageHeader,
   isSubmittedStatus,
   TaskKarmaChip,
-  TaskStateBadge,
   type TInternTask,
   useInternTasks,
   useUpdateTaskStatus,
 } from "@/features/intern";
-import { useDebounce } from "@/hooks/use-debounce";
 import {
   SubmitDeliverableDialog,
   type TSubmission,
 } from "./components/submit-deliverable-dialog";
+import { TaskBoard, TaskBoardSkeleton } from "./components/task-board";
 import { TaskDetailDialog } from "./components/task-detail-dialog";
-import {
-  EDITABLE_STATUSES,
-  TaskStatusControl,
-} from "./components/task-status-control";
+import { TaskProgressBadge } from "./components/task-progress-badge";
+import { EDITABLE_STATUSES } from "./components/task-status-control";
+import { formatDeadline, formatLevel } from "./lib/task-format";
+
+const COLUMNS = [
+  { column: "title", Label: "Task", isSortable: false },
+  { column: "category", Label: "Category", isSortable: false },
+  { column: "complexity", Label: "Complexity", isSortable: false },
+  { column: "deadline", Label: "Due", isSortable: false },
+  { column: "karma", Label: "Karma", isSortable: false },
+  { column: "status", Label: "Status", isSortable: false },
+];
+
+const FILTER_CLASS = "w-auto rounded-full sm:w-auto";
 
 export function InternTasksPageClient() {
-  const [searchText, setSearchText] = useState("");
-  const debouncedSearch = useDebounce(searchText, 300);
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [view, setView] = useState<"board" | "table">("board");
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(20);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [submission, setSubmission] = useState<TSubmission | null>(null);
 
-  const { data: tasksResponse, isLoading } = useInternTasks({
+  const { data, isLoading, error, refetch } = useInternTasks({
     page,
-    perPage: 20,
-    search: debouncedSearch || undefined,
+    perPage,
+    search: search || undefined,
   });
-
   const updateStatusMutation = useUpdateTaskStatus();
 
-  const tasks = tasksResponse?.data || [];
-  const filteredTasks = tasks.filter((t) => {
-    return statusFilter === "ALL" || t.status === statusFilter;
-  });
+  const tasks = data?.data ?? [];
+  const totalPages = data?.pagination.totalPages ?? 1;
+  const filteredTasks = tasks.filter(
+    (task) => !statusFilter || task.status === statusFilter,
+  );
 
-  // Read from the list, so the open dialog follows every change.
+  // Read from the list, so the open sheet follows every change.
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
 
+  const handleSearch = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
   const handleStatusChange = (
     task: TInternTask,
     status: TInternTask["status"],
@@ -66,122 +78,191 @@ export function InternTasksPageClient() {
     if (isSubmittedStatus(status)) setSubmission({ task, status });
     else updateStatusMutation.mutate({ id: task.id, status });
   };
-  const handleEditSubmission = (task: TInternTask) =>
-    setSubmission({ task, status: null });
 
-  return (
-    <div className="w-full space-y-6">
-      <InternPageHeader
-        icon={CheckCircle2}
-        iconTone="bg-success/10 text-success"
-        title="Task Tracker"
-        description="See the tasks assigned to you and update your progress."
-      />
+  const pagination = data && (
+    <Pagination
+      currentPage={page}
+      totalPages={totalPages}
+      perPage={perPage}
+      totalCount={data.pagination.count}
+      onPageChange={setPage}
+      onPerPageChange={(value) => {
+        setPerPage(value);
+        setPage(1);
+      }}
+    />
+  );
 
-      <div className="flex flex-col sm:flex-row items-center gap-4 bg-card/40 backdrop-blur-md border border-border/40 p-4 rounded-2xl shadow-md">
-        <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
-          <Input
-            placeholder="Search tasks..."
-            value={searchText}
-            onChange={(e) => {
-              setSearchText(e.target.value);
-              setPage(1);
-            }}
-            className="pl-10 h-10 bg-background/50 border-border/50 font-medium"
+  const renderTasks = () => {
+    if (error && !data) {
+      return (
+        <QueryErrorState
+          title="We couldn't load your tasks"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      );
+    }
+    if (!isLoading && filteredTasks.length === 0) {
+      if (!search && !statusFilter) {
+        return (
+          <StateDisplay
+            variant="no-tasks"
+            title="No tasks assigned to you"
+            description="Your Lead assigns work here."
+            action={
+              <Button asChild variant="outline">
+                <Link href="/dashboard/intern/team">View my team</Link>
+              </Button>
+            }
           />
-        </div>
-        <div className="w-full sm:w-48">
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full h-10 font-medium text-xs border-border/50 bg-background/50">
-              <SelectValue placeholder="Filter by Status" />
-            </SelectTrigger>
-            <SelectContent
-              position="popper"
-              className="bg-card font-medium border-border/60"
-            >
-              <SelectItem value="ALL" className="text-xs">
-                All Statuses
-              </SelectItem>
-              {EDITABLE_STATUSES.map((status) => (
-                <SelectItem key={status} value={status} className="text-xs">
-                  {formatTaskStatus(status)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {isLoading ? (
-        <div className="flex h-[40vh] items-center justify-center">
-          <Spinner className="w-8 h-8 text-primary" />
-        </div>
+        );
+      }
+      return (
+        <>
+          <StateDisplay
+            variant="no-results"
+            title="No matching tasks"
+            description={
+              statusFilter && totalPages > 1
+                ? "The status filter checks one page at a time. Try the next page."
+                : "Try a different search or status."
+            }
+          />
+          {totalPages > 1 && pagination}
+        </>
+      );
+    }
+    if (view === "board") {
+      return isLoading ? (
+        <TaskBoardSkeleton />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredTasks.map((task) => (
-            <Card
-              key={task.id}
-              data-slot="card"
-              className="border-border/40 bg-card/30 backdrop-blur-md shadow-lg overflow-hidden flex flex-col justify-between transition-all hover:shadow-xl cursor-pointer hover:border-brand-blue/30"
-              onClick={() => setSelectedTaskId(task.id)}
-            >
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <TaskStateBadge task={task} />
-                  {task.deadline && (
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums font-medium">
-                      <Clock className="w-3 h-3" />
-                      {formatDateOnly(task.deadline.slice(0, 10))}
-                    </div>
+        <>
+          <TaskBoard
+            tasks={filteredTasks}
+            showCounts={totalPages <= 1}
+            onOpen={(task) => setSelectedTaskId(task.id)}
+          />
+          {pagination}
+        </>
+      );
+    }
+    return (
+      <Table
+        rows={filteredTasks.map(({ id, title }) => ({ id, title }))}
+        isLoading={isLoading}
+        page={page}
+        perPage={perPage}
+        columnOrder={COLUMNS}
+        slNoCellClassName="hidden"
+        customCellRender={(column, row) => {
+          const task = filteredTasks.find(({ id }) => id === row.id);
+          if (!task) return null;
+          switch (column) {
+            case "title":
+              return (
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTaskId(task.id)}
+                    className="cursor-pointer rounded-sm text-left font-semibold text-brand-blue underline-offset-4 outline-none wrap-anywhere hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {task.title}
+                  </button>
+                  {task.hashtag && (
+                    <p className="text-xs text-muted-foreground wrap-anywhere">
+                      {task.hashtag}
+                    </p>
                   )}
                 </div>
-                <CardTitle className="text-base font-semibold text-foreground line-clamp-1">
-                  {task.title}
-                </CardTitle>
-                {task.hashtag && (
-                  <p className="text-xs text-brand-blue truncate">
-                    {task.hashtag}
-                  </p>
-                )}
-              </CardHeader>
-              <CardContent className="pt-2 border-t border-border/10 mt-auto">
-                {/* biome-ignore lint/a11y/useKeyWithClickEvents: stopPropagation container */}
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: stopPropagation container */}
-                <div
-                  className="flex items-center justify-between gap-2 mt-2 min-h-8"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {task.is_verified ? <TaskKarmaChip task={task} /> : <span />}
-                  <TaskStatusControl
-                    task={task}
-                    onStatusChange={handleStatusChange}
-                    onEditSubmission={handleEditSubmission}
-                    disabled={updateStatusMutation.isPending}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+              );
+            case "category":
+              return <span>{task.category}</span>;
+            case "complexity":
+              return <span>{formatLevel(task.complexity)}</span>;
+            case "deadline":
+              return (
+                <span className="whitespace-nowrap">
+                  {task.deadline ? formatDeadline(task.deadline) : "None"}
+                </span>
+              );
+            case "karma":
+              return task.is_verified ? (
+                <TaskKarmaChip task={task} />
+              ) : (
+                <span>—</span>
+              );
+            default:
+              return (
+                <span className="flex flex-wrap gap-1.5">
+                  <TaskProgressBadge task={task} />
+                </span>
+              );
+          }
+        }}
+      >
+        <THead
+          columnOrder={COLUMNS}
+          onIconClick={() => {}}
+          action={false}
+          slNoClassName="hidden"
+        />
+        {pagination}
+        <Blank />
+      </Table>
+    );
+  };
 
-          {filteredTasks.length === 0 &&
-            (searchText || statusFilter !== "ALL" ? (
-              <StateDisplay
-                variant="no-results"
-                size="sm"
-                className="col-span-full"
-              />
-            ) : (
-              <StateDisplay variant="no-tasks" className="col-span-full" />
-            ))}
-        </div>
-      )}
+  return (
+    <div className="space-y-6">
+      <BackLink href="/dashboard/intern" className="mb-2">
+        Intern Overview
+      </BackLink>
+      <PageHeader
+        title={
+          <>
+            Task <span className="text-brand-blue">Tracker</span>
+          </>
+        }
+        description="View your assigned duties and update your progress."
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchBar
+          onSearch={handleSearch}
+          placeholder="Search tasks"
+          size="md"
+          showButton={false}
+          className="w-full sm:max-w-xs"
+        />
+        <FilterSelect
+          label="Status"
+          allLabel="Status: All Statuses"
+          options={EDITABLE_STATUSES.map((status) => ({
+            label: formatTaskStatus(status),
+            value: status,
+          }))}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          className={FILTER_CLASS}
+        />
+        <FilterSelect
+          label="Layout"
+          allLabel="View: Board"
+          options={[{ label: "View: Table", value: "table" }]}
+          value={view === "table" ? "table" : ""}
+          onChange={(value) => setView(value === "table" ? "table" : "board")}
+          className={FILTER_CLASS}
+        />
+      </div>
+
+      {renderTasks()}
 
       <TaskDetailDialog
         task={selectedTask}
         onClose={() => setSelectedTaskId(null)}
         onStatusChange={handleStatusChange}
-        onEditSubmission={handleEditSubmission}
+        onEditSubmission={(task) => setSubmission({ task, status: null })}
         isStatusUpdating={updateStatusMutation.isPending}
       />
 

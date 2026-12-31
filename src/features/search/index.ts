@@ -7,6 +7,7 @@ export {
   CampusSearchCard,
   MentorsSearchClient,
   SearchInput,
+  SearchPageSkeleton,
   SearchResults,
   SearchTabsClient,
   StudentsSearchClient,

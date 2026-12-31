@@ -266,7 +266,8 @@ export const MeetingReportResponseSchema = ApiResponseSchema(
         user_id: z.string(),
         full_name: z.string(),
         muid: z.string(),
-        is_lc_approved: z.boolean(),
+        /** Null until the organiser has reviewed this attendee. */
+        is_lc_approved: z.boolean().nullable(),
         report: z.string().nullable(),
         report_link: z.string().nullable(),
       }),

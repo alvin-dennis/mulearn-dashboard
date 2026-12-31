@@ -9,7 +9,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Edit2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -247,16 +246,9 @@ export function EditMeetingModal({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="max-w-none gap-0 sm:max-w-xl">
-        <SheetHeader className="shrink-0 flex-row items-center gap-3.5 border-b border-border px-6 py-5 pr-14">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-            <Edit2 className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <SheetTitle className="text-lg font-bold">Edit Meeting</SheetTitle>
-            <SheetDescription className="text-xs">
-              Update meeting details
-            </SheetDescription>
-          </div>
+        <SheetHeader className="shrink-0 border-b border-border px-6 py-5 pr-14">
+          <SheetTitle>Edit Meeting</SheetTitle>
+          <SheetDescription>Update meeting details</SheetDescription>
         </SheetHeader>
 
         <form
@@ -267,7 +259,7 @@ export function EditMeetingModal({
             <div className="space-y-2">
               <Label
                 htmlFor="title"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                className="text-sm font-medium text-foreground"
               >
                 Meeting Title
               </Label>
@@ -286,7 +278,7 @@ export function EditMeetingModal({
             <div className="space-y-2">
               <Label
                 htmlFor="description"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                className="text-sm font-medium text-foreground"
               >
                 Description
               </Label>
@@ -303,7 +295,7 @@ export function EditMeetingModal({
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-sm font-medium text-foreground">
                 Meeting Mode
               </Label>
               <Select
@@ -313,7 +305,7 @@ export function EditMeetingModal({
                   if (value === "offline") setValue("platform", null);
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select mode" />
                 </SelectTrigger>
                 <SelectContent>
@@ -325,7 +317,7 @@ export function EditMeetingModal({
 
             {mode === "online" && (
               <div className="space-y-2">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Label className="text-sm font-medium text-foreground">
                   Platform
                 </Label>
                 <Select
@@ -338,7 +330,7 @@ export function EditMeetingModal({
                     setValue("platform", value as Platform)
                   }
                 >
-                  <SelectTrigger className="rounded-xl border-border/40 shadow-sm">
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select platform" />
                   </SelectTrigger>
                   <SelectContent>
@@ -360,7 +352,7 @@ export function EditMeetingModal({
             <div className="space-y-2">
               <Label
                 htmlFor="meet_place"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                className="text-sm font-medium text-foreground"
               >
                 {mode === "online" ? "Meeting Link" : "Meeting Location"}
               </Label>
@@ -387,7 +379,7 @@ export function EditMeetingModal({
               <div className="space-y-2">
                 <Label
                   htmlFor="meet_time"
-                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Date & Time
                 </Label>
@@ -414,7 +406,7 @@ export function EditMeetingModal({
               <div className="space-y-2">
                 <Label
                   htmlFor="duration"
-                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Duration (hours)
                 </Label>
@@ -440,16 +432,14 @@ export function EditMeetingModal({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-border/40 px-5 text-sm font-semibold"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting || editMeeting.isPending}
-              className="px-5 text-sm font-semibold shadow-sm hover:shadow"
             >
-              {editMeeting.isPending ? "Saving..." : "Save Changes"}
+              {editMeeting.isPending ? "Saving…" : "Save"}
             </Button>
           </div>
         </form>

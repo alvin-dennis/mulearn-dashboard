@@ -36,6 +36,8 @@ export const userSearchResultSchema = z.object({
 export const userSearchDataSchema = z.object({
   data: z.array(userSearchResultSchema),
   pagination: z.object({
+    /** How many people match, across every page. */
+    count: z.number().optional(),
     page: z.number().optional(),
     perPage: z.number().optional(),
     total: z.number().optional(),
@@ -89,6 +91,8 @@ export const campusSearchResultSchema = z.object({
 export const campusSearchDataSchema = z.object({
   data: z.array(campusSearchResultSchema),
   pagination: z.object({
+    /** How many places match, across every page. */
+    count: z.number().optional(),
     page: z.number().optional(),
     perPage: z.number().optional(),
     total: z.number().optional(),
@@ -111,6 +115,9 @@ export type UserSearchResponse = z.infer<typeof userSearchResponseSchema>;
 export type CampusSearchResult = z.infer<typeof campusSearchResultSchema>;
 export type CampusSearchData = z.infer<typeof campusSearchDataSchema>;
 export type CampusSearchResponse = z.infer<typeof campusSearchResponseSchema>;
+
+/** A college or school in the campus results. Schools have no page to open. */
+export type CampusSearchItem = CampusSearchResult & { isSchool: boolean };
 
 export type SearchType = "name" | "code" | "zone" | "school" | "college";
 

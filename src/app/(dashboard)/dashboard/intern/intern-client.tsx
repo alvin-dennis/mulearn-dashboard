@@ -6,6 +6,7 @@ import { SectionErrorFallback } from "@/components/ui/errors/SectionErrorFallbac
 import {
   ActiveQuests,
   EliteLeaders,
+  InternFootnote,
   InternHeader,
   InternStatsCards,
   LeaveFormDialog,
@@ -17,37 +18,28 @@ export function InternDashboardPageClient() {
 
   return (
     <div className="w-full space-y-4">
-      {/* Header Section */}
       <ErrorBoundary FallbackComponent={SectionErrorFallback}>
-        <InternHeader />
+        <InternHeader onApplyLeave={() => setIsLeaveOpen(true)} />
       </ErrorBoundary>
 
-      {/* KPI Overview Cards */}
       <ErrorBoundary FallbackComponent={SectionErrorFallback}>
         <InternStatsCards />
       </ErrorBoundary>
 
-      <div className="grid gap-6 md:grid-cols-7">
-        {/* Main Content Column (2/3 width) */}
-        <div className="md:col-span-4 lg:col-span-5 space-y-8">
-          {/* Active Quests (Quick Actions) */}
-          <ErrorBoundary FallbackComponent={SectionErrorFallback}>
-            <ActiveQuests />
-          </ErrorBoundary>
+      <ActiveQuests />
 
-          {/* Elite Leaders (Table Integration) */}
-          <ErrorBoundary FallbackComponent={SectionErrorFallback}>
-            <EliteLeaders />
-          </ErrorBoundary>
-        </div>
-
-        {/* Sidebar Column (1/3 width) */}
-        <div className="md:col-span-3 lg:col-span-2">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
           <ErrorBoundary FallbackComponent={SectionErrorFallback}>
             <QuestLog />
           </ErrorBoundary>
         </div>
+        <ErrorBoundary FallbackComponent={SectionErrorFallback}>
+          <EliteLeaders />
+        </ErrorBoundary>
       </div>
+
+      <InternFootnote />
 
       <LeaveFormDialog open={isLeaveOpen} onOpenChange={setIsLeaveOpen} />
     </div>

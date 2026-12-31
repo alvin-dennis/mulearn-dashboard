@@ -1,10 +1,10 @@
 "use client";
-import { useInfiniteQuery } from "@tanstack/react-query";
+
 import { useState } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
 import { searchCampuses } from "../api";
-import type { CampusSearchData, CampusSortBy, SearchType } from "../schemas";
+import type { CampusSearchItem, CampusSortBy, SearchType } from "../schemas";
 import { searchKeys } from "./query-keys";
+import { useInfiniteSearch } from "./useInfiniteSearch";
 
 export interface CampusSearchFilters {
   zoneId?: string;
@@ -14,58 +14,23 @@ export interface CampusSearchFilters {
   sortBy?: CampusSortBy;
 }
 
+const getCampusKey = (campus: CampusSearchItem) => campus.id;
+
 export function useSearchCampuses(
   initialQuery = "",
   initialSearchType?: SearchType,
   initialFilters: CampusSearchFilters = {},
 ) {
-  const [searchQuery, setSearchQuery] = useState(initialQuery);
-  const [searchType, setSearchType] = useState<SearchType | undefined>(
-    initialSearchType,
-  );
-  const [filters, setFilters] = useState<CampusSearchFilters>(initialFilters);
+  const [searchType, setSearchType] = useState(initialSearchType);
+  const [filters, setFilters] = useState(initialFilters);
 
-  const debouncedQuery = useDebounce(searchQuery, 800);
-
-  const query = useInfiniteQuery({
-    queryKey: searchKeys.campuses(debouncedQuery, searchType, filters),
-    queryFn: ({ pageParam = 1 }) =>
-      searchCampuses({
-        search: debouncedQuery,
-        pageIndex: pageParam,
-        perPage: 30,
-        searchType,
-        zoneId: filters.zoneId,
-        stateId: filters.stateId,
-        countryId: filters.countryId,
-        affiliationId: filters.affiliationId,
-        sortBy: filters.sortBy,
-      }),
-    initialPageParam: 1,
-    getNextPageParam: (
-      lastPage: CampusSearchData,
-      allPages: CampusSearchData[],
-    ) => {
-      const total = lastPage.pagination.totalPages ?? 1;
-      const nextPage = allPages.length + 1;
-      return nextPage <= total ? nextPage : undefined;
-    },
-    staleTime: 5 * 60 * 1000,
+  const search = useInfiniteSearch({
+    initialQuery,
+    getQueryKey: (query) => searchKeys.campuses(query, searchType, filters),
+    fetchPage: (request) =>
+      searchCampuses({ ...request, ...filters, searchType }),
+    getItemKey: getCampusKey,
   });
 
-  const campusesRaw = query.data?.pages?.flatMap((p) => p.data) ?? [];
-  const campuses = Array.from(
-    new Map(campusesRaw.map((c) => [c.id, c])).values(),
-  );
-
-  return {
-    ...query,
-    searchQuery,
-    setSearchQuery,
-    searchType,
-    setSearchType,
-    filters,
-    setFilters,
-    campuses,
-  };
+  return { ...search, searchType, setSearchType, filters, setFilters };
 }

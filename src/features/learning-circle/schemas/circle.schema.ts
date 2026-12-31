@@ -171,7 +171,7 @@ export const EditCircleRequestSchema = z.object({
   description: z
     .string()
     .min(1)
-    .max(1000, "Description must be 1000 characters or less")
+    .max(500, "Description must be 500 characters or less")
     .optional(),
 });
 export type EditCircleRequest = z.infer<typeof EditCircleRequestSchema>;
@@ -222,9 +222,11 @@ export const InviteSchema = z.object({
   circle_title: z.string().optional(),
   circle: z.string().optional(),
   title: z.string().optional(),
+  ig: z.string().nullable().optional(),
   user: z.union([z.string(), InviteUserSchema]).optional(),
   muid: z.string().optional(),
-  invited_by: z.union([z.string(), InviteUserSchema]).optional(),
+  /** Null when the server doesn't know who sent it. */
+  invited_by: z.union([z.string(), InviteUserSchema]).nullable().optional(),
   is_accepted: z
     .union([z.boolean(), z.string(), z.number()])
     .nullable()

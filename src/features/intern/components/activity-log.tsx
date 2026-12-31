@@ -1,25 +1,12 @@
 "use client";
 
-import { Activity, Calendar } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Blank } from "@/components/dashboard/table/Blank";
+import Table from "@/components/dashboard/table/Table";
+import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { StateDisplay } from "@/components/ui/state-display";
 import {
   useInternTasks,
   useMonthlyReviewHistory,
@@ -36,52 +23,30 @@ import {
 } from "./activity-detail-dialog";
 import { TaskKarmaChip } from "./task-state-badge";
 
+const RECENT_COUNT = 6;
+
+const COLUMNS = [
+  { column: "title", Label: "Activity", isSortable: false },
+  { column: "submitted", Label: "Submitted", isSortable: false },
+  { column: "status", Label: "Status", isSortable: false },
+];
+
 export function QuestLog() {
-  const { data: timesheetHistory, isLoading: isTimesheetLoading } =
-    useTimesheetHistory({ page: 1, perPage: 20 });
-  const { data: monthlyReviews, isLoading: isMonthlyLoading } =
-    useMonthlyReviewHistory({ page: 1, perPage: 20 });
-  const { data: myTasks, isLoading: isTasksLoading } = useInternTasks({
-    page: 1,
-    perPage: 100,
-  });
+  const timesheetQuery = useTimesheetHistory({ page: 1, perPage: 20 });
+  const reviewQuery = useMonthlyReviewHistory({ page: 1, perPage: 20 });
+  const taskQuery = useInternTasks({ page: 1, perPage: 100 });
 
   const [selectedItem, setSelectedItem] = useState<UnifiedActivity | null>(
     null,
   );
 
-  const isLoading = isTimesheetLoading || isMonthlyLoading || isTasksLoading;
+  const queries = [timesheetQuery, reviewQuery, taskQuery];
+  const isLoading = queries.some((query) => query.isLoading);
+  const failed = queries.filter((query) => query.error && !query.data);
 
-  if (isLoading) {
-    return (
-      <Card className="h-full border-border/40 bg-card/40 backdrop-blur-md flex flex-col py-4 px-5">
-        <CardHeader className="pt-0 px-0 pb-2 border-b border-border/20">
-          <CardTitle className="text-lg font-semibold flex items-center gap-2">
-            <Activity className="w-5 h-5 text-muted-foreground" />
-            Activity Log
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground">
-            Review activities
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-3 px-0 pb-0 flex-1 space-y-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="flex justify-between items-center">
-              <div className="space-y-1">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-3 w-24" />
-              </div>
-              <Skeleton className="h-6 w-12 rounded-lg" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const timesheets = timesheetHistory?.data || [];
-  const reviews = monthlyReviews?.data || [];
-  const tasks = myTasks?.data || [];
+  const timesheets = timesheetQuery.data?.data || [];
+  const reviews = reviewQuery.data?.data || [];
+  const tasks = taskQuery.data?.data || [];
   const completedTasks = tasks.filter((t) => t.status === "COMPLETED");
 
   const recentActivities: UnifiedActivity[] = [
@@ -104,106 +69,100 @@ export function QuestLog() {
     ),
   ]
     .sort((a, b) => b.rawDate.getTime() - a.rawDate.getTime())
-    .slice(0, 6);
+    .slice(0, RECENT_COUNT);
+
+  const rowId = (activity: UnifiedActivity) =>
+    `${activity.type}-${activity.id}`;
+  const isEmpty =
+    !isLoading && failed.length === 0 && recentActivities.length === 0;
 
   return (
-    <Card className="@container h-full border-border/40 bg-card/40 backdrop-blur-md flex flex-col py-4 px-5">
-      <CardHeader className="pt-0 px-0 pb-2 border-b border-border/20">
-        <CardTitle className="text-lg font-semibold flex items-center gap-2">
-          <Activity className="w-5 h-5 text-muted-foreground" />
-          Activity Log
-        </CardTitle>
-        <CardDescription className="text-xs text-muted-foreground">
+    <section aria-label="Recent activities" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-xl font-bold text-foreground">
           Recent activities
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-3 px-0 pb-0 flex-1 overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/10 border-b border-border/20 hover:bg-transparent">
-              <TableHead className="font-semibold text-xs text-muted-foreground pl-4 py-2">
-                Activity
-              </TableHead>
-              <TableHead className="font-semibold text-xs text-muted-foreground py-2 hidden @md:table-cell w-[140px]">
-                Submitted
-              </TableHead>
-              <TableHead className="font-semibold text-xs text-muted-foreground pr-4 py-2 text-right w-[130px]">
-                Status
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {recentActivities.map((activity) => (
-              <TableRow
-                key={`${activity.type}-${activity.id}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSelectedItem(activity)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedItem(activity);
-                  }
-                }}
-                className="border-b border-border/10 transition-all cursor-pointer hover:bg-muted/20 focus:ring-2 focus:ring-ring focus:outline-none"
-              >
-                <TableCell className="pl-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-brand-blue shrink-0" />
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-bold text-foreground break-words">
-                        {activity.title}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
-                        <span className="text-xs text-muted-foreground @md:hidden">
-                          {activity.dateStr}
-                        </span>
-                        {activity.type === "completed_task" && (
-                          <TaskKarmaChip task={activity.raw as TInternTask} />
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 text-xs font-medium text-muted-foreground whitespace-nowrap hidden @md:table-cell w-[140px]">
-                  {activity.dateStr}
-                </TableCell>
-                <TableCell className="pr-4 py-3 text-right w-[130px]">
-                  <div className="flex justify-end items-center">
-                    {getActivityBadge(activity)}
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {recentActivities.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={3}
-                  className="text-center py-8 text-sm text-muted-foreground italic"
-                >
-                  No recent activity
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-      <div className="pt-4 px-0 pb-0 border-t border-border/20">
-        <Link href="/dashboard/intern/quest-log">
-          <Button
-            size="lg"
-            variant="outline"
-            className="w-full gap-2 text-xs shadow-lg"
-          >
-            View History
-          </Button>
-        </Link>
+        </h2>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/dashboard/intern/quest-log">View History</Link>
+        </Button>
       </div>
+
+      {isEmpty ? (
+        <StateDisplay
+          variant="no-tasks"
+          size="sm"
+          title="No recent activity"
+          description="Submit a timesheet or a task and it shows up."
+          action={
+            <Button asChild size="sm">
+              <Link href="/dashboard/intern/timesheet">Timesheet</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <Table
+          rows={recentActivities.map((activity) => ({
+            id: rowId(activity),
+            title: activity.title,
+          }))}
+          isLoading={isLoading}
+          error={failed[0]?.error}
+          onRetry={() => {
+            for (const query of failed) query.refetch();
+          }}
+          page={1}
+          perPage={RECENT_COUNT}
+          columnOrder={COLUMNS}
+          slNoCellClassName="hidden"
+          customCellRender={(column, row) => {
+            const activity = recentActivities.find(
+              (item) => rowId(item) === row.id,
+            );
+            if (!activity) return null;
+            switch (column) {
+              case "title":
+                return (
+                  <div className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedItem(activity)}
+                      className="cursor-pointer rounded text-left font-medium text-foreground underline-offset-4 outline-none wrap-anywhere hover:text-brand-blue hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {activity.title}
+                    </button>
+                    {activity.type === "completed_task" && (
+                      <div>
+                        <TaskKarmaChip task={activity.raw as TInternTask} />
+                      </div>
+                    )}
+                  </div>
+                );
+              case "submitted":
+                return (
+                  <span className="text-muted-foreground">
+                    {activity.dateStr}
+                  </span>
+                );
+              default:
+                return getActivityBadge(activity);
+            }
+          }}
+        >
+          <THead
+            columnOrder={COLUMNS}
+            onIconClick={() => {}}
+            action={false}
+            slNoClassName="hidden"
+          />
+          {null}
+          <Blank />
+        </Table>
+      )}
 
       <ActivityDetailDialog
         selectedItem={selectedItem}
         onClose={() => setSelectedItem(null)}
       />
-    </Card>
+    </section>
   );
 }

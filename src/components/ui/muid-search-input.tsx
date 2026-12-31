@@ -28,10 +28,10 @@ interface MuidSearchInputProps {
   /**
    * When true: keeps the dropdown open after selection so the selected row
    * stays visible and highlighted. Closes only on explicit clear / role
-   * assignment. The trigger shows the selected user inline.
+   * assignment.
    */
   keepOpen?: boolean;
-  /** Currently selected user — used to highlight the row and show in trigger */
+  /** Currently selected user — shown in the field and highlighted in the list */
   selectedUser?: { muid: string; name: string } | null;
   /** Called when the user explicitly clears the selection */
   onClear?: () => void;
@@ -145,7 +145,7 @@ export function MuidSearchInput({
             >
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                {keepOpen && selectedUser ? (
+                {selectedUser ? (
                   <span className="flex min-w-0 items-center gap-1.5">
                     <Check className="h-3.5 w-3.5 shrink-0 text-success" />
                     <span className="truncate text-sm font-semibold text-foreground">
@@ -160,14 +160,14 @@ export function MuidSearchInput({
                 )}
               </span>
               {/* Reserve space for the X button so text doesn't overflow under it */}
-              {keepOpen && selectedUser && !disabled && (
+              {selectedUser && !disabled && (
                 <span className="ml-2 w-5 shrink-0" aria-hidden />
               )}
             </button>
           </PopoverTrigger>
 
           {/* Clear button — rendered OUTSIDE the trigger button to avoid nested <button> */}
-          {keepOpen && selectedUser && !disabled && (
+          {selectedUser && !disabled && (
             <button
               type="button"
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm opacity-60 transition-opacity hover:opacity-100"
@@ -213,8 +213,7 @@ export function MuidSearchInput({
               {!isLoading && results.length > 0 && (
                 <CommandGroup>
                   {results.map((user) => {
-                    const isSelected =
-                      keepOpen && selectedUser?.muid === user.muid;
+                    const isSelected = selectedUser?.muid === user.muid;
                     return (
                       <CommandItem
                         key={user.id}

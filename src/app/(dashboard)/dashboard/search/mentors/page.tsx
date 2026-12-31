@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { MentorsSearchClient } from "@/features/search";
 
 export const metadata: Metadata = {
@@ -8,11 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function MentorsSearchPage() {
-  return (
-    <div className="space-y-6">
-      <Suspense>
-        <MentorsSearchClient />
-      </Suspense>
-    </div>
-  );
+  return <MentorsSearchClient />;
 }

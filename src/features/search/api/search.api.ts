@@ -1,8 +1,7 @@
 import { apiClient } from "@/api";
 import { endpoints } from "@/api/endpoints";
 import {
-  type CampusSearchData,
-  type CampusSearchResult,
+  type CampusSearchItem,
   campusSearchResponseSchema,
   type SearchType,
   type UserSearchData,
@@ -59,13 +58,22 @@ export async function searchMentors(
   return response.response;
 }
 
-export async function searchCampuses(
+interface CampusPage {
+  data: CampusSearchItem[];
+  /** How many places match, across every page. */
+  total: number;
+}
+
+async function searchInstitutes(
+  kind: "college" | "school",
   params: CampusSearchParams,
-): Promise<CampusSearchData> {
+  pageIndex: number,
+  perPage: number,
+): Promise<CampusPage> {
   const searchParams = new URLSearchParams({
     search: params.search,
-    pageIndex: String(params.pageIndex ?? 1),
-    perPage: String(params.perPage ?? 30),
+    pageIndex: String(pageIndex),
+    perPage: String(perPage),
   });
   if (params.zoneId) searchParams.set("zone_id", params.zoneId);
   if (params.stateId) searchParams.set("state_id", params.stateId);
@@ -74,63 +82,58 @@ export async function searchCampuses(
     searchParams.set("affiliation_id", params.affiliationId);
   if (params.sortBy) searchParams.set("sortBy", params.sortBy);
 
-  try {
-    // Always fetch both college and school results in parallel
-    const [collegeResponse, schoolResponse] = await Promise.allSettled([
-      apiClient.get(
-        `${endpoints.search.colleges}?${searchParams}`,
-        campusSearchResponseSchema,
-      ),
-      apiClient.get(
-        `${endpoints.search.schools}?${searchParams}`,
-        campusSearchResponseSchema,
-      ),
-    ]);
+  const isSchool = kind === "school";
+  const { response } = await apiClient.get(
+    `${isSchool ? endpoints.search.schools : endpoints.search.colleges}?${searchParams}`,
+    campusSearchResponseSchema,
+  );
+  return {
+    data: response.data.map((item) => ({ ...item, isSchool })),
+    total: response.pagination.count ?? response.data.length,
+  };
+}
 
-    // Extract data from both responses
-    const collegeData =
-      collegeResponse.status === "fulfilled"
-        ? collegeResponse.value.response.data
-        : [];
-    const schoolData =
-      schoolResponse.status === "fulfilled"
-        ? schoolResponse.value.response.data
-        : [];
-
-    // Merge results from both APIs
-    let mergedData: CampusSearchResult[] = [...collegeData, ...schoolData];
-
-    // Filter results based on searchType if specified
-    if (params.searchType === "school") {
-      mergedData = schoolData;
-    } else if (params.searchType === "college") {
-      mergedData = collegeData;
-    }
-    // For "name", "code", "zone", or undefined - show all results (already merged)
-
-    // Get pagination from the first successful response
-    const pagination =
-      collegeResponse.status === "fulfilled"
-        ? collegeResponse.value.response.pagination
-        : schoolResponse.status === "fulfilled"
-          ? schoolResponse.value.response.pagination
-          : { page: 1, perPage: 30, total: 0, totalPages: 1 };
-
-    return {
-      data: mergedData,
-      pagination: {
-        ...pagination,
-        total: mergedData.length,
-        totalPages: Math.ceil(mergedData.length / (pagination.perPage || 30)),
-      },
-    };
-  } catch (error) {
-    if (process.env.NODE_ENV === "development") {
-      console.error(
-        "Error fetching campus data:",
-        error instanceof Error ? error.message : error,
-      );
-    }
-    throw error;
+/**
+ * One page of colleges, schools or both. The API keeps the two in separate
+ * lists, so with no type chosen the schools continue where the colleges end.
+ */
+export async function searchCampuses(
+  params: CampusSearchParams,
+): Promise<CampusPage> {
+  const { searchType, pageIndex = 1, perPage = 30 } = params;
+  if (searchType === "college" || searchType === "school") {
+    return searchInstitutes(searchType, params, pageIndex, perPage);
   }
+
+  const [colleges, firstSchools] = await Promise.all([
+    searchInstitutes("college", params, pageIndex, perPage),
+    searchInstitutes("school", params, 1, perPage),
+  ]);
+  const total = colleges.total + firstSchools.total;
+
+  const start = (pageIndex - 1) * perPage;
+  // Past its end the API repeats the last page, so don't use those rows.
+  const collegeRows = start < colleges.total ? colleges.data : [];
+  const needed = perPage - collegeRows.length;
+  const schoolStart = Math.max(start - colleges.total, 0);
+  if (needed === 0 || schoolStart >= firstSchools.total) {
+    return { data: collegeRows, total };
+  }
+
+  // The rows needed can straddle two of the API's school pages.
+  const firstPage = Math.floor(schoolStart / perPage) + 1;
+  const schoolPages = await Promise.all(
+    [firstPage, firstPage + 1]
+      .filter((page) => (page - 1) * perPage < firstSchools.total)
+      .map((page) =>
+        page === 1
+          ? firstSchools
+          : searchInstitutes("school", params, page, perPage),
+      ),
+  );
+  const offset = schoolStart - (firstPage - 1) * perPage;
+  const schoolRows = schoolPages
+    .flatMap((page) => page.data)
+    .slice(offset, offset + needed);
+  return { data: [...collegeRows, ...schoolRows], total };
 }

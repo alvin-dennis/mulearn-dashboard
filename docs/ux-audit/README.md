@@ -54,7 +54,6 @@
 | [Remote images that crash a page](shared/images.md) | Companies can type any logo URL, and any unlisted host crashes their own Profile and Analytics. |
 | [Data tables](shared/tables.md) | A failed request looks like an empty list. 52 of the 59 files have no visible error handling, and the table itself prints "No data to display". |
 | [Loading, empty and error states](shared/states.md) | A refused or failed request is presented as emptiness. A mentor without approval sees "Nothing here. Yet. Curiosity doesn't always find answers on the first try." |
-| [Interest group](community/interest-group-detail.md) | The page shows "Section Failed to Load" and raw code text. Retry cannot help. |
 | [Mentor sessions](mentor/sessions.md) | A refused request shows "Nothing here. Yet. Curiosity doesn't always find answers on the first try." |
 | [Mentees](mentor/mentees.md) | A 403 looks like having no mentees. |
 | [Opportunities](mentor/opportunities.md) | "Failed to load…" messages stack on load, one per request. |
@@ -107,28 +106,28 @@
 
 | Doc | Route | Score | Checked in | Critical / High / all |
 |---|---|---|---|---|
-| [Interest Groups](community/interest-groups.md) | `/dashboard/interest-groups` | 5 | browser and code | 0 / 3 / 14 |
-| [Interest group](community/interest-group-detail.md) | `/dashboard/interest-groups/[id]` | 3 | browser and code | 1 / 2 / 13 |
-| [Circles in a group](community/interest-group-circles.md) | `/dashboard/interest-groups/[id]/learning-circles` | 6 | browser and code | 0 / 0 / 7 |
-| [Learning Circles](community/learning-circles.md) | `/dashboard/learning-circle` | 5 | browser and code | 0 / 3 / 15 |
-| [Learning circle](community/learning-circle-detail.md) | `/dashboard/learning-circle/[id]` | 5 | browser and code | 0 / 1 / 14 |
-| [Circle meeting](community/circle-meeting.md) | `/dashboard/learning-circle/[id]/meeting/[meet_id]` | 6 | code, drawn with sample data | 0 / 2 / 9 |
-| [My invitations](community/circle-invites.md) | `/dashboard/learning-circle/invites` | 7 | browser and code | 0 / 1 / 7 |
-| [Invite link](community/circle-invite-link.md) | `/dashboard/learning-circle/invite/[link_id]` | 6 | browser and code | 0 / 2 / 9 |
-| [Find people: learners](community/search-learners.md) | `/dashboard/search/students`<br>`/dashboard/search` | 4 | browser and code | 0 / 3 / 13 |
-| [Find people: mentors](community/search-mentors.md) | `/dashboard/search/mentors` | 4 | browser and code | 0 / 1 / 10 |
-| [Find campuses](community/search-campuses.md) | `/dashboard/search/campuses` | 5 | browser and code | 0 / 2 / 11 |
-| [Manage problem statements](community/manage-problem-statements.md) | `/dashboard/manage-problem-statements` | 7 | browser and code | 0 / 1 / 8 |
-| [Manage one problem statement](community/manage-problem-statement-detail.md) | `/dashboard/manage-problem-statements/[id]` | 7 | code, drawn with sample data | 0 / 0 / 7 |
+| Interest Groups (done) | `/dashboard/interest-groups` | 5 | browser and code | 0 / 3 / 14 |
+| Interest group (done) | `/dashboard/interest-groups/[id]` | 3 | browser and code | 1 / 2 / 13 |
+| Circles in a group (done) | `/dashboard/interest-groups/[id]/learning-circles` | 6 | browser and code | 0 / 0 / 7 |
+| Learning Circles (done) | `/dashboard/learning-circle` | 5 | browser and code | 0 / 3 / 15 |
+| Learning circle (done) | `/dashboard/learning-circle/[id]` | 5 | browser and code | 0 / 1 / 14 |
+| Circle meeting (done) | `/dashboard/learning-circle/[id]/meeting/[meet_id]` | 6 | code, drawn with sample data | 0 / 2 / 9 |
+| My invitations (done) | `/dashboard/learning-circle/invites` | 7 | browser and code | 0 / 1 / 7 |
+| Invite link (done) | `/dashboard/learning-circle/invite/[link_id]` | 6 | browser and code | 0 / 2 / 9 |
+| Find people: learners (done) | `/dashboard/search/students`<br>`/dashboard/search` | 4 | browser and code | 0 / 3 / 13 |
+| Find people: mentors (done) | `/dashboard/search/mentors` | 4 | browser and code | 0 / 1 / 10 |
+| Find campuses (done) | `/dashboard/search/campuses` | 5 | browser and code | 0 / 2 / 11 |
+| Manage problem statements (done) | `/dashboard/manage-problem-statements` | 7 | browser and code | 0 / 1 / 8 |
+| Manage one problem statement (done) | `/dashboard/manage-problem-statements/[id]` | 7 | code, drawn with sample data | 0 / 0 / 7 |
 
 ## Events
 
 | Doc | Route | Score | Checked in | Critical / High / all |
 |---|---|---|---|---|
-| [Events](events/list.md) | `/dashboard/events` | 5 | browser and code | 0 / 3 / 13 |
-| [Event](events/detail.md) | `/dashboard/events/[id]` | 5 | browser and code | 0 / 4 / 10 |
-| [Manage events](events/manage.md) | `/dashboard/manage-events` | 6 | browser and code | 0 / 2 / 11 |
-| [Manage one event](events/manage-detail.md) | `/dashboard/manage-events/[id]` | 6 | code, drawn with sample data | 0 / 4 / 11 |
+| Events (done) | `/dashboard/events` | 5 | browser and code | 0 / 3 / 13 |
+| Event (done) | `/dashboard/events/[id]` | 5 | browser and code | 0 / 4 / 10 |
+| Manage events (done) | `/dashboard/manage-events` | 6 | browser and code | 0 / 2 / 11 |
+| Manage one event (done) | `/dashboard/manage-events/[id]` | 6 | code, drawn with sample data | 0 / 4 / 11 |
 
 ## Settings
 
@@ -198,14 +197,14 @@
 
 | Doc | Route | Score | Checked in | Critical / High / all |
 |---|---|---|---|---|
-| [Intern overview](intern/home.md) | `/dashboard/intern` | 5 | code, drawn with sample data | 0 / 1 / 12 |
-| [Intern tasks](intern/tasks.md) | `/dashboard/intern/tasks` | 4 | code, drawn with sample data | 0 / 4 / 12 |
-| [Daily timesheet](intern/timesheet.md) | `/dashboard/intern/timesheet` | 4 | code, drawn with sample data | 0 / 2 / 11 |
-| [Leave](intern/leave.md) | `/dashboard/intern/leave` | 5 | code, drawn with sample data | 0 / 1 / 13 |
-| [Monthly review](intern/monthly-review.md) | `/dashboard/intern/monthly-review` | 6 | code, drawn with sample data | 0 / 0 / 9 |
-| [My team](intern/team.md) | `/dashboard/intern/team` | 6 | code, drawn with sample data | 0 / 0 / 6 |
-| [Intern leaderboard](intern/leaderboard.md) | `/dashboard/intern/leaderboard` | 5 | code, drawn with sample data | 0 / 3 / 13 |
-| [Activity log](intern/activity-log.md) | `/dashboard/intern/quest-log` | 6 | code, drawn with sample data | 0 / 0 / 11 |
+| Intern overview (done) | `/dashboard/intern` | 5 | code, drawn with sample data | 0 / 1 / 12 |
+| Intern tasks (done) | `/dashboard/intern/tasks` | 4 | code, drawn with sample data | 0 / 4 / 12 |
+| Daily timesheet (done) | `/dashboard/intern/timesheet` | 4 | code, drawn with sample data | 0 / 2 / 11 |
+| Leave (done) | `/dashboard/intern/leave` | 5 | code, drawn with sample data | 0 / 1 / 13 |
+| Monthly review (done) | `/dashboard/intern/monthly-review` | 6 | code, drawn with sample data | 0 / 0 / 9 |
+| My team (done) | `/dashboard/intern/team` | 6 | code, drawn with sample data | 0 / 0 / 6 |
+| Intern leaderboard (done) | `/dashboard/intern/leaderboard` | 5 | code, drawn with sample data | 0 / 3 / 13 |
+| Activity log (done) | `/dashboard/intern/quest-log` | 6 | code, drawn with sample data | 0 / 0 / 11 |
 
 ## Management
 

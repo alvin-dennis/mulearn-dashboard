@@ -12,14 +12,7 @@ import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDeleteCircle } from "../hooks";
 
 interface DeleteCircleButtonProps {
@@ -46,53 +39,26 @@ export function DeleteCircleButton({
 
   return (
     <>
-      <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
-        <Trash2 className="h-3.5 w-3.5" />
+      <Button
+        type="button"
+        variant="destructive"
+        size="sm"
+        onClick={() => setOpen(true)}
+      >
+        <Trash2 />
         Delete Circle
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden rounded-2xl border border-border p-0 sm:max-w-[420px]">
-          <div>
-            <DialogHeader className="px-6 pt-6 pb-4">
-              <DialogTitle className="flex items-center gap-3 text-lg">
-                <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-destructive/10 border border-destructive/20">
-                  <Trash2 className="h-5 w-5 text-destructive" />
-                </div>
-                <span className="text-[18px] font-bold tracking-[-0.01em] text-destructive">
-                  Delete Circle
-                </span>
-              </DialogTitle>
-              <DialogDescription className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
-                Are you sure you want to delete{" "}
-                <span className="font-bold text-foreground">{circleName}</span>?
-                This action cannot be undone. All meetings and data associated
-                with this circle will be permanently removed.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="flex justify-end gap-3 border-t border-border bg-muted/50 px-6 py-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpen(false)}
-                disabled={isPending}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={isPending}
-              >
-                {isPending && <Spinner className="mr-2 h-4 w-4" />}
-                Delete
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        variant="destructive"
+        title={`Delete "${circleName}"?`}
+        description="All meetings and data associated with this circle will be permanently removed. This can't be undone."
+        confirmLabel="Delete Circle"
+        isPending={isPending}
+        onConfirm={handleDelete}
+      />
     </>
   );
 }
