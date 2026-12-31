@@ -8,6 +8,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { CollegeChangeWarning } from "@/features/profile";
 import {
   type ChangeOrganizationFormValues,
   ChangeOrganizationRequestSchema,
@@ -57,6 +58,7 @@ export function ChangeOrganizationPageClient() {
           </p>
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <CollegeChangeWarning />
           <div className="space-y-2">
             <Label htmlFor="organization">College</Label>
             <Controller

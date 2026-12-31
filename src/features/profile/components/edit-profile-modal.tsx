@@ -57,6 +57,7 @@ import {
   type UserProfile,
 } from "../schemas";
 import { profileCollegeId } from "../utils/college.utils";
+import { CollegeChangeWarning } from "./college-change-warning";
 
 interface EditProfileModalProps {
   open: boolean;
@@ -719,6 +720,9 @@ export function EditProfileModal({
                           />
                         </FormControl>
                         <FormMessage />
+                        {field.value && field.value !== collegeId && (
+                          <CollegeChangeWarning />
+                        )}
                       </FormItem>
                     )}
                   />

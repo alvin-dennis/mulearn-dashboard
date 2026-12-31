@@ -13,8 +13,9 @@ import {
 
 interface LeaderboardControlsProps {
   category: Category;
-  timeframe: TimeFrame;
-  /** The search box, beside the time period. */
+  /** Left out by boards that pick their period another way. */
+  timeframe?: TimeFrame;
+  /** The search box, beside the time period, and any other filters. */
   search: ReactNode;
   /** The board for the selected tab. */
   children: ReactNode;
@@ -23,6 +24,7 @@ interface LeaderboardControlsProps {
 const DESCRIPTIONS: Record<Category, string> = {
   students: "Recognizing top learners in the µLearn community.",
   campus: "Recognizing top campuses in the µLearn community.",
+  "campus-score": "Ranking campuses by student karma and approved campus work.",
 };
 
 export function LeaderboardControls({
@@ -64,10 +66,12 @@ export function LeaderboardControls({
         <TabsContent value={category} className="space-y-4">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {search}
-            <TimeFrameToggle
-              selected={timeframe}
-              onChange={(val) => updateParam("timeframe", val)}
-            />
+            {timeframe && (
+              <TimeFrameToggle
+                selected={timeframe}
+                onChange={(val) => updateParam("timeframe", val)}
+              />
+            )}
           </div>
           {children}
         </TabsContent>

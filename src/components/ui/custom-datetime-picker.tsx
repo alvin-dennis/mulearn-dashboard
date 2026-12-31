@@ -30,8 +30,11 @@ interface CustomDateTimePickerProps {
   maxDate?: Date;
   /** Adds month and year dropdowns starting at this year, for dates far back. */
   fromYear?: number;
+  /** Shown while nothing is picked, instead of "Pick a date". */
+  placeholder?: string;
   /** Adds a Clear button, which calls onChange with "". */
   clearable?: boolean;
+  /** Classes for the button that opens the picker. */
   className?: string;
   /** Set by FormControl, or by hand to match a Label's htmlFor. */
   id?: string;
@@ -40,6 +43,8 @@ interface CustomDateTimePickerProps {
   "aria-describedby"?: string;
   "aria-invalid"?: React.AriaAttributes["aria-invalid"];
 }
+
+const startOfDay = (d: Date) => new Date(new Date(d).setHours(0, 0, 0, 0));
 
 const HOURS = Array.from({ length: 24 }, (_, i) =>
   i.toString().padStart(2, "0"),
@@ -307,6 +312,7 @@ export function CustomDateTimePicker({
   minDate,
   maxDate,
   fromYear,
+  placeholder = hideTime ? "Pick a date" : "Pick a date and time",
   clearable = false,
   className,
   id,
@@ -320,20 +326,19 @@ export function CustomDateTimePicker({
   );
   const valueId = React.useId();
 
+  // Also on close, so the button never shows a date that wasn't confirmed, and
+  // on a value set from outside (a prefill or a form reset).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `open` is the trigger
   React.useEffect(() => {
-    if (open) {
-      setInternalDate(parsePickerValue(value));
-    }
+    setInternalDate(parsePickerValue(value));
   }, [open, value]);
 
   const date = internalDate;
   // The trigger shows the saved value, not a choice that was never confirmed.
   const savedDate = parsePickerValue(value);
   const disabledDays = [
-    ...(minDate
-      ? [{ before: new Date(new Date(minDate).setHours(0, 0, 0, 0)) }]
-      : []),
-    ...(maxDate ? [{ after: maxDate }] : []),
+    ...(minDate ? [{ before: startOfDay(minDate) }] : []),
+    ...(maxDate ? [{ after: startOfDay(maxDate) }] : []),
   ];
 
   const formatLocalISO = (d: Date) => {
@@ -405,10 +410,8 @@ export function CustomDateTimePicker({
                 <span>{formatShortDate(savedDate.toISOString())}</span>
                 {!hideTime && <span>{formatTimeWithZone(savedDate)}</span>}
               </>
-            ) : hideTime ? (
-              "Pick a date"
             ) : (
-              "Pick a date and time"
+              placeholder
             )}
           </span>
         </Button>
@@ -427,9 +430,9 @@ export function CustomDateTimePicker({
             <Calendar
               mode="single"
               selected={date}
+              defaultMonth={date ?? maxDate ?? minDate}
               onSelect={handleDateSelect}
               showOutsideDays={false}
-              defaultMonth={date}
               disabled={disabledDays}
               {...(fromYear
                 ? {
@@ -466,10 +469,8 @@ export function CustomDateTimePicker({
               size="sm"
               className="mt-3 w-full"
               disabled={
-                minDate
-                  ? new Date(new Date().setHours(0, 0, 0, 0)) <
-                    new Date(new Date(minDate).setHours(0, 0, 0, 0))
-                  : false
+                (!!minDate && startOfDay(new Date()) < startOfDay(minDate)) ||
+                (!!maxDate && startOfDay(new Date()) > startOfDay(maxDate))
               }
               onClick={() => {
                 const now = new Date();
@@ -504,7 +505,7 @@ export function CustomDateTimePicker({
           )}
         </div>
         <div className="flex justify-end gap-2 p-3 border-t border-border bg-muted/20">
-          {clearable && savedDate && (
+          {clearable && value && (
             <Button
               type="button"
               variant="outline"

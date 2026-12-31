@@ -11,12 +11,14 @@
 export {
   fetchCampusLeaderboard,
   fetchCampusLeaderboardPage,
+  fetchCampusScorePage,
   fetchStudentLeaderboard,
   fetchStudentLeaderboardPage,
 } from "./api";
 
 // Components
 export {
+  CampusScoreView,
   CategorySelector,
   LeaderboardCard,
   LeaderboardControls,
@@ -26,8 +28,14 @@ export {
 } from "./components";
 
 // Hooks (primary way to use the feature)
-export { useLeaderboard } from "./hooks";
+export {
+  leaderboardKeys,
+  useCampusScoreBoard,
+  useCampusScoreRow,
+  useLeaderboard,
+} from "./hooks";
 export type {
+  CampusScoreEntry,
   CollegeLeaderboardEntry,
   CollegeLeaderboardResponse,
   LeaderboardPage,
@@ -38,6 +46,8 @@ export type {
 // Schemas
 export {
   ApiResponseSchema,
+  CampusScoreEntrySchema,
+  CampusScorePageResponseSchema,
   CollegeLeaderboardEntrySchema,
   CollegeLeaderboardPageResponseSchema,
   CollegeLeaderboardResponseSchema,
@@ -50,6 +60,7 @@ export {
 export type {
   Category,
   GeneralToggleProps,
+  KarmaCategory,
   LeaderboardCardProps,
   LeaderboardData,
   LeaderboardEntry,

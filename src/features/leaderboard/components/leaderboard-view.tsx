@@ -12,14 +12,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { useUserProfile } from "@/features/auth/hooks/use-session";
 import { LEADERBOARD_PER_PAGE, useLeaderboard } from "../hooks/use-leaderboard";
-import type { Category, LeaderboardEntry, TimeFrame } from "../types";
+import type { KarmaCategory, LeaderboardEntry, TimeFrame } from "../types";
 import { KarmaBadge } from "./karma-badge";
 import { LeaderboardCard } from "./leaderboard-card";
 import { LeaderboardControls } from "./leaderboard-controls";
 import { Podium } from "./podium";
 
 interface LeaderboardViewProps {
-  category: Category;
+  category: KarmaCategory;
   timeframe: TimeFrame;
 }
 
