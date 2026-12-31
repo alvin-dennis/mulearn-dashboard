@@ -54,7 +54,7 @@ export function TaskKarmaChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold",
+        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
         isPending ? "bg-warning/10 text-warning" : "bg-success/10 text-success",
       )}
     >

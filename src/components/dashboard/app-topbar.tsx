@@ -171,13 +171,13 @@ export function AppTopbar() {
           <div className="flex items-center gap-2 pr-1">
             <Link
               href="/login"
-              className="text-sm font-medium px-3 py-1.5 rounded-md text-foreground hover:bg-muted transition-colors"
+              className="text-sm font-medium px-3 py-1.5 rounded-full whitespace-nowrap text-foreground hover:bg-muted transition-colors"
             >
               Log in
             </Link>
             <Link
               href="/register"
-              className="text-sm font-medium px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="text-sm font-medium px-3 py-1.5 rounded-full whitespace-nowrap bg-brand-blue text-on-brand hover:bg-brand-blue/90 transition-colors"
             >
               Sign up
             </Link>

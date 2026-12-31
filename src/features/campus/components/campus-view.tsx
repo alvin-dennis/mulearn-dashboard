@@ -31,8 +31,8 @@ const SOCIAL_PLATFORMS = [
     id: "instagram",
     label: "Instagram",
     icon: Instagram,
-    color: "text-pink-500",
-    bg: "bg-pink-500/10",
+    color: "text-chart-5",
+    bg: "bg-chart-5/10",
   },
   {
     id: "linkedin",
@@ -45,8 +45,8 @@ const SOCIAL_PLATFORMS = [
     id: "twitter",
     label: "Twitter",
     icon: Twitter,
-    color: "text-sky-500",
-    bg: "bg-sky-500/10",
+    color: "text-chart-2",
+    bg: "bg-chart-2/10",
   },
   {
     id: "facebook",

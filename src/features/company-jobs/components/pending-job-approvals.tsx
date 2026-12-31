@@ -73,10 +73,10 @@ export function PendingJobApprovals({ onViewJob }: PendingJobApprovalsProps) {
   return (
     <section
       aria-labelledby="pending-jobs-heading"
-      className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4"
+      className="rounded-xl border border-warning/30 bg-warning/5 p-4"
     >
       <div className="flex items-center gap-2">
-        <Clock className="h-4 w-4 text-amber-600" aria-hidden="true" />
+        <Clock className="h-4 w-4 text-warning" aria-hidden="true" />
         <h2
           id="pending-jobs-heading"
           className="text-sm font-semibold text-foreground"
@@ -131,8 +131,7 @@ export function PendingJobApprovals({ onViewJob }: PendingJobApprovalsProps) {
               </Button>
               <Button
                 size="sm"
-                variant="ghost"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                variant="plain-destructive"
                 onClick={() => setReview({ kind: "reject", job })}
               >
                 Reject

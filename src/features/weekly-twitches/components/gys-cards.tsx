@@ -104,7 +104,7 @@ export function GysCards() {
         </div>
       ) : isError ? (
         <StateDisplay
-          variant="no-results"
+          variant="load-error"
           className="rounded-2xl border border-dashed border-border bg-muted/40"
           title="Failed to load sessions"
           description="Something went wrong while fetching Grab Your Superpowers sessions. Please try again."

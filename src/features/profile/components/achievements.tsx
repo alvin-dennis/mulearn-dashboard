@@ -204,15 +204,15 @@ export function Achievements({
             Achievements
           </h3>
 
-          <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
+          <div className="flex items-center gap-1 rounded-full bg-muted p-1">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-200 ${
+                className={`relative flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 ${
                   activeTab === tab.id
-                    ? "bg-card text-foreground shadow-sm"
+                    ? "bg-brand-blue text-on-brand shadow"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -221,7 +221,7 @@ export function Achievements({
                   <span
                     className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ${
                       activeTab === tab.id
-                        ? "bg-brand-blue text-white"
+                        ? "bg-on-brand/20 text-on-brand"
                         : "bg-muted-foreground/20 text-muted-foreground"
                     }`}
                   >

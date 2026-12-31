@@ -15,7 +15,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import Image from "next/image";
 import { Fragment, useEffect, useState } from "react";
 import { type Control, Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -29,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { MuidSearchInput } from "@/components/ui/muid-search-input";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
   SelectContent,
@@ -1164,20 +1164,18 @@ export function InterestGroupFormDialog({
                           key={partner.id}
                           className="flex items-start gap-3 rounded-xl border border-border/50 bg-muted/20 p-3"
                         >
-                          {partner.logo_key ? (
-                            <Image
-                              src={partner.logo_key}
-                              alt={partner.name}
-                              width={36}
-                              height={36}
-                              unoptimized
-                              className="h-9 w-9 shrink-0 rounded-lg object-contain border border-border/60 bg-background p-0.5"
-                            />
-                          ) : (
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
-                              {partner.name.charAt(0).toUpperCase()}
-                            </div>
-                          )}
+                          <RemoteImage
+                            src={partner.logo_key}
+                            alt={partner.name}
+                            width={36}
+                            height={36}
+                            className="h-9 w-9 shrink-0 rounded-lg object-contain border border-border/60 bg-background p-0.5"
+                            fallback={
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
+                                {partner.name.charAt(0).toUpperCase()}
+                              </div>
+                            }
+                          />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-foreground truncate">
                               {partner.name}
@@ -1227,8 +1225,8 @@ export function InterestGroupFormDialog({
                             <Button
                               type="button"
                               size="icon"
-                              variant="ghost"
-                              className="h-7 w-7 text-destructive hover:text-destructive"
+                              variant="plain-destructive"
+                              className="h-7 w-7"
                               aria-label={`Delete ${partner.name}`}
                               onClick={() => deletePartner(partner.id)}
                               disabled={isDeleting}

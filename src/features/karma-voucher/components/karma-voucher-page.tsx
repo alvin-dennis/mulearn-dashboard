@@ -32,6 +32,8 @@ function KarmaVoucherContent() {
   const {
     rows,
     isLoading,
+    error,
+    refetch,
     currentPage,
     perPage,
     totalPages,
@@ -81,15 +83,12 @@ function KarmaVoucherContent() {
               <Button
                 variant="outline"
                 onClick={() => toggleImportModal(true)}
-                className="h-10 rounded-xl"
+                className="h-10"
               >
                 <Upload className="mr-2 size-4" />
                 Bulk Import
               </Button>
-              <Button
-                onClick={() => toggleAddModal(true)}
-                className="h-10 rounded-xl"
-              >
+              <Button onClick={() => toggleAddModal(true)} className="h-10">
                 <Plus className="mr-2 size-4" />
                 Add Voucher
               </Button>
@@ -112,6 +111,9 @@ function KarmaVoucherContent() {
           <Table
             rows={rows as unknown as Data[]}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage="No karma vouchers found."
             page={currentPage}
             perPage={perPage}
             columnOrder={[
@@ -169,13 +171,15 @@ function KarmaVoucherContent() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleImportSubmit} className="space-y-4">
-            <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg border-neutral-700 ">
-              <p className="mb-4 text-sm text-neutral-400">Upload XLSX file</p>
+            <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg border-border">
+              <p className="mb-4 text-sm text-muted-foreground">
+                Upload XLSX file
+              </p>
               <input
                 type="file"
                 name="file"
                 accept=".xlsx"
-                className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-neutral-800 file:text-white hover:file:bg-neutral-700 transition-colors"
+                className="w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-muted file:text-foreground hover:file:bg-muted/80 transition-colors"
                 required
               />
             </div>
@@ -199,7 +203,7 @@ function KarmaVoucherContent() {
                         key={`${err.muid ?? "row"}-${err.hashtag ?? ""}-${err.error}`}
                         className="text-xs text-destructive/80 flex gap-2"
                       >
-                        <span className="text-neutral-500">
+                        <span className="text-muted-foreground">
                           [{err.muid ?? "—"}]
                         </span>
                         <span>{err.error}</span>

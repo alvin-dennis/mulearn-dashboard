@@ -81,7 +81,7 @@ export function EditJobPageClient({ jobId }: EditJobPageClientProps) {
           <>
             <div className="flex items-center gap-3">
               <Button
-                variant="ghost"
+                variant="plain"
                 size="sm"
                 onClick={handleCancel}
                 className="gap-1.5 text-muted-foreground"

@@ -25,6 +25,16 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-on-brand: var(--on-brand);
+  --color-overlay: var(--overlay);
+  --color-on-overlay: var(--on-overlay);
+  /* text-* uses the brand hue, or the lighter shade .dark defines for it. */
+  --text-color-brand-blue: var(--brand-blue-text, var(--brand-blue));
+  --text-color-destructive: var(--destructive-text, var(--destructive));
+  --text-color-success: var(--success-text, var(--success));
+  --text-color-warning: var(--warning-text, var(--warning));
+  --text-color-brand-purple: var(--brand-purple-text, var(--brand-purple));
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -53,6 +63,26 @@
 
 :root {
   --radius: 0.625rem;
+
+  /* Dashboard only, same in both themes: labels on brand fills, photo scrims
+     and the text on them, the glossy button shadow. */
+  --on-brand: oklch(0.985 0 0);
+  --overlay: #000000;
+  --on-overlay: #ffffff;
+  --shadow-button:
+    inset 0 6px 11px 0 rgba(255, 255, 255, 0.33),
+    inset 0 -6px 17px 0 rgba(0, 0, 0, 0.18), 0 4px 7px 0 rgba(0, 0, 0, 0.18);
+  --shadow-sheet: -5px 0 25px rgba(0, 0, 0, 0.15);
+  /* Other companies' brand colours, for their own icons only. */
+  --social-linkedin: #0077b5;
+  --social-instagram: #e4405f;
+  --social-facebook: #1877f2;
+  --social-behance: #1769ff;
+  --social-dribbble: #ea4c89;
+  --social-stackoverflow: #f48024;
+  --chip-hue: 100%;
+
+  /* Palette: identical to mulearn.org. Change both together. */
   --background: #fefefe;
   --foreground: oklch(0.145 0 0);
   --card: #fefefe;
@@ -65,7 +95,7 @@
   --secondary-foreground: oklch(0.205 0 0);
   --tertiary: #000000b2;
   --brand-purple: #8f44ed;
-  --brand-blue: #2e85fe;
+  --brand-blue: #0961f5;
   --success: #4caf50;
   --warning: #ff8d0c;
   --muted: #f1f5f9;
@@ -107,7 +137,14 @@
   --secondary-foreground: oklch(0.985 0 0);
   --tertiary: #ffffffb2;
   --brand-purple: #8f44ed;
-  --brand-blue: #2e85fe;
+  --brand-blue: #0961f5;
+  /* Lighter shades for coloured text on a dark page. Fills keep the brand hue. */
+  --chip-hue: 45%;
+  --brand-blue-text: #8bbcff;
+  --brand-purple-text: #c4a5ff;
+  --destructive-text: #ff8a80;
+  --success-text: #81c784;
+  --warning-text: #ffb74d;
   --success: #4caf50;
   --warning: #ff8d0c;
   --muted: oklch(0.23 0 0); /* slightly lighter for better chip contrast */
@@ -163,6 +200,17 @@ h5 {
   display: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -177,17 +225,17 @@ h5 {
   /* Display */
   .display-large {
     font-size: 32px;
-    line-height: 41px;
+    line-height: 1.3;
     letter-spacing: 0%;
   }
   .display-medium {
     font-size: 28px;
-    line-height: 41px;
+    line-height: 1.3;
     letter-spacing: 0%;
   }
   .display-small {
     font-size: 24px;
-    line-height: 41px;
+    line-height: 1.3;
     letter-spacing: 0%;
   }
 
@@ -195,26 +243,26 @@ h5 {
   h1,
   .heading-1 {
     font-size: 20px;
-    line-height: 41px;
+    line-height: 1.3;
     letter-spacing: 0%;
   }
   h2,
   .heading-2 {
     font-size: 18px;
-    line-height: 41px;
+    line-height: 1.3;
     letter-spacing: 0%;
   }
   h3,
   .heading-3 {
     font-size: 16px;
-    line-height: 41px;
+    line-height: 1.3;
     letter-spacing: 0%;
   }
   h4,
   .heading-4 {
     font-weight: 600;
     font-size: 14px;
-    line-height: 41px;
+    line-height: 1.3;
     letter-spacing: 0%;
   }
   h5,
@@ -242,40 +290,76 @@ h5 {
 @layer utilities {
   /* Manage IG - category & status chips */
   .ig-cat-maker {
-    background-color: color-mix(in srgb, var(--chart-5) 18%, var(--background));
-    color: var(--chart-5);
+    background-color: color-mix(in srgb, var(--chart-3) 18%, var(--background));
+    color: color-mix(
+      in srgb,
+      var(--chart-3) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-coder {
-    background-color: color-mix(in srgb, var(--primary) 16%, var(--background));
-    color: var(--primary);
+    background-color: color-mix(in srgb, var(--chart-2) 18%, var(--background));
+    color: color-mix(
+      in srgb,
+      var(--chart-2) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-creative {
-    background-color: color-mix(in srgb, var(--chart-4) 18%, var(--background));
-    color: var(--chart-4);
+    background-color: color-mix(in srgb, var(--warning) 18%, var(--background));
+    color: color-mix(
+      in srgb,
+      var(--warning) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-manager {
-    background-color: color-mix(in srgb, var(--chart-2) 18%, var(--background));
-    color: var(--chart-2);
+    background-color: color-mix(in srgb, var(--chart-1) 18%, var(--background));
+    color: color-mix(
+      in srgb,
+      var(--chart-1) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-workshop {
     background-color: color-mix(in srgb, var(--chart-1) 16%, var(--background));
-    color: var(--chart-1);
+    color: color-mix(
+      in srgb,
+      var(--chart-1) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-webinar {
     background-color: color-mix(in srgb, var(--chart-2) 16%, var(--background));
-    color: var(--chart-2);
+    color: color-mix(
+      in srgb,
+      var(--chart-2) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-hackathon {
     background-color: color-mix(in srgb, var(--chart-3) 16%, var(--background));
-    color: var(--chart-3);
+    color: color-mix(
+      in srgb,
+      var(--chart-3) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-meetup {
     background-color: color-mix(in srgb, var(--chart-4) 16%, var(--background));
-    color: var(--chart-4);
+    color: color-mix(
+      in srgb,
+      var(--chart-4) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-competition {
     background-color: color-mix(in srgb, var(--chart-5) 16%, var(--background));
-    color: var(--chart-5);
+    color: color-mix(
+      in srgb,
+      var(--chart-5) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-seminar {
     background-color: color-mix(in srgb, var(--primary) 16%, var(--background));
@@ -287,7 +371,11 @@ h5 {
       var(--brand-blue) 16%,
       var(--background)
     );
-    color: var(--brand-blue);
+    color: color-mix(
+      in srgb,
+      var(--brand-blue) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-conference {
     background-color: color-mix(
@@ -295,27 +383,51 @@ h5 {
       var(--brand-purple) 16%,
       var(--background)
     );
-    color: var(--brand-purple);
+    color: color-mix(
+      in srgb,
+      var(--brand-purple) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-ideathon {
     background-color: color-mix(in srgb, var(--chart-1) 16%, var(--background));
-    color: var(--chart-1);
+    color: color-mix(
+      in srgb,
+      var(--chart-1) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-cultural_event {
     background-color: color-mix(in srgb, var(--chart-2) 16%, var(--background));
-    color: var(--chart-2);
+    color: color-mix(
+      in srgb,
+      var(--chart-2) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-sports_event {
     background-color: color-mix(in srgb, var(--chart-3) 16%, var(--background));
-    color: var(--chart-3);
+    color: color-mix(
+      in srgb,
+      var(--chart-3) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-community_event {
     background-color: color-mix(in srgb, var(--chart-4) 16%, var(--background));
-    color: var(--chart-4);
+    color: color-mix(
+      in srgb,
+      var(--chart-4) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-expo {
     background-color: color-mix(in srgb, var(--chart-5) 16%, var(--background));
-    color: var(--chart-5);
+    color: color-mix(
+      in srgb,
+      var(--chart-5) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-networking_event {
     background-color: color-mix(in srgb, var(--primary) 16%, var(--background));
@@ -327,7 +439,11 @@ h5 {
       var(--brand-blue) 16%,
       var(--background)
     );
-    color: var(--brand-blue);
+    color: color-mix(
+      in srgb,
+      var(--brand-blue) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-cat-others {
     background-color: color-mix(
@@ -339,11 +455,19 @@ h5 {
   }
   .ig-status-active {
     background-color: color-mix(in srgb, var(--chart-2) 18%, var(--background));
-    color: var(--chart-2);
+    color: color-mix(
+      in srgb,
+      var(--chart-2) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-status-requested {
     background-color: color-mix(in srgb, var(--chart-4) 18%, var(--background));
-    color: var(--chart-4);
+    color: color-mix(
+      in srgb,
+      var(--chart-4) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-status-rejected {
     background-color: color-mix(
@@ -351,7 +475,11 @@ h5 {
       var(--destructive) 12%,
       var(--background)
     );
-    color: var(--destructive);
+    color: color-mix(
+      in srgb,
+      var(--destructive) var(--chip-hue),
+      var(--foreground)
+    );
   }
   .ig-status-cancelled {
     background-color: color-mix(
@@ -378,17 +506,29 @@ h5 {
       var(--brand-blue) 14%,
       var(--background)
     );
-    color: var(--brand-blue);
+    color: color-mix(
+      in srgb,
+      var(--brand-blue) var(--chip-hue),
+      var(--foreground)
+    );
     border-color: color-mix(in srgb, var(--brand-blue) 24%, transparent);
   }
   .app-status-shortlisted {
     background-color: color-mix(in srgb, var(--warning) 14%, var(--background));
-    color: var(--warning);
+    color: color-mix(
+      in srgb,
+      var(--warning) var(--chip-hue),
+      var(--foreground)
+    );
     border-color: color-mix(in srgb, var(--warning) 24%, transparent);
   }
   .app-status-accepted {
     background-color: color-mix(in srgb, var(--success) 14%, var(--background));
-    color: var(--success);
+    color: color-mix(
+      in srgb,
+      var(--success) var(--chip-hue),
+      var(--foreground)
+    );
     border-color: color-mix(in srgb, var(--success) 24%, transparent);
   }
   .app-status-rejected {
@@ -397,7 +537,11 @@ h5 {
       var(--destructive) 12%,
       var(--background)
     );
-    color: var(--destructive);
+    color: color-mix(
+      in srgb,
+      var(--destructive) var(--chip-hue),
+      var(--foreground)
+    );
     border-color: color-mix(in srgb, var(--destructive) 22%, transparent);
   }
 
@@ -536,15 +680,15 @@ h5 {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #9ca3af;
+    color: var(--muted-foreground);
   }
 
   .lc-gradient-cta {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    background: linear-gradient(135deg, var(--brand-blue), var(--brand-purple));
   }
 
   .lc-gradient-cta:hover {
-    background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+    background: linear-gradient(135deg, var(--brand-purple), var(--brand-blue));
   }
 
   .lc-stat-counter {
@@ -642,7 +786,7 @@ h5 {
 }
 
 .markdown-body a {
-  color: var(--ring);
+  color: var(--brand-blue-text, var(--brand-blue));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -794,7 +938,9 @@ h5 {
     50% {
       opacity: 1;
       transform: scale(1.2) rotate(15deg);
-      filter: drop-shadow(0 0 8px rgba(175, 46, 230, 0.8));
+      filter: drop-shadow(
+        0 0 8px color-mix(in srgb, var(--brand-purple) 80%, transparent)
+      );
     }
   }
 
@@ -875,6 +1021,81 @@ h5 {
   .animate-scroll-left:hover,
   .animate-scroll-right:hover {
     animation-play-state: paused;
+  }
+}
+
+/* ============================================
+   Data table: one card per row on phones. CSS over a single <tr>, so every
+   table and its custom cells get it without rendering rows twice.
+   ============================================ */
+
+@media (width < 40rem) {
+  .data-table,
+  .data-table > tbody,
+  .data-table > tbody > tr,
+  .data-table > thead {
+    display: block;
+  }
+
+  .data-table > tbody > tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background-color: var(--card);
+  }
+
+  .data-table > tbody > tr > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding: 0.375rem 0;
+    border: 0;
+    text-align: right;
+  }
+
+  .data-table > tbody > tr > td[data-hidden-cell] {
+    display: none;
+  }
+
+  .data-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    text-align: left;
+  }
+
+  .data-table > tbody > tr > td > * {
+    min-width: 0;
+  }
+
+  /* Each card repeats the column names, so only sortable headers stay. */
+  .data-table > thead {
+    margin-bottom: 0.75rem;
+    background: none;
+  }
+
+  .data-table > thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .data-table > thead > tr > th {
+    width: auto;
+    height: auto;
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+  }
+
+  .data-table > thead > tr > th:not(:has(svg)) {
+    display: none;
   }
 }
 
@@ -981,7 +1202,7 @@ html body .driver-popover-skip-btn:focus-visible {
 /* Previous — shadcn "outline" variant: bordered, fills brand-blue on hover */
 html body .driver-popover-prev-btn {
   background-color: transparent !important;
-  color: var(--brand-blue) !important;
+  color: var(--brand-blue-text, var(--brand-blue)) !important;
   border: 2px solid var(--brand-blue) !important;
   font-weight: 700;
 }
@@ -989,14 +1210,14 @@ html body .driver-popover-prev-btn {
 html body .driver-popover-prev-btn:hover,
 html body .driver-popover-prev-btn:focus-visible {
   background-color: var(--brand-blue) !important;
-  color: var(--primary-foreground) !important;
+  color: var(--on-brand) !important;
 }
 
 /* Next / Done — shadcn "default" variant: solid brand-blue fill */
 html body .driver-popover-next-btn,
 html body .driver-popover-next-btn.driver-popover-done-btn {
   background-color: var(--brand-blue) !important;
-  color: var(--primary-foreground) !important;
+  color: var(--on-brand) !important;
   border: 1px solid var(--brand-blue) !important;
   font-weight: 600;
 }

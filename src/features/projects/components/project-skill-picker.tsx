@@ -169,8 +169,8 @@ export function ProjectSkillPicker({ value, onChange }: Props) {
               {filtered.slice(0, 12).map((skill) => (
                 <li key={skill.id}>
                   <Button
-                    variant="ghost"
-                    className="w-full justify-between px-3 py-2 h-auto text-sm rounded-none"
+                    variant="plain"
+                    className="w-full justify-between px-3 py-2 h-auto text-sm text-foreground rounded-none"
                     onClick={() => addSkill(skill)}
                   >
                     <span>{skill.name}</span>

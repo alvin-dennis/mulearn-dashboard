@@ -2,6 +2,7 @@
 
 import { ExternalLink, Rocket, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { ImpactProject } from "../../schemas";
 
 interface ImpactProjectCardProps {
@@ -26,16 +27,14 @@ export function ImpactProjectCard({ project, onView }: ImpactProjectCardProps) {
       className="flex-row items-center gap-2.5 sm:gap-3 rounded-2xl border-border/60 bg-muted/20 p-2.5 sm:p-3 shadow-none transition-colors hover:border-border hover:bg-card cursor-pointer"
     >
       <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
-        {project.image ? (
-          // biome-ignore lint/performance/noImgElement: remote media host is backend-controlled, not in next/image allowlist
-          <img
-            src={project.image}
-            alt={project.title}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <Rocket className="h-5 w-5 sm:h-6 sm:w-6" />
-        )}
+        <RemoteImage
+          src={project.image}
+          alt={project.title}
+          width={56}
+          height={56}
+          className="h-full w-full object-cover"
+          fallback={<Rocket className="h-5 w-5 sm:h-6 sm:w-6" />}
+        />
       </div>
 
       <div className="min-w-0 flex-1">

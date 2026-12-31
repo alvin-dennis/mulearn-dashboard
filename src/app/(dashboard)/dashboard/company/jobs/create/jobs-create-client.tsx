@@ -54,7 +54,7 @@ export function CreateJobPageClient() {
           data-tour-id="page:company-jobs-create:header"
         >
           <Button
-            variant="ghost"
+            variant="plain"
             size="sm"
             onClick={handleCancel}
             className="mt-0.5 shrink-0 gap-1.5 text-muted-foreground sm:mt-0"

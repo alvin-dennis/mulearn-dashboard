@@ -30,7 +30,7 @@ export function useInterestGroupsAdmin() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("");
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["admin-interest-groups", { page, perPage, search, sortBy }],
     queryFn: () =>
       getAdminInterestGroups({
@@ -235,6 +235,7 @@ export function useInterestGroupsAdmin() {
   return {
     interestGroups: data?.data || [],
     isLoading,
+    error,
     page,
     perPage,
     search,

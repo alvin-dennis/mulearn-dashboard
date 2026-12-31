@@ -47,7 +47,7 @@ export function GysTab() {
   const [editTarget, setEditTarget] = useState<GysItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<GysItem | null>(null);
 
-  const { data, isLoading } = useGysList({
+  const { data, isLoading, error, refetch } = useGysList({
     pageIndex: page,
     perPage,
     search,
@@ -146,6 +146,8 @@ export function GysTab() {
       <Table
         rows={tableRows}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
         page={page}
         perPage={perPage}
         columnOrder={COLUMNS}
@@ -193,8 +195,7 @@ export function GysTab() {
             </Button>
             <Button
               size="icon"
-              variant="ghost"
-              className="text-destructive hover:bg-muted hover:text-destructive"
+              variant="plain-destructive"
               onClick={() => {
                 const item = rows.find((r) => r.id === String(row.id));
                 if (item) setDeleteTarget(item);

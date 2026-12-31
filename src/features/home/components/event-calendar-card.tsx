@@ -25,8 +25,8 @@ const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"] as const;
 // ─── Color mapping for event types ──────────────────────────────────────────
 
 const EVENT_TYPE_COLORS: Record<string, string> = {
-  hackathon: "bg-chart-1 text-primary-foreground",
-  workshop: "bg-chart-2 text-primary-foreground",
+  hackathon: "bg-brand-purple text-on-brand",
+  workshop: "bg-brand-blue text-on-brand",
   meetup: "bg-chart-5 text-primary-foreground",
   deadline: "bg-destructive text-destructive-foreground",
   other: "bg-primary text-primary-foreground",
@@ -263,7 +263,8 @@ export function EventCalendarCard({
                   ? "text-foreground"
                   : "text-muted-foreground opacity-40",
                 // Today: solid blue filled circle, no ring
-                isToday && "bg-blue-500 text-white font-bold hover:bg-blue-600",
+                isToday &&
+                  "bg-brand-blue text-on-brand font-bold hover:bg-brand-blue/90",
                 // All other days (selected, has events, plain): transparent + hover only
                 !isToday && "hover:bg-muted/60",
               )}

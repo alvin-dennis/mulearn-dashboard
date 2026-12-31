@@ -78,6 +78,7 @@ export const SearchBar = ({
           placeholder={placeholder}
           onChange={onChangeSearch}
           value={search}
+          aria-label={placeholder}
           className={cn(
             "rounded-xl border-border/60 pl-9 pr-9",
             sizeClass,
@@ -87,8 +88,10 @@ export const SearchBar = ({
         {search && (
           <Button
             type="button"
-            variant="ghost"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            variant="plain"
+            size="icon-sm"
+            aria-label="Clear search"
+            className="absolute right-1 top-1/2 -translate-y-1/2"
             onClick={clearInput}
           >
             <X className="size-4" />
@@ -96,7 +99,7 @@ export const SearchBar = ({
         )}
       </div>
       {showButton && (
-        <Button type="submit" className={cn("rounded-xl", sizeClass)}>
+        <Button type="submit" className={sizeClass}>
           Search
         </Button>
       )}

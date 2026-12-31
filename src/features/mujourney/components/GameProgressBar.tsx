@@ -52,7 +52,7 @@ export function GameProgressBar() {
   return (
     <div className="flex items-center select-none">
       {/* Level icon container */}
-      <div className="relative z-20 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-gradient-to-r from-purple-600 via-purple-700 to-indigo-700 shadow-md dark:border-zinc-900">
+      <div className="relative z-20 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-background bg-gradient-to-r from-brand-purple to-brand-blue shadow-md">
         <Image
           src={badgeSrc}
           alt={levelName}
@@ -66,30 +66,30 @@ export function GameProgressBar() {
       {/* Progress details container */}
       <div className="relative -ml-3 flex flex-col items-start justify-center">
         {/* Blue Level Badge */}
-        <div className="z-10 rounded-tr rounded-bl bg-blue-500 px-3 py-0.5 text-[10px] font-bold text-white shadow-sm leading-none">
+        <div className="z-10 rounded-tr rounded-bl bg-brand-blue px-3 py-0.5 text-[10px] font-bold text-on-brand shadow-sm leading-none">
           {levelName}
         </div>
 
         {/* Progress Bar Capsule */}
         <div
           className={cn(
-            "relative h-5 w-28 overflow-hidden rounded-tr-full rounded-br-full rounded-tl-full bg-slate-800/90 flex items-center shadow-inner border border-slate-700/50 dark:border-slate-800/85",
-            isMaxLevel && "bg-green-600/20 border-green-500/30",
+            "relative h-5 w-28 overflow-hidden rounded-tr-full rounded-br-full rounded-tl-full bg-overlay/80 flex items-center shadow-inner border border-border",
+            isMaxLevel && "bg-success/20 border-success/30",
           )}
         >
           {/* Progress fill */}
           {isMaxLevel ? (
-            <div className="h-full w-full bg-green-500 flex items-center justify-center text-[9px] font-bold text-white">
+            <div className="h-full w-full bg-success flex items-center justify-center text-[9px] font-bold text-on-brand">
               Max Level Reached!
             </div>
           ) : (
             <>
               <div
                 key={progressPercent}
-                className="h-full bg-gradient-to-r from-yellow-400 via-orange-500 to-red-600 rounded-tr-full rounded-br-full rounded-tl-full"
+                className="h-full bg-gradient-to-r from-chart-4 via-warning to-destructive rounded-tr-full rounded-br-full rounded-tl-full"
                 style={{ width: `${progressPercent}%` }}
               />
-              <div className="absolute inset-0 flex items-center justify-end pr-2 text-[9px] font-semibold text-white/95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+              <div className="absolute inset-0 flex items-center justify-end pr-2 text-[9px] font-semibold text-on-overlay/95 drop-shadow-[0_1px_1px_var(--overlay)]">
                 {userKarma}/{levelKarmaRequirement}
               </div>
             </>

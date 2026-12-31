@@ -26,9 +26,9 @@ import {
   Users,
 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { MentorApplication } from "@/features/mentor/onboarding/schemas";
 import type { UserProfile } from "@/features/profile/schemas";
 
@@ -47,22 +47,22 @@ const SCOPE_BADGE_CONFIG: Record<
   IG_MENTOR: {
     label: "IG Mentor",
     icon: BookUser,
-    color: "bg-violet-500/20 text-white ring-violet-500/30",
+    color: "bg-brand-purple/20 text-on-overlay ring-brand-purple/30",
   },
   MENTOR: {
     label: "Platform Mentor",
     icon: Users,
-    color: "bg-blue-500/20 text-white ring-blue-500/30",
+    color: "bg-brand-blue/20 text-on-overlay ring-brand-blue/30",
   },
   COMPANY_MENTOR: {
     label: "Company Mentor",
     icon: Building2,
-    color: "bg-amber-500/20 text-white ring-amber-500/30",
+    color: "bg-warning/20 text-on-overlay ring-warning/30",
   },
   CAMPUS_MENTOR: {
     label: "Campus Mentor",
     icon: GraduationCap,
-    color: "bg-emerald-500/20 text-white ring-emerald-500/30",
+    color: "bg-success/20 text-on-overlay ring-success/30",
   },
 };
 
@@ -109,31 +109,12 @@ export function MentorProfileHeader({
   onShare,
   onSwitchToLearner,
 }: MentorProfileHeaderProps) {
-  const [imageError, setImageError] = useState(false);
-  const [coverError, setCoverError] = useState(false);
-
-  // Reset errors if the profile picture or cover changes
-  // biome-ignore lint/correctness/useExhaustiveDependencies: We want to trigger a reset ONLY when the URL string changes.
-  useEffect(() => {
-    setImageError(false);
-  }, [userProfile.profile_pic]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: We want to trigger a reset ONLY when the URL string changes.
-  useEffect(() => {
-    setCoverError(false);
-  }, [userProfile.cover_pic]);
-
   const scopeTypes = deriveScopeTypes(mentorProfile, scopes);
 
   const isVerified = mentorProfile.status === "APPROVED";
   const mentorSince = mentorProfile.created_at
     ? new Date(mentorProfile.created_at).getFullYear()
     : null;
-
-  const coverSrc = useMemo(() => {
-    if (!userProfile.cover_pic || coverError) return DEFAULT_COVER;
-    return userProfile.cover_pic;
-  }, [userProfile.cover_pic, coverError]);
 
   const handleCopyMuid = () => {
     navigator.clipboard.writeText(userProfile.muid);
@@ -143,18 +124,27 @@ export function MentorProfileHeader({
   return (
     <div className="relative h-56 w-full overflow-hidden rounded-2xl border shadow-sm sm:h-64 md:h-72">
       {/* Cover image */}
-      <Image
-        src={coverSrc}
+      <RemoteImage
+        src={userProfile.cover_pic}
         alt="Mentor cover"
         fill
         className="object-cover"
         priority
-        onError={() => setCoverError(true)}
         sizes="100vw"
+        fallback={
+          <Image
+            src={DEFAULT_COVER}
+            alt="Mentor cover"
+            fill
+            className="object-cover"
+            priority
+            sizes="100vw"
+          />
+        }
       />
 
       {/* Gradient overlay */}
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/80 via-black/35 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-overlay/80 via-overlay/35 to-transparent" />
 
       {/* Top-left: Switch to Learner View */}
       <div className="absolute left-3 top-3 z-20 flex gap-2">
@@ -163,7 +153,7 @@ export function MentorProfileHeader({
           size="sm"
           variant="secondary"
           onClick={onSwitchToLearner}
-          className="gap-1.5 rounded-full border-white/20 bg-black/40 px-3 text-xs text-white backdrop-blur-sm hover:bg-black/60"
+          className="gap-1.5 rounded-full border-on-overlay/20 bg-overlay/40 px-3 text-xs text-on-overlay backdrop-blur-sm hover:bg-overlay/60"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Learner View</span>
@@ -176,27 +166,29 @@ export function MentorProfileHeader({
         <div className="flex min-w-0 flex-1 items-end gap-3 sm:gap-4">
           {/* Avatar */}
           <div className="relative shrink-0">
-            <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-white/90 bg-card shadow-lg sm:h-20 sm:w-20">
-              {userProfile.profile_pic && !imageError ? (
-                <Image
-                  src={`${userProfile.profile_pic}?${Date.now()}`}
-                  alt={userProfile.full_name}
-                  width={80}
-                  height={80}
-                  className="h-full w-full object-cover"
-                  onError={() => setImageError(true)}
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-primary text-2xl font-bold text-primary-foreground">
-                  {userProfile.full_name?.charAt(0) || "?"}
-                </div>
-              )}
+            <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-on-overlay/90 bg-card shadow-lg sm:h-20 sm:w-20">
+              <RemoteImage
+                src={
+                  userProfile.profile_pic
+                    ? `${userProfile.profile_pic}?${Date.now()}`
+                    : null
+                }
+                alt={userProfile.full_name}
+                width={80}
+                height={80}
+                className="h-full w-full object-cover"
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center bg-primary text-2xl font-bold text-primary-foreground">
+                    {userProfile.full_name?.charAt(0) || "?"}
+                  </div>
+                }
+              />
             </div>
           </div>
 
           {/* Name + meta */}
           <div className="min-w-0 flex-1 space-y-1 pb-0.5">
-            <h1 className="truncate text-lg font-bold text-white drop-shadow-md sm:text-xl md:text-2xl">
+            <h1 className="truncate text-lg font-bold text-on-overlay drop-shadow-md sm:text-xl md:text-2xl">
               {userProfile.full_name}
             </h1>
 
@@ -204,7 +196,7 @@ export function MentorProfileHeader({
             <button
               type="button"
               onClick={handleCopyMuid}
-              className="group flex min-w-0 items-center gap-1.5 text-white/80 transition-colors hover:text-white"
+              className="group flex min-w-0 items-center gap-1.5 text-on-overlay/80 transition-colors hover:text-on-overlay"
             >
               <span className="truncate text-xs drop-shadow sm:text-sm">
                 {userProfile.muid}
@@ -214,7 +206,7 @@ export function MentorProfileHeader({
 
             {/* Employer — identity line, shown for every mentor tier */}
             {mentorProfile.company ? (
-              <p className="flex items-center gap-1 truncate text-xs text-white/80 drop-shadow sm:text-sm">
+              <p className="flex items-center gap-1 truncate text-xs text-on-overlay/80 drop-shadow sm:text-sm">
                 <Building2 className="h-3 w-3 shrink-0" />
                 {mentorProfile.company}
               </p>
@@ -238,12 +230,12 @@ export function MentorProfileHeader({
 
               {/* Verified / Pending */}
               {isVerified ? (
-                <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-white ring-1 ring-emerald-500/30 backdrop-blur-sm sm:text-xs">
+                <span className="flex items-center gap-1 rounded-full bg-success/20 px-2 py-0.5 text-[10px] font-medium text-on-overlay ring-1 ring-success/30 backdrop-blur-sm sm:text-xs">
                   <CheckCircle2 className="h-3 w-3" />
                   Verified
                 </span>
               ) : (
-                <span className="flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-white ring-1 ring-amber-500/30 backdrop-blur-sm sm:text-xs">
+                <span className="flex items-center gap-1 rounded-full bg-warning/20 px-2 py-0.5 text-[10px] font-medium text-on-overlay ring-1 ring-warning/30 backdrop-blur-sm sm:text-xs">
                   <Clock className="h-3 w-3" />
                   Pending
                 </span>
@@ -251,7 +243,7 @@ export function MentorProfileHeader({
 
               {/* Mentor since */}
               {mentorSince && (
-                <span className="text-[10px] text-white drop-shadow sm:text-xs">
+                <span className="text-[10px] text-on-overlay drop-shadow sm:text-xs">
                   Mentor since {mentorSince}
                 </span>
               )}
@@ -265,7 +257,7 @@ export function MentorProfileHeader({
             variant="outline"
             size="sm"
             onClick={onShare}
-            className="gap-1 rounded-full border-white/30 bg-white/15 px-3 text-xs text-white backdrop-blur-sm hover:bg-white/25 sm:gap-1.5 sm:text-sm"
+            className="gap-1 rounded-full border-on-overlay/30 bg-on-overlay/15 px-3 text-xs text-on-overlay backdrop-blur-sm hover:bg-on-overlay/25 hover:text-on-overlay sm:gap-1.5 sm:text-sm"
           >
             <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span className="hidden sm:inline">Share</span>

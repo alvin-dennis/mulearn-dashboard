@@ -45,7 +45,7 @@ export default function ManageUsers() {
     }
   }, [isModalOpen]);
 
-  const { data, isLoading } = useManageUsersList({
+  const { data, isLoading, error, refetch } = useManageUsersList({
     pageIndex: currentPage,
     perPage,
     search,
@@ -122,6 +122,8 @@ export default function ManageUsers() {
           <Table
             rows={rows}
             isLoading={isLoading}
+            error={error}
+            onRetry={refetch}
             page={currentPage}
             perPage={perPage}
             columnOrder={[
@@ -137,9 +139,9 @@ export default function ManageUsers() {
             id={["id"]}
             onEditClick={handleEditRow}
             onDeleteClick={handleDeleteRow}
-            modalDeleteHeading="Delete"
+            modalDeleteHeading="Delete this user?"
             modalTypeContent="error"
-            modalDeleteContent="Are you sure you want to delete this user?"
+            modalDeleteContent="Check that this is the right person before you delete their account."
           >
             <THead
               columnOrder={[

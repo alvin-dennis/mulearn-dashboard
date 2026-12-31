@@ -461,6 +461,9 @@ function LocationContent() {
         <ReusableTable
           rows={rows}
           isLoading={currentQuery.isLoading}
+          error={currentQuery.error}
+          onRetry={() => currentQuery.refetch()}
+          emptyMessage={`No ${activeTab} found.`}
           page={page}
           perPage={perPage}
           columnOrder={columnConfig}

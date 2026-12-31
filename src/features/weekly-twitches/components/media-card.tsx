@@ -1,7 +1,7 @@
 "use client";
 
 import { Calendar } from "lucide-react";
-import Image from "next/image";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { formatTime } from "../lib/format-time";
 import type { ContentStatus } from "../schemas";
 
@@ -69,16 +69,16 @@ export function MediaCard({
       />
 
       <div className="relative aspect-[4/3] w-full overflow-hidden">
-        {imageSrc ? (
-          <Image
-            src={imageSrc}
-            alt={title}
-            fill
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className={`absolute inset-0 bg-gradient-to-br ${gradient}`} />
-        )}
+        <RemoteImage
+          src={imageSrc}
+          alt={title}
+          fill
+          sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          className="object-cover transition-transform duration-300 group-hover:scale-105"
+          fallback={
+            <div className={`absolute inset-0 bg-gradient-to-br ${gradient}`} />
+          }
+        />
 
         <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent" />
         <div className="absolute inset-0 bg-background/25 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />

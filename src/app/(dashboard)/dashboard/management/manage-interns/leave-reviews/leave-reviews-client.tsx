@@ -79,7 +79,12 @@ export function LeaveReviewsPageClient() {
     setPage(1);
   };
 
-  const { data: listData, isLoading } = useManageLeaves({
+  const {
+    data: listData,
+    isLoading,
+    error,
+    refetch,
+  } = useManageLeaves({
     page,
     perPage,
     // Backend has no status filter, but `status` is a search field, so the
@@ -347,6 +352,8 @@ export function LeaveReviewsPageClient() {
         <Table
           rows={rows}
           isLoading={isLoading}
+          error={error}
+          onRetry={() => refetch()}
           page={page}
           perPage={perPage}
           columnOrder={columnOrder}
@@ -355,13 +362,13 @@ export function LeaveReviewsPageClient() {
           customActionRender={(row) => (
             <Button
               size="sm"
-              variant="ghost"
+              variant="plain"
               onClick={() => {
                 setSelectedLeave(row as unknown as TLeaveRequest);
                 setReviewNote(row.review_note ? String(row.review_note) : "");
                 setIsReviewOpen(true);
               }}
-              className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground font-semibold text-xs px-3 h-7.5"
+              className="font-semibold text-xs px-3 h-7.5"
             >
               {row.status === "PENDING" ? "Evaluate" : "View"}
             </Button>

@@ -94,7 +94,7 @@ export function MultiSelectDropdown({
               selectedOptions.map((option) => (
                 <span
                   key={option.value}
-                  className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 text-sm text-foreground"
+                  className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-1 text-sm text-foreground"
                 >
                   <span className="truncate">{option.label}</span>
                   <button

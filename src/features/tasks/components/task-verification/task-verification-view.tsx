@@ -112,31 +112,11 @@ export function TaskVerificationView() {
         onValueChange={(v) => setActiveTab(v as TaskApprovalStatus)}
         className="w-full"
       >
-        <TabsList className="bg-muted border border-border/60">
-          <TabsTrigger
-            value="pending"
-            className="data-[state=active]:bg-background"
-          >
-            Pending
-          </TabsTrigger>
-          <TabsTrigger
-            value="approved"
-            className="data-[state=active]:bg-background"
-          >
-            Approved
-          </TabsTrigger>
-          <TabsTrigger
-            value="changes_requested"
-            className="data-[state=active]:bg-background"
-          >
-            Changes requested
-          </TabsTrigger>
-          <TabsTrigger
-            value="rejected"
-            className="data-[state=active]:bg-background"
-          >
-            Rejected
-          </TabsTrigger>
+        <TabsList className="scrollbar-none justify-start overflow-x-auto border border-border/60">
+          <TabsTrigger value="pending">Pending</TabsTrigger>
+          <TabsTrigger value="approved">Approved</TabsTrigger>
+          <TabsTrigger value="changes_requested">Changes requested</TabsTrigger>
+          <TabsTrigger value="rejected">Rejected</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pending" className="mt-4">

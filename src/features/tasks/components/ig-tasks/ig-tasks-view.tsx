@@ -82,7 +82,7 @@ export function IgTasksView() {
   const leadIgs = leadIgsData?.data ?? [];
   const hasNoLeadIgs = !igsLoading && leadIgs.length === 0;
 
-  const { data, isLoading, isPlaceholderData } = useIgTasks({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useIgTasks({
     approval_status: statusTab === "all" ? undefined : statusTab,
     ig_id: igFilter === "all" ? undefined : igFilter,
     pageIndex: page,
@@ -190,37 +190,14 @@ export function IgTasksView() {
             setPage(1);
           }}
         >
-          <TabsList className="bg-muted border border-border/60 flex-wrap h-auto">
-            <TabsTrigger
-              value="all"
-              className="data-[state=active]:bg-background"
-            >
-              All
-            </TabsTrigger>
-            <TabsTrigger
-              value="pending"
-              className="data-[state=active]:bg-background"
-            >
-              Pending
-            </TabsTrigger>
-            <TabsTrigger
-              value="changes_requested"
-              className="data-[state=active]:bg-background"
-            >
+          <TabsList className="scrollbar-none justify-start overflow-x-auto border border-border/60">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="pending">Pending</TabsTrigger>
+            <TabsTrigger value="changes_requested">
               Changes requested
             </TabsTrigger>
-            <TabsTrigger
-              value="approved"
-              className="data-[state=active]:bg-background"
-            >
-              Approved
-            </TabsTrigger>
-            <TabsTrigger
-              value="rejected"
-              className="data-[state=active]:bg-background"
-            >
-              Rejected
-            </TabsTrigger>
+            <TabsTrigger value="approved">Approved</TabsTrigger>
+            <TabsTrigger value="rejected">Rejected</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -246,6 +223,13 @@ export function IgTasksView() {
           <Table
             rows={tableRows}
             isLoading={isTableLoading}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage={
+              search.trim() || statusTab !== "all" || igFilter !== "all"
+                ? "No tasks match your filters."
+                : "No IG tasks yet."
+            }
             page={page}
             perPage={perPage}
             columnOrder={COLUMN_ORDER}
@@ -311,9 +295,8 @@ export function IgTasksView() {
                     <TooltipTrigger asChild>
                       <span>
                         <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                          variant="plain-destructive"
+                          size="icon-sm"
                           onClick={() => setDeleteTarget(item)}
                           disabled={isApproved || isTableLoading}
                           aria-label="Delete task"

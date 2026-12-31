@@ -10,8 +10,12 @@ type TopStudentsCardProps = {
   campusName?: string;
 };
 
-// TODO: per-rank medal colors (gold/silver/bronze) — leave as-is per design-system exception
-const RANK_COLORS = ["#f59e0b", "#d1d5db", "#b45309"] as const;
+// Gold, silver, bronze
+const RANK_COLORS = [
+  "var(--chart-4)",
+  "var(--muted-foreground)",
+  "color-mix(in srgb, var(--chart-4) 70%, var(--overlay))",
+] as const;
 
 const LEVEL_COLORS: Record<string, string> = {
   "1": "bg-brand-blue/15 text-brand-blue",
@@ -101,7 +105,7 @@ export function TopStudentsCard({
                       <td className="py-3 text-center">
                         <span
                           className={cn(
-                            "rounded-md px-2 py-0.5 text-[11px] font-semibold",
+                            "rounded-full px-2 py-0.5 text-[11px] font-semibold",
                             levelStyle(student.level),
                           )}
                         >

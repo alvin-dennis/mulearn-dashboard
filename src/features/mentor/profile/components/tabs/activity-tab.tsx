@@ -13,24 +13,25 @@ import { Activity, BookCheck, CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMentorActivity } from "@/features/mentor/tasks/hooks/use-mentor-tasks";
 import type { ActivityItem } from "@/features/mentor/tasks/schemas";
 
 function ActivityIcon({ type }: { type: ActivityItem["activity_type"] }) {
   if (type === "SESSION_CREATED") {
-    return <CalendarPlus className="h-4 w-4 text-blue-400" />;
+    return <CalendarPlus className="h-4 w-4 text-brand-blue" />;
   }
-  return <BookCheck className="h-4 w-4 text-emerald-400" />;
+  return <BookCheck className="h-4 w-4 text-success" />;
 }
 
 function ActivityBadge({ status }: { status: string }) {
   const colorMap: Record<string, string> = {
-    approved: "bg-emerald-500/15 text-emerald-400",
-    rejected: "bg-red-500/15 text-red-400",
-    SCHEDULED: "bg-emerald-500/15 text-emerald-400",
-    PENDING_APPROVAL: "bg-amber-500/15 text-amber-400",
-    COMPLETED: "bg-blue-500/15 text-blue-400",
+    approved: "bg-success/15 text-success",
+    rejected: "bg-destructive/15 text-destructive",
+    SCHEDULED: "bg-success/15 text-success",
+    PENDING_APPROVAL: "bg-warning/15 text-warning",
+    COMPLETED: "bg-brand-blue/15 text-brand-blue",
   };
   return (
     <Badge
@@ -55,7 +56,9 @@ function formatRelativeDate(iso: string): string {
 }
 
 export function ActivityTab() {
-  const { data, isLoading } = useMentorActivity({ perPage: 10 });
+  const { data, isLoading, error, refetch } = useMentorActivity({
+    perPage: 10,
+  });
   const items = data?.data ?? [];
 
   return (
@@ -74,6 +77,12 @@ export function ActivityTab() {
               <Skeleton key={i} className="h-14 w-full rounded-xl" />
             ))}
           </div>
+        ) : error && !data ? (
+          <QueryErrorState
+            title="We couldn't load your activity"
+            error={error}
+            onRetry={() => refetch()}
+          />
         ) : items.length === 0 ? (
           <div className="flex min-h-[100px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-muted-foreground">
             <Activity className="h-8 w-8 opacity-30" />

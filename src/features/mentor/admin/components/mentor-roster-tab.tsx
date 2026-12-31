@@ -177,6 +177,8 @@ function DeactivateDialog({ mentor, onOpenChange }: DeactivateDialogProps) {
 function RosterTable({
   items,
   isLoading,
+  error,
+  onRetry,
   page,
   totalPages,
   totalItems,
@@ -186,6 +188,8 @@ function RosterTable({
 }: {
   items: MentorRosterItem[] | undefined;
   isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
   page: number;
   totalPages: number;
   totalItems: number;
@@ -243,7 +247,7 @@ function RosterTable({
     );
   };
 
-  if (!isLoading && (!items || items.length === 0)) {
+  if (!isLoading && !error && (!items || items.length === 0)) {
     return (
       <StateDisplay
         variant="no-results"
@@ -258,6 +262,8 @@ function RosterTable({
       <Table
         rows={rows}
         isLoading={isLoading}
+        error={error}
+        onRetry={onRetry}
         page={page}
         perPage={PER_PAGE}
         columnOrder={ROSTER_COLUMNS}
@@ -296,7 +302,7 @@ export function MentorRosterTab() {
     null,
   );
 
-  const { data, isLoading } = useMentorRoster({
+  const { data, isLoading, error, refetch } = useMentorRoster({
     low_rating: lowRating || undefined,
     page,
     per_page: PER_PAGE,
@@ -330,7 +336,6 @@ export function MentorRosterTab() {
             <Button
               variant="ghost"
               size="sm"
-              className="text-muted-foreground"
               onClick={() => {
                 setLowRating(false);
                 setPage(1);
@@ -351,6 +356,8 @@ export function MentorRosterTab() {
         <RosterTable
           items={data?.data}
           isLoading={isLoading}
+          error={error}
+          onRetry={() => refetch()}
           page={page}
           totalPages={data?.totalPages ?? 1}
           totalItems={data?.totalItems ?? 0}

@@ -72,7 +72,7 @@ export function PushCampaignsTable({
   if (!campaigns?.length) {
     return (
       <StateDisplay
-        variant="no-results"
+        variant="no-notifications"
         title="No push campaigns yet"
         description="Create one to reach learners on their phones, now or at a set time."
       />

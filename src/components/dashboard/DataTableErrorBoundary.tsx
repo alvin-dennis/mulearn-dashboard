@@ -89,7 +89,7 @@ export class DataTableErrorBoundary extends Component<Props, State> {
               <Button
                 onClick={this.handleReset}
                 variant="outline"
-                className="rounded-xl border-destructive/20 hover:bg-destructive/10"
+                className="border-destructive/20 hover:bg-destructive/10"
               >
                 <RotateCcw className="mr-2 h-4 w-4" />
                 Retry

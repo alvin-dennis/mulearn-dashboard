@@ -141,7 +141,7 @@ export function CampusContentCards({ contentType }: Props) {
         </div>
       ) : isError ? (
         <StateDisplay
-          variant="no-results"
+          variant="load-error"
           className="rounded-2xl border border-dashed border-border bg-muted/40"
           title="Failed to load episodes"
           description={`Something went wrong while fetching ${LABELS[contentType]} episodes. Please try again.`}

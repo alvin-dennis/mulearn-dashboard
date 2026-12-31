@@ -39,9 +39,9 @@ const ATTENDANCE_LABELS: Record<string, string> = {
 };
 
 const ATTENDANCE_COLORS: Record<string, string> = {
-  ATTENDED: "text-green-700 bg-green-50 border-green-200",
-  ABSENT: "text-red-700 bg-red-50 border-red-200",
-  INVITED: "text-amber-700 bg-amber-50 border-amber-200",
+  ATTENDED: "border-success/20 bg-success/10 text-success",
+  ABSENT: "border-destructive/20 bg-destructive/10 text-destructive",
+  INVITED: "border-warning/20 bg-warning/10 text-warning",
 };
 
 export function JoinSessionDialog({

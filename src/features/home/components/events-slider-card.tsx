@@ -1,11 +1,11 @@
 "use client";
 
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEventDate, useFeaturedEvents } from "@/features/events/hooks";
 import { cn } from "@/lib/utils";
@@ -84,7 +84,7 @@ export function EventsSliderCard() {
           }}
           aria-hidden={slideIndex !== index}
         >
-          <Image
+          <RemoteImage
             src={event.cover_image ?? "/images/fallback.webp"}
             alt={event.title}
             fill
@@ -94,29 +94,29 @@ export function EventsSliderCard() {
             priority={slideIndex === 0}
           />
           {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-linear-to-t from-foreground via-foreground/40 to-transparent opacity-90 transition-opacity duration-300 group-hover:opacity-80" />
+          <div className="absolute inset-0 bg-linear-to-t from-overlay via-overlay/40 to-transparent opacity-90 transition-opacity duration-300 group-hover:opacity-80" />
         </div>
       ))}
 
       {/* Top Header & Controls */}
       <div className="absolute left-0 top-0 z-10 flex w-full items-center justify-between p-6">
-        <div className="rounded-full bg-background/10 px-4 py-1.5 backdrop-blur-md ring-1 ring-background/20">
-          <span className="text-xs font-bold uppercase tracking-wider text-background drop-shadow-sm">
+        <div className="rounded-full bg-on-overlay/10 px-4 py-1.5 backdrop-blur-md ring-1 ring-on-overlay/20">
+          <span className="text-xs font-bold uppercase tracking-wider text-on-overlay drop-shadow-sm">
             Happening Now
           </span>
         </div>
       </div>
 
       {/* Bottom Content */}
-      <div className="absolute bottom-0 left-0 z-10 w-full p-8 text-background">
+      <div className="absolute bottom-0 left-0 z-10 w-full p-8 text-on-overlay">
         <div className="flex flex-col gap-4 transition-transform duration-500 group-hover:-translate-y-2">
           <div className="flex transition-opacity duration-500" key={index}>
             <div className="space-y-3">
-              <span className="inline-flex items-center rounded-full bg-primary-foreground/15 backdrop-blur-sm border border-primary-foreground/20 px-3 py-1 text-xs text-primary-foreground/90">
+              <span className="inline-flex items-center rounded-full bg-on-overlay/15 backdrop-blur-sm border border-on-overlay/20 px-3 py-1 text-xs text-on-overlay/90">
                 {formatEventDate(currentEvent.start_datetime)}
               </span>
 
-              <h2 className="text-3xl font-bold leading-none tracking-tight text-background drop-shadow-md md:text-4xl">
+              <h2 className="text-3xl font-bold leading-none tracking-tight text-on-overlay drop-shadow-md md:text-4xl">
                 {currentEvent.title}
               </h2>
             </div>
@@ -148,8 +148,8 @@ export function EventsSliderCard() {
                   className={cn(
                     "h-1.5 rounded-full transition-all duration-300",
                     dotIndex === index
-                      ? "w-8 bg-background shadow-[0_0_10px_color-mix(in_oklab,var(--background)_50%,transparent)]"
-                      : "w-1.5 bg-background/30 hover:bg-background/50",
+                      ? "w-8 bg-on-overlay shadow-[0_0_10px_color-mix(in_oklab,var(--on-overlay)_50%,transparent)]"
+                      : "w-1.5 bg-on-overlay/30 hover:bg-on-overlay/50",
                   )}
                   aria-label={`Go to slide ${dotIndex + 1}`}
                 />

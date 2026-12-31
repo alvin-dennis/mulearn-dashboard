@@ -356,7 +356,7 @@ export function EventInlineEditForm({
                           <Button
                             type="button"
                             variant="outline"
-                            className="w-full justify-between rounded-xl"
+                            className="w-full justify-between"
                           >
                             <span>
                               {currentCluster?.label ?? "Select cluster"}
@@ -424,7 +424,7 @@ export function EventInlineEditForm({
                           <Button
                             type="button"
                             variant="outline"
-                            className="w-full justify-between rounded-xl animate-fade-in"
+                            className="w-full justify-between animate-fade-in"
                           >
                             <span>
                               {selectedType?.label ?? "Select event type"}

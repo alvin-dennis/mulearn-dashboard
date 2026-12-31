@@ -152,7 +152,7 @@ export function PublicMentorCard({ mentorId }: PublicMentorCardProps) {
               title="Average session rating from mentees"
             >
               <Star
-                className="h-4 w-4 fill-amber-400 text-amber-400"
+                className="h-4 w-4 fill-warning text-warning"
                 aria-hidden="true"
               />
               <span>
@@ -239,7 +239,7 @@ export function PublicMentorCard({ mentorId }: PublicMentorCardProps) {
                       <span className="font-medium text-foreground/80">
                         {DAY_LABELS[slot.weekday] ?? `Day ${slot.weekday}`}
                       </span>
-                      <span className="text-muted-foreground text-xs bg-background border px-2 py-1 rounded-md">
+                      <span className="text-muted-foreground text-xs bg-background border px-2 py-1 rounded-full">
                         {formatTime(slot.start_time)} -{" "}
                         {formatTime(slot.end_time)}
                       </span>

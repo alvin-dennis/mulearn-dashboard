@@ -30,7 +30,7 @@ const COLUMNS = [
 ];
 
 export function IncomingRequestsList() {
-  const { data, isLoading } = useIncomingRequests({});
+  const { data, isLoading, error, refetch } = useIncomingRequests({});
   const [selectedRequest, setSelectedRequest] =
     useState<StudentSessionRequest | null>(null);
 
@@ -47,7 +47,7 @@ export function IncomingRequestsList() {
 
   const requests = data?.data ?? [];
 
-  if (requests.length === 0) {
+  if (requests.length === 0 && !error) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground border rounded-lg bg-muted/20">
         <p>No incoming session requests found.</p>
@@ -59,6 +59,8 @@ export function IncomingRequestsList() {
     <>
       <Table
         rows={requests.map((r) => ({ id: r.id }))}
+        error={error}
+        onRetry={() => refetch()}
         page={1}
         perPage={requests.length}
         columnOrder={COLUMNS}

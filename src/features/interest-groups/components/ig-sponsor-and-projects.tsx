@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink, Handshake, Rocket } from "lucide-react";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { IgImpactProject } from "../schemas/interest-groups.schema";
 
 interface IgSponsorChipProps {
@@ -14,12 +15,14 @@ export function IgSponsorChip({ isSponsored, name, logo }: IgSponsorChipProps) {
   if (!isSponsored || !name) return null;
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-card/10 bg-foreground/20 px-3 py-1 text-xs font-semibold backdrop-blur-md">
-      {logo ? (
-        // biome-ignore lint/performance/noImgElement: external logo URL, next/image would require configuring all possible domains
-        <img src={logo} alt="" className="h-4 w-4 rounded-sm object-cover" />
-      ) : (
-        <Handshake className="h-3.5 w-3.5" aria-hidden="true" />
-      )}
+      <RemoteImage
+        src={logo}
+        alt=""
+        width={16}
+        height={16}
+        className="h-4 w-4 rounded-sm object-cover"
+        fallback={<Handshake className="h-3.5 w-3.5" aria-hidden="true" />}
+      />
       Sponsored by {name}
     </span>
   );
@@ -50,14 +53,13 @@ export function IgImpactProjects({
             key={project.id}
             className="overflow-hidden rounded-2xl border border-border bg-card"
           >
-            {project.image && (
-              // biome-ignore lint/performance/noImgElement: user-uploaded project image on an arbitrary host
-              <img
-                src={project.image}
-                alt=""
-                className="h-36 w-full object-cover"
-              />
-            )}
+            <RemoteImage
+              src={project.image}
+              alt=""
+              width={640}
+              height={288}
+              className="h-36 w-full object-cover"
+            />
             <div className="space-y-2 p-4">
               <h3 className="font-semibold text-foreground">{project.title}</h3>
               {project.description && (

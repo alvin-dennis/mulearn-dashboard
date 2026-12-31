@@ -68,27 +68,22 @@ import { QrModal } from "./qr-modal";
 /* ─── Status config ─── */
 const STATUS_CONFIG = {
   live: {
-    gradient: "from-[#059669] via-[#10B981] to-[#34D399]",
     label: "Live Now",
     dot: true,
   },
   upcoming: {
-    gradient: "from-[#4F46E5] via-[#6366F1] to-[#818CF8]",
     label: "Upcoming",
     dot: false,
   },
   recurring: {
-    gradient: "from-[#7C3AED] via-[#8B5CF6] to-[#A78BFA]",
     label: "Recurring",
     dot: false,
   },
   scheduled: {
-    gradient: "from-[#B45309] via-[#D97706] to-[#F59E0B]",
     label: "Scheduled",
     dot: false,
   },
   ended: {
-    gradient: "from-[#6B7280] via-[#9CA3AF] to-[#D1D5DB]",
     label: "Ended",
     dot: false,
   },
@@ -160,7 +155,6 @@ function parseLocalTime(timeStr: string) {
 }
 
 /* ─── Avatar colors ─── */
-// TODO: no semantic token — attendee avatar palette needs design decision; using chart approximations
 const ATTENDEE_COLORS = [
   "bg-chart-1/30 text-foreground",
   "bg-chart-2/30 text-foreground",
@@ -381,7 +375,7 @@ export function MeetingDetailView({
       {/* Back link */}
       <Link
         href={`/dashboard/learning-circle/${circleId}`}
-        className="group inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-[13px] font-semibold text-muted-foreground shadow-[0_1px_3px_rgba(0,0,0,0.06)] transition-all hover:shadow-md hover:text-foreground"
+        className="group inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-[13px] font-semibold text-muted-foreground shadow-[0_1px_3px] shadow-overlay/6 transition-all hover:shadow-md hover:shadow-overlay/10 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
         Back to Circle
@@ -411,7 +405,7 @@ export function MeetingDetailView({
       )}
 
       {/* ─── Hero Header / Info Grid Card ─── */}
-      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-border flex flex-col">
+      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col">
         <div className="flex items-center justify-between gap-3 pb-4 border-b border-border mb-6">
           <span className="min-w-0 text-[15px] font-bold text-foreground flex items-center gap-2">
             <span className="truncate">Meeting — {meeting.ig}</span>
@@ -423,7 +417,7 @@ export function MeetingDetailView({
             )}
           </span>
           <span
-            className={`shrink-0 inline-flex rounded-lg px-3 py-1 text-[12px] font-semibold ${
+            className={`shrink-0 inline-flex rounded-full px-3 py-1 text-[12px] font-semibold ${
               status === STATUS_CONFIG.ended
                 ? "bg-muted text-muted-foreground"
                 : status === STATUS_CONFIG.live
@@ -494,7 +488,7 @@ export function MeetingDetailView({
                   removeRsvpMeeting.mutate(meetingId);
                 }}
                 disabled={isRsvpLoading}
-                className="text-xs font-bold text-success bg-success/15 border border-success/30 hover:bg-destructive/15 hover:text-destructive hover:border-destructive/30 transition-all uppercase tracking-wide px-3 py-1.5 rounded-lg flex items-center gap-1.5 group/rsvp cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="text-xs font-bold text-success bg-success/15 border border-success/30 hover:bg-destructive/15 hover:text-destructive hover:border-destructive/30 transition-all uppercase tracking-wide px-3 py-1.5 rounded-full flex items-center gap-1.5 group/rsvp cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Click to remove RSVP"
               >
                 {isRsvpLoading ? (
@@ -673,10 +667,10 @@ export function MeetingDetailView({
                   </p>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="plain"
                     size="sm"
                     onClick={() => setShowJoinQr(true)}
-                    className="flex items-center gap-1 rounded-md bg-warning/10 px-2 py-1 text-[11px] font-semibold text-warning hover:bg-warning/20"
+                    className="flex items-center gap-1 bg-warning/10 px-2 py-1 text-[11px] font-semibold text-warning hover:bg-warning/20 hover:text-warning"
                   >
                     <QrCode className="h-3.5 w-3.5" />
                     Share QR
@@ -689,7 +683,7 @@ export function MeetingDetailView({
       </div>
 
       {/* ─── Attendees ─── */}
-      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-border flex flex-col">
+      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col">
         <div className="mb-6 flex items-center justify-between gap-3 flex-wrap">
           <h3 className="text-[16px] font-bold text-foreground flex items-center gap-2 flex-wrap">
             Attendees{" "}
@@ -710,7 +704,7 @@ export function MeetingDetailView({
               size="sm"
               onClick={downloadCsv}
               disabled={isDownloading}
-              className="rounded-xl text-[12px]"
+              className="text-[12px]"
             >
               <Download className="h-3.5 w-3.5" />
               {isDownloading ? "Downloading…" : "Download CSV"}

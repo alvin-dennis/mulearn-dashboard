@@ -82,19 +82,19 @@ const STATUS_CONFIG: Record<
     label: "Pending",
     variant: "secondary",
     icon: Clock,
-    className: "text-amber-600",
+    className: "text-warning",
   },
   approved: {
     label: "Approved",
     variant: "default",
     icon: CheckCircle2,
-    className: "text-emerald-700",
+    className: "text-success",
   },
   rejected: {
     label: "Rejected",
     variant: "destructive",
     icon: XCircle,
-    className: "text-red-600",
+    className: "text-destructive",
   },
 };
 
@@ -236,8 +236,8 @@ function TaskFormDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {/* No assigned IGs — gate the form rather than show an empty dropdown */}
             {noIgs && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex items-start gap-2 rounded-lg border border-warning/20 bg-warning/10 p-3 text-sm text-foreground">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <p>
                   You must be assigned to an Interest Group before submitting
                   tasks. Contact your admin to get assigned.
@@ -556,12 +556,16 @@ const TASK_COLUMNS = [
 function TasksTable({
   tasks,
   isLoading,
+  error,
+  onRetry,
   onEdit,
   onDelete,
   onView,
 }: {
   tasks: MentorTask[] | undefined;
   isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
   onEdit: (t: MentorTask) => void;
   onDelete: (t: MentorTask) => void;
   onView: (t: MentorTask) => void;
@@ -576,7 +580,9 @@ function TasksTable({
     );
   }
 
-  if (!tasks || tasks.length === 0) {
+  const items = tasks ?? [];
+
+  if (items.length === 0 && !error) {
     return (
       <StateDisplay
         variant="no-tasks"
@@ -590,17 +596,19 @@ function TasksTable({
 
   return (
     <Table
-      rows={tasks.map((t) => ({ id: t.id }))}
+      rows={items.map((t) => ({ id: t.id }))}
+      error={error}
+      onRetry={onRetry}
       page={1}
-      perPage={tasks.length}
+      perPage={items.length}
       columnOrder={TASK_COLUMNS}
       id={["id"]}
       onRowClick={(row) => {
-        const task = tasks.find((t) => t.id === row.id);
+        const task = items.find((t) => t.id === row.id);
         if (task) onView(task);
       }}
       customCellRender={(column, row) => {
-        const task = tasks.find((t) => t.id === row.id);
+        const task = items.find((t) => t.id === row.id);
         if (!task) return null;
         if (column === "title") {
           return (
@@ -663,7 +671,7 @@ function TasksTable({
         return null;
       }}
       customActionRender={(row) => {
-        const task = tasks.find((t) => t.id === row.id);
+        const task = items.find((t) => t.id === row.id);
         if (!task) return null;
         return (
           <div className="flex items-center justify-end gap-1">
@@ -693,9 +701,9 @@ function TasksTable({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant="ghost"
+                    variant="plain-destructive"
                     size="icon"
-                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                    className="h-8 w-8"
                     onClick={(e) => {
                       e.stopPropagation();
                       onDelete(task);
@@ -724,16 +732,30 @@ export function TaskRequestsPage() {
   const [deleteTask, setDeleteTask] = useState<MentorTask | null>(null);
   const [viewTask, setViewTask] = useState<MentorTask | null>(null);
 
-  const { data: allResult, isLoading: allLoading } = useMentorTasks({});
-  const { data: pendingResult, isLoading: pendingLoading } = useMentorTasks({
-    approval_status: "pending",
-  });
-  const { data: approvedResult, isLoading: approvedLoading } = useMentorTasks({
-    approval_status: "approved",
-  });
-  const { data: rejectedResult, isLoading: rejectedLoading } = useMentorTasks({
-    approval_status: "rejected",
-  });
+  const {
+    data: allResult,
+    isLoading: allLoading,
+    error: allError,
+    refetch: refetchAll,
+  } = useMentorTasks({});
+  const {
+    data: pendingResult,
+    isLoading: pendingLoading,
+    error: pendingError,
+    refetch: refetchPending,
+  } = useMentorTasks({ approval_status: "pending" });
+  const {
+    data: approvedResult,
+    isLoading: approvedLoading,
+    error: approvedError,
+    refetch: refetchApproved,
+  } = useMentorTasks({ approval_status: "approved" });
+  const {
+    data: rejectedResult,
+    isLoading: rejectedLoading,
+    error: rejectedError,
+    refetch: refetchRejected,
+  } = useMentorTasks({ approval_status: "rejected" });
 
   const pendingCount = pendingResult?.data?.length ?? 0;
 
@@ -781,6 +803,8 @@ export function TaskRequestsPage() {
             <TasksTable
               tasks={allResult?.data}
               isLoading={allLoading}
+              error={allError}
+              onRetry={() => refetchAll()}
               onEdit={setEditTask}
               onDelete={setDeleteTask}
               onView={setViewTask}
@@ -791,6 +815,8 @@ export function TaskRequestsPage() {
             <TasksTable
               tasks={pendingResult?.data}
               isLoading={pendingLoading}
+              error={pendingError}
+              onRetry={() => refetchPending()}
               onEdit={setEditTask}
               onDelete={setDeleteTask}
               onView={setViewTask}
@@ -801,6 +827,8 @@ export function TaskRequestsPage() {
             <TasksTable
               tasks={approvedResult?.data}
               isLoading={approvedLoading}
+              error={approvedError}
+              onRetry={() => refetchApproved()}
               onEdit={setEditTask}
               onDelete={setDeleteTask}
               onView={setViewTask}
@@ -811,6 +839,8 @@ export function TaskRequestsPage() {
             <TasksTable
               tasks={rejectedResult?.data}
               isLoading={rejectedLoading}
+              error={rejectedError}
+              onRetry={() => refetchRejected()}
               onEdit={setEditTask}
               onDelete={setDeleteTask}
               onView={setViewTask}

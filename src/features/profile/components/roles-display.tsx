@@ -24,7 +24,7 @@ export function RolesDisplay({ roles }: RolesDisplayProps) {
         {roles.map((role) => (
           <span
             key={role}
-            className="inline-flex items-center gap-1.5 rounded-full bg-linear-to-r from-purple-50 to-indigo-50 px-3 py-1.5 text-sm font-medium text-purple-700 ring-1 ring-inset ring-purple-200"
+            className="inline-flex items-center gap-1.5 rounded-full bg-linear-to-r from-brand-purple/10 to-brand-blue/10 px-3 py-1.5 text-sm font-medium text-brand-purple ring-1 ring-inset ring-brand-purple/20"
           >
             <Shield className="h-3.5 w-3.5" />
             {role}

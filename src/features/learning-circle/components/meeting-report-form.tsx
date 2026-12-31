@@ -131,7 +131,7 @@ export function MeetingReportForm({
 
   return (
     <div
-      className="rounded-[20px] bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+      className="rounded-[20px] bg-card p-6 shadow-[0_2px_8px] shadow-overlay/5"
       style={{
         fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
       }}
@@ -253,7 +253,7 @@ export function MeetingReportForm({
           {existingReport?.is_report_submitted && (
             <button
               type="button"
-              className="flex items-center gap-2 rounded-xl bg-destructive/10 px-4 py-2.5 text-[13px] font-bold text-destructive transition-colors hover:bg-destructive/20 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-2.5 text-[13px] font-bold text-destructive transition-colors hover:bg-destructive/20 disabled:opacity-50"
               onClick={() => deleteReport.mutate()}
               disabled={deleteReport.isPending}
             >
@@ -268,7 +268,7 @@ export function MeetingReportForm({
           <button
             type="submit"
             disabled={submitReport.isPending || !canSubmitFinalReport}
-            className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-[13px] font-bold text-primary-foreground shadow-[0_4px_12px_rgba(79,70,229,0.3)] transition-all hover:bg-primary/90 hover:scale-[1.01] disabled:opacity-50"
+            className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[13px] font-bold text-primary-foreground shadow-[0_4px_12px] shadow-brand-blue/30 transition-all hover:bg-primary/90 hover:scale-[1.01] disabled:opacity-50"
           >
             {submitReport.isPending && <Spinner className="h-4 w-4" />}
             {existingReport?.is_report_submitted

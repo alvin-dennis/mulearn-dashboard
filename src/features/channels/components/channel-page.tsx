@@ -58,7 +58,7 @@ function ChannelContent() {
     useState<CreateChannelInput>(EMPTY_CREATE);
   const [editForm, setEditForm] = useState<UpdateChannelInput>(EMPTY_EDIT);
 
-  const { data, isLoading } = useChannel({
+  const { data, isLoading, error, refetch } = useChannel({
     page: currentPage,
     perPage,
     search,
@@ -227,6 +227,11 @@ function ChannelContent() {
           <ReusableTable
             rows={rows}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage={
+              search ? "No channels match your search." : "No channels yet."
+            }
             page={currentPage}
             perPage={perPage}
             columnOrder={COLUMN_ORDER}

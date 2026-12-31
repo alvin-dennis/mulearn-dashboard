@@ -82,7 +82,7 @@ export function CampusContentTab({ contentType }: Props) {
   const isMutations = useIsMutations();
   const { remove } = contentType === "smt" ? smtMutations : isMutations;
 
-  const { data, isLoading } = query;
+  const { data, isLoading, error, refetch } = query;
   const rows = data?.data ?? [];
   const totalPages = data?.pagination.totalPages ?? 0;
   const totalCount = data?.pagination.count;
@@ -188,6 +188,8 @@ export function CampusContentTab({ contentType }: Props) {
       <Table
         rows={tableRows}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
         page={page}
         perPage={perPage}
         columnOrder={COLUMNS}
@@ -243,8 +245,7 @@ export function CampusContentTab({ contentType }: Props) {
             </Button>
             <Button
               size="icon"
-              variant="ghost"
-              className="text-destructive hover:bg-muted hover:text-destructive"
+              variant="plain-destructive"
               onClick={() => {
                 const item = rows.find((r) => r.id === String(row.id));
                 if (item) setDeleteTarget(item);

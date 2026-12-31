@@ -8,9 +8,8 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { InterestGroup } from "../schemas/interest-groups.schema";
 
 type InterestGroupCardProps = {
@@ -21,13 +20,11 @@ type InterestGroupCardProps = {
 export function InterestGroupCard({ group, gradient }: InterestGroupCardProps) {
   const router = useRouter();
   const firstLetter = group.name.charAt(0).toUpperCase();
-  const [iconErrored, setIconErrored] = useState(false);
-
   return (
     <button
       type="button"
       onClick={() => router.push(`/dashboard/interest-groups/${group.id}`)}
-      className="group relative aspect-[8/5] w-full cursor-pointer overflow-hidden rounded-[2rem] text-left shadow-sm ring-1 ring-black/5 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-black/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
+      className="group relative aspect-[8/5] w-full cursor-pointer overflow-hidden rounded-[2rem] text-left shadow-sm ring-1 ring-border/60 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-overlay/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
     >
       {/* Hero: passed-in gradient with a large monogram watermark */}
       <div
@@ -54,21 +51,17 @@ export function InterestGroupCard({ group, gradient }: InterestGroupCardProps) {
 
       {/* Bottom: glassmorphic detail bar */}
       <div className="absolute inset-x-0 bottom-0 z-10 p-3">
-        <div className="flex items-center justify-between gap-3 rounded-[1.25rem] border border-border/60 bg-background/60 p-2 shadow-lg ring-1 ring-black/5 backdrop-blur-xl">
+        <div className="flex items-center justify-between gap-3 rounded-[1.25rem] border border-border/60 bg-background/60 p-2 shadow-lg backdrop-blur-xl">
           <div className="flex min-w-0 items-center gap-2 pl-1">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background/70 text-xs font-black text-foreground ring-1 ring-border/60">
-              {group.icon_image && !iconErrored ? (
-                <Image
-                  src={group.icon_image}
-                  alt=""
-                  width={32}
-                  height={32}
-                  className="h-full w-full object-cover"
-                  onError={() => setIconErrored(true)}
-                />
-              ) : (
-                firstLetter
-              )}
+              <RemoteImage
+                src={group.icon_image}
+                alt=""
+                width={32}
+                height={32}
+                className="h-full w-full object-cover"
+                fallback={firstLetter}
+              />
             </div>
             <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {group.category}

@@ -468,12 +468,15 @@ export function ManageEventDetailView({
                 setActiveTab(value as ManagePanelSectionValue)
               }
             >
-              <TabsList className="grid h-auto w-full grid-cols-2 rounded-none border-b border-border bg-muted p-0">
+              <TabsList
+                variant="line"
+                className="grid w-full grid-cols-2 border-b border-border bg-muted"
+              >
                 {MANAGE_PANEL_SECTIONS.map((panel) => (
                   <TabsTrigger
                     key={panel.value}
                     value={panel.value}
-                    className="rounded-none border-b-2 border-transparent text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-primary"
+                    className="rounded-none text-muted-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0"
                   >
                     {panel.label}
                   </TabsTrigger>
@@ -558,12 +561,15 @@ export function ManageEventDetailView({
                   setActiveTab(value as ManagePanelSectionValue)
                 }
               >
-                <TabsList className="grid h-auto w-full grid-cols-2 rounded-none border-b border-border bg-muted p-0">
+                <TabsList
+                  variant="line"
+                  className="grid w-full grid-cols-2 border-b border-border bg-muted"
+                >
                   {MANAGE_PANEL_SECTIONS.map((panel) => (
                     <TabsTrigger
                       key={panel.value}
                       value={panel.value}
-                      className="rounded-none border-b-2 border-transparent text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-primary"
+                      className="rounded-none text-muted-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0"
                     >
                       {panel.label}
                     </TabsTrigger>

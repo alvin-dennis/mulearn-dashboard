@@ -14,7 +14,6 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import Image from "next/image";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { PageHeader } from "@/components/ui/page-header";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
   SelectContent,
@@ -340,19 +340,18 @@ function DashboardSummaryView() {
                 <CardTitle>Active Profile Information</CardTitle>
               </CardHeader>
               <CardContent className="flex items-center gap-4">
-                {summary.company.logo ? (
-                  <Image
-                    src={summary.company.logo}
-                    alt={summary.company.name}
-                    width={64}
-                    height={64}
-                    className="h-16 w-16 rounded-xl object-contain border bg-white p-1"
-                  />
-                ) : (
-                  <div className="h-16 w-16 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-xl">
-                    {summary.company.name.charAt(0)}
-                  </div>
-                )}
+                <RemoteImage
+                  src={summary.company.logo}
+                  alt={summary.company.name}
+                  width={64}
+                  height={64}
+                  className="h-16 w-16 rounded-xl object-contain border bg-card p-1"
+                  fallback={
+                    <div className="h-16 w-16 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-xl">
+                      {summary.company.name.charAt(0)}
+                    </div>
+                  }
+                />
                 <div>
                   <h3 className="text-lg font-semibold">
                     {summary.company.name}

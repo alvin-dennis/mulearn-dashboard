@@ -56,7 +56,7 @@ const HUB_CARDS = [
       "View achievement statistics, issuance history, and audit trail.",
     href: `${BASE}/logs`,
     icon: FileText,
-    iconBg: "bg-slate-500/15 text-slate-600 dark:text-slate-400",
+    iconBg: "bg-muted text-muted-foreground",
   },
 ] as const;
 

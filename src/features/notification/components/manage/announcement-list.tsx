@@ -159,7 +159,6 @@ function AnnouncementRow({
             <Button
               variant="plain"
               size="icon-sm"
-              className="rounded-md"
               aria-label={`Actions for ${a.title}`}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}

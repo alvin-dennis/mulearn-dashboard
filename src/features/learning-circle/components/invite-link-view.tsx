@@ -63,7 +63,7 @@ export function InviteLinkView({ linkId }: InviteLinkViewProps) {
     return (
       <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
         <div className="relative">
-          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-success shadow-[0_8px_30px_rgba(16,185,129,0.25)]">
+          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-success shadow-[0_8px_30px] shadow-success/25">
             <PartyPopper className="h-9 w-9 text-primary-foreground" />
           </div>
           <div className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-card shadow-md">
@@ -100,7 +100,7 @@ export function InviteLinkView({ linkId }: InviteLinkViewProps) {
         fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
       }}
     >
-      <div className="relative overflow-hidden rounded-[24px] bg-card shadow-[0_4px_24px_rgba(0,0,0,0.08)]">
+      <div className="relative overflow-hidden rounded-[24px] bg-card shadow-[0_4px_24px] shadow-overlay/8">
         {/* Gradient header */}
         <div className="relative bg-linear-to-r from-primary via-primary/90 to-primary/70 px-8 py-10 text-center">
           <div className="pointer-events-none absolute -left-6 -top-6 h-24 w-24 rounded-full bg-primary-foreground/10 blur-xl" />
@@ -152,7 +152,7 @@ export function InviteLinkView({ linkId }: InviteLinkViewProps) {
           <div className="flex gap-3">
             <button
               type="button"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-destructive/10 py-3 text-[13px] font-bold text-destructive transition-all hover:bg-destructive/20 active:scale-[0.98] disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-destructive/10 py-3 text-[13px] font-bold text-destructive transition-all hover:bg-destructive/20 active:scale-[0.98] disabled:opacity-50"
               onClick={() => handleRespond(false)}
               disabled={respondToInvite.isPending}
             >
@@ -165,7 +165,7 @@ export function InviteLinkView({ linkId }: InviteLinkViewProps) {
             </button>
             <button
               type="button"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-success py-3 text-[13px] font-bold text-primary-foreground shadow-[0_4px_12px_rgba(16,185,129,0.3)] transition-all hover:bg-success/90 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-success py-3 text-[13px] font-bold text-on-brand shadow-[0_4px_12px] shadow-success/30 transition-all hover:bg-success/90 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50"
               onClick={() => handleRespond(true)}
               disabled={respondToInvite.isPending}
             >

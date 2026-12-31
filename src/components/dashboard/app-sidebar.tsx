@@ -170,7 +170,7 @@ export function AppSidebar() {
           className={cn(
             "rounded-xl h-auto py-2.5 px-3 gap-3 transition-all",
             active
-              ? "!bg-brand-blue !text-primary-foreground !shadow-md"
+              ? "!bg-brand-blue !text-on-brand !shadow-md"
               : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
             isRestricted && "opacity-70",
           )}
@@ -329,7 +329,7 @@ export function AppSidebar() {
             size="default"
             onClick={() => setIsLogoutDialogOpen(true)}
             aria-label="Logout"
-            className={cn("w-full rounded-xl", isCollapsed && "justify-center")}
+            className={cn("w-full", isCollapsed && "justify-center")}
           >
             <LogOut className="w-5 h-5 shrink-0" />
             <span

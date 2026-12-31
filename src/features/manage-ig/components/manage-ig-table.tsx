@@ -21,6 +21,8 @@ export function ManageIGTable() {
   const {
     interestGroups,
     isLoading,
+    error,
+    refresh,
     page,
     perPage,
     totalCount,
@@ -234,6 +236,9 @@ export function ManageIGTable() {
         <Table
           rows={interestGroups as unknown as Data[]}
           isLoading={isLoading}
+          error={error}
+          onRetry={() => refresh()}
+          emptyMessage="No interest groups found."
           page={page}
           perPage={perPage}
           columnOrder={columnOrder}
@@ -246,7 +251,6 @@ export function ManageIGTable() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={() => handleView(ig)}
                   aria-label={`View details for ${ig.name}`}
                 >
@@ -255,7 +259,6 @@ export function ManageIGTable() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={() => handleEdit(ig)}
                   aria-label={`Edit ${ig.name}`}
                 >
@@ -264,7 +267,6 @@ export function ManageIGTable() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={() => handleDeleteRequest(ig)}
                   aria-label={`Delete ${ig.name}`}
                 >

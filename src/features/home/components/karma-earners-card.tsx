@@ -4,14 +4,16 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTopPerformers } from "../hooks/use-home";
 
-// TODO: per-user avatar colors are a meaningful categorical palette — leave as-is
 const AVATAR_COLORS = [
-  { bg: "#EEF2FF", text: "#4F46E5" },
-  { bg: "#F5F3FF", text: "#7C3AED" },
-  { bg: "#F0FDF4", text: "#16A34A" },
-  { bg: "#FFF7ED", text: "#EA580C" },
-  { bg: "#FDF4FF", text: "#A21CAF" },
-];
+  "var(--chart-2)",
+  "var(--chart-1)",
+  "var(--success)",
+  "var(--warning)",
+  "var(--chart-5)",
+].map((color) => ({
+  bg: `color-mix(in srgb, ${color} 12%, transparent)`,
+  text: color,
+}));
 
 function initials(name: string) {
   return name

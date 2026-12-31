@@ -136,7 +136,7 @@ export function ApplicantRow({ applicant, jobId: _jobId }: ApplicantRowProps) {
                 variant="outline"
                 size="sm"
                 disabled={isPending}
-                className="h-7 gap-1 rounded-lg px-2 text-xs"
+                className="h-7 gap-1 px-2 text-xs"
               >
                 Move to
                 <ChevronDown className="h-3 w-3 opacity-60" />

@@ -30,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImageCropDialog } from "@/components/ui/image-crop-dialog";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { COVER_PIC_MAX_BYTES } from "../api";
 import type { UserProfile } from "../schemas";
 
@@ -138,7 +139,7 @@ export function ProfileHeader({
   return (
     <div className="relative h-56 w-full max-w-full overflow-hidden rounded-2xl border shadow-sm sm:h-64 md:h-72">
       {/* ── Cover image (full bleed) ── */}
-      <Image
+      <RemoteImage
         key={coverSrc}
         src={coverSrc}
         alt={hasCustomCover ? `${profile.full_name}'s cover photo` : ""}
@@ -147,10 +148,20 @@ export function ProfileHeader({
         priority
         onError={() => setCoverError(true)}
         sizes="100vw"
+        fallback={
+          <Image
+            src={DEFAULT_COVER_SRC}
+            alt=""
+            fill
+            className="object-cover"
+            priority
+            sizes="100vw"
+          />
+        }
       />
 
       {/* Readability gradient — minute at top, deeper at bottom where text sits */}
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/75 via-black/30 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-overlay/75 via-overlay/30 to-transparent" />
 
       {/* Top-left: Switch to Mentor View */}
       {onSwitchToMentor && (
@@ -160,7 +171,7 @@ export function ProfileHeader({
             size="sm"
             variant="secondary"
             onClick={onSwitchToMentor}
-            className="gap-1.5 rounded-full border-white/20 bg-black/40 px-3 text-xs text-white backdrop-blur-sm hover:bg-black/60"
+            className="gap-1.5 border-on-overlay/20 bg-overlay/40 px-3 text-xs text-on-overlay backdrop-blur-sm hover:bg-overlay/60"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Mentor View</span>
@@ -190,7 +201,7 @@ export function ProfileHeader({
                   variant="secondary"
                   disabled={isCoverPending}
                   aria-label="Edit cover photo"
-                  className="absolute right-3 top-3 z-20 h-8 w-8 rounded-lg bg-background/90 text-foreground shadow-sm backdrop-blur-sm hover:bg-background"
+                  className="absolute right-3 top-3 z-20 h-8 w-8 bg-background/90 text-foreground shadow-sm backdrop-blur-sm hover:bg-background"
                   data-testid="cover-pic-menu"
                 >
                   {isCoverPending ? (
@@ -226,7 +237,7 @@ export function ProfileHeader({
               onClick={handlePickCover}
               disabled={isCoverPending}
               aria-label="Add cover photo"
-              className="absolute right-3 top-3 z-20 h-8 w-8 rounded-lg bg-background/90 text-foreground shadow-sm backdrop-blur-sm hover:bg-background"
+              className="absolute right-3 top-3 z-20 h-8 w-8 bg-background/90 text-foreground shadow-sm backdrop-blur-sm hover:bg-background"
               data-testid="cover-pic-add"
             >
               {isCoverPending ? (
@@ -245,24 +256,29 @@ export function ProfileHeader({
         <div className="flex min-w-0 flex-1 items-end gap-3 sm:gap-4">
           {/* Avatar */}
           <div className="relative shrink-0">
-            <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-white/90 bg-card shadow-lg sm:h-20 sm:w-20 sm:border-3">
-              {profile.profile_pic && !imageError ? (
-                <Image
-                  src={`${profile.profile_pic}?${Date.now()}`}
-                  alt={profile.full_name}
-                  width={80}
-                  height={80}
-                  className="h-full w-full object-cover"
-                  onError={() => setImageError(true)}
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-primary text-2xl font-bold text-primary-foreground">
-                  {profile.full_name?.charAt(0) || "?"}
-                </div>
-              )}
+            <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-on-overlay/90 bg-card shadow-lg sm:h-20 sm:w-20 sm:border-3">
+              {/* imageError stays: the address changes every render, so
+                  RemoteImage alone would retry a broken photo each time. */}
+              <RemoteImage
+                src={
+                  profile.profile_pic && !imageError
+                    ? `${profile.profile_pic}?${Date.now()}`
+                    : null
+                }
+                alt={profile.full_name}
+                width={80}
+                height={80}
+                className="h-full w-full object-cover"
+                onError={() => setImageError(true)}
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center bg-primary text-2xl font-bold text-primary-foreground">
+                    {profile.full_name?.charAt(0) || "?"}
+                  </div>
+                }
+              />
             </div>
             {/* Level badge */}
-            <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-brand-purple text-[10px] font-bold text-primary-foreground shadow-md ring-2 ring-white sm:h-7 sm:w-7 sm:text-xs">
+            <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-brand-purple text-[10px] font-bold text-on-brand shadow-md ring-2 ring-on-overlaysm:h-7 sm:w-7 sm:text-xs">
               {level}
             </div>
           </div>
@@ -270,16 +286,16 @@ export function ProfileHeader({
           {/* Name + meta */}
           <div className="min-w-0 flex-1 space-y-0.5 pb-0.5">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="truncate text-lg font-bold text-white drop-shadow-md sm:text-xl md:text-2xl">
+              <h1 className="truncate text-lg font-bold text-on-overlay drop-shadow-md sm:text-xl md:text-2xl">
                 {profile.full_name}
               </h1>
               {profile.college_code ? (
-                <span className="hidden shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm sm:inline">
+                <span className="hidden shrink-0 rounded-full bg-on-overlay/20 px-2 py-0.5 text-xs font-medium text-on-overlay backdrop-blur-sm sm:inline">
                   {profile.college_code}
                 </span>
               ) : (
                 profile.company_name && (
-                  <span className="hidden max-w-[12rem] shrink-0 truncate rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm sm:inline">
+                  <span className="hidden max-w-[12rem] shrink-0 truncate rounded-full bg-on-overlay/20 px-2 py-0.5 text-xs font-medium text-on-overlay backdrop-blur-sm sm:inline">
                     {profile.company_name}
                   </span>
                 )
@@ -289,7 +305,7 @@ export function ProfileHeader({
             <button
               type="button"
               onClick={handleCopyMuid}
-              className="group flex min-w-0 items-center gap-1.5 text-white/85 transition-colors hover:text-white"
+              className="group flex min-w-0 items-center gap-1.5 text-on-overlay/85 transition-colors hover:text-on-overlay"
             >
               <span className="truncate text-xs drop-shadow sm:text-sm">
                 {profile.muid}
@@ -299,7 +315,7 @@ export function ProfileHeader({
 
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-0.5 sm:gap-2">
               <span
-                className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm sm:text-xs ${
+                className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-on-overlay backdrop-blur-sm sm:text-xs ${
                   profile.is_public ? "bg-success/40" : "bg-warning/40"
                 }`}
               >
@@ -311,7 +327,7 @@ export function ProfileHeader({
                 {profile.is_public ? "Public" : "Private"}
               </span>
               {memberSince && (
-                <span className="shrink-0 text-[10px] text-white/80 drop-shadow sm:text-xs">
+                <span className="shrink-0 text-[10px] text-on-overlay/80drop-shadow sm:text-xs">
                   Member since {memberSince}
                 </span>
               )}
@@ -326,7 +342,7 @@ export function ProfileHeader({
               variant="outline"
               size="sm"
               onClick={onShare}
-              className="gap-1 rounded-full border-white/30 bg-white/15 px-3 text-xs text-white backdrop-blur-sm hover:bg-white/25 sm:gap-1.5 sm:text-sm"
+              className="gap-1 border-on-overlay/30 bg-on-overlay/15 px-3 text-xs text-on-overlay backdrop-blur-sm hover:bg-on-overlay/25sm:gap-1.5 sm:text-sm"
             >
               <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span className="hidden sm:inline">Share</span>

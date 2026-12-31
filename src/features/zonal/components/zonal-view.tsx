@@ -98,6 +98,8 @@ export function ZonalDashboardView() {
     data: studentDetails,
     isLoading: isStudentDetailsLoading,
     isFetching: isStudentDetailsFetching,
+    error: studentDetailsError,
+    refetch: refetchStudentDetails,
   } = useStudentDetails({
     pageIndex: studentPage,
     perPage: studentPerPage,
@@ -109,6 +111,8 @@ export function ZonalDashboardView() {
     data: collegeDetails,
     isLoading: isCollegeDetailsLoading,
     isFetching: isCollegeDetailsFetching,
+    error: collegeDetailsError,
+    refetch: refetchCollegeDetails,
   } = useCollegeDetails({
     pageIndex: collegePage,
     perPage: collegePerPage,
@@ -505,6 +509,13 @@ export function ZonalDashboardView() {
               <Table
                 rows={studentRows}
                 isLoading={isStudentDetailsLoading || isStudentDetailsFetching}
+                error={studentDetailsError}
+                onRetry={() => refetchStudentDetails()}
+                emptyMessage={
+                  studentSearch
+                    ? "No students match your search."
+                    : "No students to show."
+                }
                 page={studentPage}
                 perPage={studentPerPage}
                 columnOrder={studentColumns}
@@ -575,6 +586,13 @@ export function ZonalDashboardView() {
             <Table
               rows={collegeRows}
               isLoading={isCollegeDetailsLoading || isCollegeDetailsFetching}
+              error={collegeDetailsError}
+              onRetry={() => refetchCollegeDetails()}
+              emptyMessage={
+                collegeSearch
+                  ? "No colleges match your search."
+                  : "No colleges to show."
+              }
               page={collegePage}
               perPage={collegePerPage}
               columnOrder={collegeColumns}

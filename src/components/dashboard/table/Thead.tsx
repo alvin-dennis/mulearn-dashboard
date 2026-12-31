@@ -26,16 +26,16 @@ const THead = ({
   slNoClassName = "w-16",
 }: TableHeadProps) => {
   return (
-    <thead>
+    <thead className="bg-muted/60 text-muted-foreground">
       <tr>
         <th
-          className={`border-b border-border px-3.5 py-3 text-left text-sm font-bold uppercase tracking-wider ${slNoClassName} ${thClassName}`}
+          className={`border-b border-border px-3.5 py-3 text-left text-sm font-semibold ${slNoClassName} ${thClassName}`}
         >
-          Sl.no
+          #
         </th>
         {columnOrder.map((column) => (
           <th
-            className={`border-b border-border px-3.5 py-3 text-left text-sm font-bold tracking-wider ${column.width || ""} ${thClassName}`}
+            className={`border-b border-border px-3.5 py-3 text-left text-sm font-semibold ${column.width || ""} ${thClassName}`}
             key={column.column}
           >
             <div className="flex items-center gap-2">
@@ -43,9 +43,10 @@ const THead = ({
               {column.isSortable && (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="plain"
+                  size="icon-sm"
+                  aria-label={`Sort by ${column.Label}`}
                   onClick={() => onIconClick(column.column)}
-                  className="text-muted-foreground hover:text-foreground"
                 >
                   <ArrowUpDown className="size-3" />
                 </Button>
@@ -54,12 +55,12 @@ const THead = ({
           </th>
         ))}
         {verify && (
-          <th className="border-b border-border px-3.5 py-3 text-left text-sm font-bold tracking-wider">
+          <th className="border-b border-border px-3.5 py-3 text-left text-sm font-semibold">
             Verify
           </th>
         )}
         {action && (
-          <th className="border-b border-border px-3.5 py-3 text-center text-sm font-bold tracking-wider w-32">
+          <th className="border-b border-border px-3.5 py-3 text-center text-sm font-semibold w-32">
             Action
           </th>
         )}

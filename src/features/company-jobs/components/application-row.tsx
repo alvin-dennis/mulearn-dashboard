@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Textarea } from "@/components/ui/textarea";
 import type { AppStatus } from "../constants";
 import { useResubmitApplication, useWithdrawApplication } from "../hooks";
@@ -91,10 +92,11 @@ export function ApplicationRow({ application }: ApplicationRowProps) {
     <div className="flex items-center gap-4 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/30">
       {job.company_logo && (
         <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border bg-muted">
-          {/* biome-ignore lint/performance/noImgElement: external logo URL, next/image would require configuring all possible domains */}
-          <img
+          <RemoteImage
             src={job.company_logo}
             alt={job.company_name || "Company"}
+            width={40}
+            height={40}
             className="h-full w-full object-cover"
           />
         </div>

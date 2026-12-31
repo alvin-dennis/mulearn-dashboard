@@ -253,15 +253,10 @@ export function ExtraAssignmentDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isPending}
-              className="rounded-xl"
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={!isValid || isPending}
-              className="rounded-xl"
-            >
+            <Button type="submit" disabled={!isValid || isPending}>
               {isPending ? "Assigning..." : "Confirm Assignment"}
             </Button>
           </DialogFooter>

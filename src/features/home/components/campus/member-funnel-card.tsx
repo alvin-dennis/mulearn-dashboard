@@ -6,7 +6,13 @@ import type {
   CampusMemberFunnelData,
 } from "../../schemas/home.schema";
 
-const BAR_COLORS = ["#6366f1", "#8b5cf6", "#3b82f6", "#10b981", "#06b6d4"];
+const BAR_COLORS = [
+  "var(--chart-2)",
+  "var(--chart-1)",
+  "var(--chart-5)",
+  "var(--success)",
+  "var(--chart-3)",
+];
 
 type MemberFunnelCardProps = {
   funnelData?: CampusMemberFunnelData;

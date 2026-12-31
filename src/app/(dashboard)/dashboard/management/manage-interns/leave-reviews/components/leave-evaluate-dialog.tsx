@@ -277,7 +277,7 @@ export function LeaveEvaluateDialog({
                   }}
                   disabled={reviewMutation.isPending}
                   variant="outline"
-                  className="border-destructive text-destructive hover:bg-destructive hover:text-white hover:border-destructive hover:bg-none gap-2 text-xs h-10 shadow-lg font-bold"
+                  className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive hover:bg-none gap-2 text-xs h-10 shadow-lg font-bold"
                 >
                   Reject
                 </Button>
@@ -291,7 +291,7 @@ export function LeaveEvaluateDialog({
                   }}
                   disabled={reviewMutation.isPending}
                   variant="outline"
-                  className="border-success text-success hover:bg-success hover:text-white hover:border-success hover:bg-none gap-2 text-xs h-10 shadow-lg font-bold"
+                  className="border-success text-success hover:bg-success hover:text-on-brand hover:border-success hover:bg-none gap-2 text-xs h-10 shadow-lg font-bold"
                 >
                   Approve
                 </Button>

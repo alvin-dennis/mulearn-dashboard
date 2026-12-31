@@ -44,7 +44,10 @@ const COLUMNS = [
 
 export function MyRequestsList() {
   const [page, setPage] = useState(1);
-  const { data, isLoading } = useMyRequests({ pageIndex: page, perPage: 10 });
+  const { data, isLoading, error, refetch } = useMyRequests({
+    pageIndex: page,
+    perPage: 10,
+  });
 
   if (isLoading) {
     return (
@@ -61,7 +64,7 @@ export function MyRequestsList() {
   const totalPages = data?.totalPages ?? 1;
   const totalCount = data?.totalCount;
 
-  if (requests.length === 0) {
+  if (requests.length === 0 && !error) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground border rounded-lg bg-muted/20">
         <p>You haven't requested any sessions yet.</p>
@@ -72,6 +75,8 @@ export function MyRequestsList() {
   return (
     <Table
       rows={requests.map((r) => ({ id: r.id }))}
+      error={error}
+      onRetry={() => refetch()}
       page={page}
       perPage={10}
       columnOrder={COLUMNS}

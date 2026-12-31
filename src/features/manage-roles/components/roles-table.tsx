@@ -99,7 +99,7 @@ export default function ManageRoles() {
   const [assignOpen, setAssignOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
 
-  const { data, isLoading } = useRolesList({
+  const { data, isLoading, error, refetch } = useRolesList({
     pageIndex: currentPage,
     perPage,
     search,
@@ -229,6 +229,9 @@ export default function ManageRoles() {
           <Table
             rows={rows}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage="No roles found."
             page={currentPage}
             perPage={perPage}
             columnOrder={columnOrder}

@@ -40,7 +40,7 @@ export function IGRequestsPage() {
   const [status, setStatus] = useState("");
   const [sortBy, setSortBy] = useState("");
 
-  const { data, isLoading } = useIGRequestsList({
+  const { data, isLoading, error, refetch } = useIGRequestsList({
     page,
     perPage,
     search: debouncedSearch,
@@ -125,6 +125,13 @@ export function IGRequestsPage() {
       >
         <Table
           isLoading={isLoading}
+          error={error}
+          onRetry={() => refetch()}
+          emptyMessage={
+            search || status
+              ? "No requests match your filters."
+              : "No interest group requests yet."
+          }
           rows={rows}
           page={page}
           perPage={perPage}

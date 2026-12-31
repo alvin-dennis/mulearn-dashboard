@@ -113,7 +113,7 @@ export function CreateCircleModal({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger || (
-          <Button className="gap-2 rounded-xl px-5 text-sm font-semibold">
+          <Button className="gap-2 px-5 text-sm font-semibold">
             <Plus className="h-4 w-4" />
             Create Circle
           </Button>
@@ -150,7 +150,7 @@ export function CreateCircleModal({
               <select
                 id="ig"
                 {...register("ig")}
-                className="block w-full rounded-xl border border-border/40 bg-card px-4 py-2.5 text-sm shadow-sm transition-shadow focus:border-primary/30 focus:shadow-[0_0_0_3px_rgba(9,97,245,0.06)] focus:outline-none focus:ring-0"
+                className="block w-full rounded-xl border border-border/40 bg-card px-4 py-2.5 text-sm shadow-sm transition-shadow focus:border-primary/30 focus:shadow-[0_0_0_3px] focus:shadow-brand-blue/6 focus:outline-none focus:ring-0"
               >
                 <option value="">Select an interest group</option>
                 {interestGroups.map((ig) => (
@@ -243,14 +243,14 @@ export function CreateCircleModal({
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              className="rounded-xl border-border/30 px-5 text-sm font-semibold"
+              className="border-border/30 px-5 text-sm font-semibold"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isPending}
-              className="rounded-xl px-5 text-sm font-semibold"
+              className="px-5 text-sm font-semibold"
             >
               {isPending && <Spinner className="mr-2 h-4 w-4" />}
               Create Circle

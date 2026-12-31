@@ -67,7 +67,7 @@ export function PublicUserJourneyPageClient({
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto" />
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-blue mx-auto" />
           <p className="text-muted-foreground">Loading journey...</p>
         </div>
       </div>

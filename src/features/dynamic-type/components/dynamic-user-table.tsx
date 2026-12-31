@@ -35,7 +35,7 @@ const COLUMN_ORDER = [
 // ============================================
 
 export function DynamicUserTable() {
-  const { data: rows = [], isLoading } = useDynamicUsers();
+  const { data: rows = [], isLoading, error, refetch } = useDynamicUsers();
   const { mutate: deleteUser } = useDeleteDynamicUser();
 
   const [search, setSearch] = useState("");
@@ -132,6 +132,13 @@ export function DynamicUserTable() {
       <Table
         rows={pageSlice}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
+        emptyMessage={
+          search
+            ? "No user mappings match your search."
+            : "No user mappings yet."
+        }
         page={page}
         perPage={perPage}
         columnOrder={COLUMN_ORDER}

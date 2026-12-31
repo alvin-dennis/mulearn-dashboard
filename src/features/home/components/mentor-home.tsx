@@ -259,7 +259,7 @@ export function MentorHome() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-amber-500" />
+              <Clock className="h-5 w-5 text-warning" />
               Application submitted
             </CardTitle>
           </CardHeader>
@@ -443,7 +443,7 @@ export function MentorHome() {
       {application?.pendingApplication && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400"
+          className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
         >
           <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
@@ -539,7 +539,6 @@ export function MentorHome() {
                 size="sm"
                 onClick={handleDiscard}
                 disabled={isSaving}
-                className="rounded-full px-3 text-muted-foreground cursor-pointer"
               >
                 Discard
               </Button>

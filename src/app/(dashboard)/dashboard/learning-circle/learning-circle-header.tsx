@@ -66,7 +66,7 @@ export function LearningCircleHeader() {
     <div className="flex items-center gap-3">
       <Button
         variant="outline"
-        className="rounded-xl px-5 text-sm font-semibold border-border bg-card hover:bg-muted"
+        className="px-5 text-sm font-semibold border-border bg-card hover:bg-muted"
         asChild
         data-tour-id="page:learning-circle:invites-btn"
       >

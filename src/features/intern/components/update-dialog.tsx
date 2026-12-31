@@ -190,7 +190,7 @@ export function UpdateDialog({
                   htmlFor="update-intern-lead"
                   className="text-xs font-bold flex items-center gap-1.5"
                 >
-                  <Crown className="w-3 h-3 text-amber-500" /> Intern Lead
+                  <Crown className="w-3 h-3 text-warning" /> Intern Lead
                 </Label>
               </div>
             )}

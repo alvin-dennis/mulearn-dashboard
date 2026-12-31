@@ -202,9 +202,9 @@ export function SessionParticipantsDialog({
                         <Pencil className="w-4 h-4" />
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="plain-destructive"
                         size="icon"
-                        className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                        className="h-8 w-8"
                         onClick={() =>
                           setRemoveTarget({
                             linkId: p.id ?? p.user_id,

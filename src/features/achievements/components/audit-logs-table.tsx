@@ -233,7 +233,7 @@ export function AuditLogsTable() {
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 rounded-lg shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted"
+              className="size-8 shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted"
               onClick={() => {
                 setSelectedUser(null);
                 setActiveMuid("");

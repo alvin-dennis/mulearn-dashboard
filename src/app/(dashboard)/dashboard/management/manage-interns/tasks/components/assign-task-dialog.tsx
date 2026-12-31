@@ -272,7 +272,7 @@ export function AssignTaskDialog({
                         type="button"
                         variant="outline"
                         onClick={onClearAssignee}
-                        className="text-xs font-bold text-muted-foreground hover:text-destructive hover:border-destructive/30 shrink-0 px-3.5 h-9 rounded-xl transition-all duration-200"
+                        className="text-xs font-bold text-muted-foreground hover:text-destructive hover:border-destructive/30 shrink-0 px-3.5 h-9 transition-all duration-200"
                       >
                         Change Intern
                       </Button>

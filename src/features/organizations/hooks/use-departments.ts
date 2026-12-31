@@ -28,7 +28,11 @@ export const useDepartments = (
     placeholderData: keepPreviousData,
     ...options,
   });
-  useOrgQueryErrorToast(query.error, "Failed to load departments.");
+  // With no rows to show, the table displays the error itself.
+  useOrgQueryErrorToast(
+    query.data ? query.error : null,
+    "Failed to load departments.",
+  );
   return query;
 };
 

@@ -39,16 +39,11 @@ import { ApproveSessionDialog } from "./approve-session-dialog";
 // ─── Status badge helper ───────────────────────────────────────────────────────
 
 const STATUS_STYLES: Record<string, string> = {
-  SCHEDULED:
-    "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-950/50",
-  PENDING_APPROVAL:
-    "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-950/50",
-  COMPLETED:
-    "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-950/50",
-  CANCELLED:
-    "bg-stone-100 text-stone-700 dark:bg-stone-900/50 dark:text-stone-400 border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-900/50",
-  REJECTED:
-    "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/50",
+  SCHEDULED: "app-status-accepted",
+  PENDING_APPROVAL: "app-status-shortlisted",
+  COMPLETED: "app-status-applied",
+  CANCELLED: "app-status-withdrawn",
+  REJECTED: "app-status-rejected",
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -111,6 +106,8 @@ const PER_PAGE = 10;
 function SessionVerificationTable({
   sessions = [],
   isLoading,
+  error,
+  onRetry,
   onApprove,
   page,
   totalPages,
@@ -119,6 +116,8 @@ function SessionVerificationTable({
 }: {
   sessions: Session[] | undefined;
   isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
   onApprove: (s: Session, action: "approve" | "reject" | "cancel") => void;
   page: number;
   totalPages: number;
@@ -134,7 +133,7 @@ function SessionVerificationTable({
           {row.is_recurring && (
             <Badge
               variant="outline"
-              className="w-fit text-[10px] h-4 px-1 py-0 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400"
+              className="w-fit text-[10px] h-4 px-1 py-0 border-brand-blue/20 bg-brand-blue/10 text-brand-blue"
             >
               🔄 Recurring
             </Badge>
@@ -197,7 +196,7 @@ function SessionVerificationTable({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 disabled:opacity-40"
+              className="h-8 w-8 text-success hover:bg-success/10 hover:text-success disabled:opacity-40"
               onClick={() => onApprove(row, "approve")}
               disabled={!isPending}
               aria-label="Approve session"
@@ -213,9 +212,9 @@ function SessionVerificationTable({
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              variant="ghost"
+              variant="plain-destructive"
               size="icon"
-              className="h-8 w-8 text-destructive hover:bg-destructive/10 disabled:opacity-40"
+              className="h-8 w-8 disabled:opacity-40"
               onClick={() => onApprove(row, "reject")}
               disabled={!isPending}
               aria-label="Reject session"
@@ -232,9 +231,9 @@ function SessionVerificationTable({
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              variant="ghost"
+              variant="plain-destructive"
               size="icon"
-              className="h-8 w-8 text-destructive hover:bg-destructive/10 disabled:opacity-40"
+              className="h-8 w-8 disabled:opacity-40"
               onClick={() => onApprove(row, "cancel")}
               disabled={!isScheduled}
               aria-label="Cancel or unpublish session"
@@ -260,7 +259,7 @@ function SessionVerificationTable({
     );
   }
 
-  if (!sessions || sessions.length === 0) {
+  if (sessions.length === 0 && !error) {
     return (
       <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed text-muted-foreground">
         <CalendarClock className="h-10 w-10 opacity-40" />
@@ -275,6 +274,8 @@ function SessionVerificationTable({
         <ReusableTable
           rows={sessions as unknown as Data[]}
           isLoading={isLoading}
+          error={error}
+          onRetry={onRetry}
           page={page}
           perPage={PER_PAGE}
           columnOrder={COLUMN_ORDER}
@@ -313,31 +314,48 @@ export function AdminSessionVerificationPage() {
   const [rejectedPage, setRejectedPage] = useState(1);
   const [allPage, setAllPage] = useState(1);
 
-  const { data: pendingResult, isLoading: pendingLoading } = useAdminSessions({
+  const {
+    data: pendingResult,
+    isLoading: pendingLoading,
+    error: pendingError,
+    refetch: refetchPending,
+  } = useAdminSessions({
     status: "PENDING_APPROVAL",
     search: search || undefined,
     page: pendingPage,
     perPage: PER_PAGE,
   });
 
-  const { data: scheduledResult, isLoading: scheduledLoading } =
-    useAdminSessions({
-      status: "SCHEDULED",
-      search: search || undefined,
-      page: scheduledPage,
-      perPage: PER_PAGE,
-    });
+  const {
+    data: scheduledResult,
+    isLoading: scheduledLoading,
+    error: scheduledError,
+    refetch: refetchScheduled,
+  } = useAdminSessions({
+    status: "SCHEDULED",
+    search: search || undefined,
+    page: scheduledPage,
+    perPage: PER_PAGE,
+  });
 
-  const { data: rejectedResult, isLoading: rejectedLoading } = useAdminSessions(
-    {
-      status: "REJECTED",
-      search: search || undefined,
-      page: rejectedPage,
-      perPage: PER_PAGE,
-    },
-  );
+  const {
+    data: rejectedResult,
+    isLoading: rejectedLoading,
+    error: rejectedError,
+    refetch: refetchRejected,
+  } = useAdminSessions({
+    status: "REJECTED",
+    search: search || undefined,
+    page: rejectedPage,
+    perPage: PER_PAGE,
+  });
 
-  const { data: allResult, isLoading: allLoading } = useAdminSessions({
+  const {
+    data: allResult,
+    isLoading: allLoading,
+    error: allError,
+    refetch: refetchAll,
+  } = useAdminSessions({
     search: search || undefined,
     page: allPage,
     perPage: PER_PAGE,
@@ -413,19 +431,19 @@ export function AdminSessionVerificationPage() {
             label="Pending Approval"
             count={pendingPagination.count}
             icon={Clock}
-            colorClass="bg-amber-100 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
+            colorClass="bg-warning/10 text-warning"
           />
           <StatCard
             label="Scheduled (Approved)"
             count={scheduledPagination.count}
             icon={CheckCircle}
-            colorClass="bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
+            colorClass="bg-success/10 text-success"
           />
           <StatCard
             label="Rejected"
             count={rejectedPagination.count}
             icon={XCircle}
-            colorClass="bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
+            colorClass="bg-destructive/10 text-destructive"
           />
         </div>
 
@@ -457,10 +475,7 @@ export function AdminSessionVerificationPage() {
               <TabsTrigger value="pending" id="tab-pending">
                 Pending
                 {pendingPagination.count > 0 && (
-                  <Badge
-                    variant="outline"
-                    className="ml-2 bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-400 dark:border-blue-800"
-                  >
+                  <Badge variant="outline" className="app-status-applied ml-2">
                     {pendingPagination.count}
                   </Badge>
                 )}
@@ -482,6 +497,8 @@ export function AdminSessionVerificationPage() {
             <SessionVerificationTable
               sessions={pendingSessions}
               isLoading={pendingLoading}
+              error={pendingError}
+              onRetry={() => refetchPending()}
               onApprove={(s, action) => setApproveState({ session: s, action })}
               page={pendingPage}
               totalPages={pendingPagination.totalPages}
@@ -495,6 +512,8 @@ export function AdminSessionVerificationPage() {
             <SessionVerificationTable
               sessions={scheduledSessions}
               isLoading={scheduledLoading}
+              error={scheduledError}
+              onRetry={() => refetchScheduled()}
               onApprove={(s, action) => setApproveState({ session: s, action })}
               page={scheduledPage}
               totalPages={scheduledPagination.totalPages}
@@ -508,6 +527,8 @@ export function AdminSessionVerificationPage() {
             <SessionVerificationTable
               sessions={rejectedSessions}
               isLoading={rejectedLoading}
+              error={rejectedError}
+              onRetry={() => refetchRejected()}
               onApprove={(s, action) => setApproveState({ session: s, action })}
               page={rejectedPage}
               totalPages={rejectedPagination.totalPages}
@@ -521,6 +542,8 @@ export function AdminSessionVerificationPage() {
             <SessionVerificationTable
               sessions={allSessions}
               isLoading={allLoading}
+              error={allError}
+              onRetry={() => refetchAll()}
               onApprove={(s, action) => setApproveState({ session: s, action })}
               page={allPage}
               totalPages={allPagination.totalPages}

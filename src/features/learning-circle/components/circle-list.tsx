@@ -135,7 +135,7 @@ export function CircleList() {
           </div>
           <Link
             href="/dashboard/learning-circle/invites"
-            className="inline-flex items-center gap-1 rounded-xl bg-primary px-4 py-2 text-[12px] font-bold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md hover:scale-[1.02] active:scale-[0.98] shrink-0"
+            className="inline-flex items-center gap-1 rounded-full bg-primary px-4 py-2 text-[12px] font-bold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md hover:scale-[1.02] active:scale-[0.98] shrink-0"
           >
             View Invitations
             <ArrowRight className="h-3.5 w-3.5" />
@@ -178,7 +178,7 @@ export function CircleList() {
       {filteredCircles.length === 0 && (
         <StateDisplay
           variant="no-results"
-          className="lc-fade-in rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+          className="lc-fade-in rounded-2xl border border-border bg-card shadow-[0_1px_3px] shadow-overlay/6"
           title={searchQuery ? undefined : "No Learning Circles Yet"}
           description={
             searchQuery

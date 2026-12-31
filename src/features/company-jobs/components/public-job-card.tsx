@@ -9,6 +9,7 @@
 
 import { Briefcase, Calendar, MapPin, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { PublicJob } from "../types";
 
 interface PublicJobCardProps {
@@ -35,16 +36,14 @@ export function PublicJobCard({ job, onView }: PublicJobCardProps) {
       <div className="pr-20">
         {job.company_name && (
           <div className="mb-1 text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-            {job.company_logo ? (
-              // biome-ignore lint/performance/noImgElement: external logo URL, next/image would require configuring all possible domains
-              <img
-                src={job.company_logo}
-                alt={job.company_name}
-                className="h-4 w-4 rounded object-cover"
-              />
-            ) : (
-              <Briefcase className="h-3 w-3" />
-            )}
+            <RemoteImage
+              src={job.company_logo}
+              alt={job.company_name}
+              width={16}
+              height={16}
+              className="h-4 w-4 rounded object-cover"
+              fallback={<Briefcase className="h-3 w-3" />}
+            />
             {job.company_name}
           </div>
         )}

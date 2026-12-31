@@ -322,7 +322,7 @@ export const SYSTEM_ITEMS: readonly ManagementSection[] = [
     description: "Manage system feature flags and toggles.",
     href: "/dashboard/management/system/features",
     icon: ToggleRight,
-    iconBg: "bg-emerald-500/15 text-emerald-500",
+    iconBg: "bg-success/15 text-success",
     roles: MANAGEMENT_ROLES,
   },
   {

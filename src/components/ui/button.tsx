@@ -10,34 +10,43 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-brand-blue text-primary-foreground border border-brand-blue shadow-[inset_0px_6px_11px_0px_rgba(255,255,255,0.33),inset_0px_-6px_17px_0px_rgba(0,0,0,0.18),0px_4px_7px_0px_rgba(0,0,0,0.18)] hover:opacity-95 rounded-full font-sans",
+          "bg-brand-blue text-on-brand border border-brand-blue shadow-(--shadow-button) hover:opacity-95 rounded-full font-sans",
         destructive:
-          "bg-destructive text-mulearn-whitish hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
-          "border-2 border-brand-blue text-brand-blue hover:bg-linear-to-r hover:bg-brand-blue hover:text-primary-foreground font-bold cursor-pointer  transition-all duration-300",
+          "border-2 border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-on-brand font-bold cursor-pointer transition-all duration-300",
         secondary:
           "bg-muted text-foreground hover:bg-muted/80 border border-muted transition-all duration-300 font-bold cursor-pointer",
         ghost:
-          "text-transparent bg-linear-to-r from-brand-purple to-brand-blue bg-clip-text hover:bg-brand-purple/10 transition-all font-bold cursor-pointer duration-300",
+          "text-transparent bg-linear-to-r from-brand-purple to-brand-blue bg-clip-text hover:bg-brand-purple/10 transition-all font-bold cursor-pointer duration-300 [&.text-transparent_svg:not([class*='text-'])]:text-brand-purple",
         link: "text-primary underline-offset-4 hover:underline",
-        // Quiet buttons in a plain colour. Unlike `ghost` (gradient text),
-        // icons show, so these suit icon-only and secondary actions.
+        // Quiet buttons in a plain colour. Icon-size `ghost` buttons look like this.
         plain:
           "text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
         "plain-destructive":
           "text-destructive hover:bg-destructive/10 transition-colors",
+        inverted:
+          "bg-on-brand text-ring hover:bg-on-brand/90 focus-visible:ring-on-brand/60 rounded-full font-bold cursor-pointer shadow-xl hover:shadow-2xl transition-all duration-300",
         trusty:
-          "bg-linear-to-r from-brand-blue to-brand-purple text-primary hover:from-brand-purple hover:to-brand-blue shadow-lg hover:shadow-2xl  transition-all duration-300 font-bold cursor-pointer ",
+          "bg-linear-to-r from-brand-blue to-brand-purple text-on-brand hover:from-brand-purple hover:to-brand-blue shadow-lg hover:shadow-2xl  transition-all duration-300 font-bold cursor-pointer ",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        sm: "h-8 gap-1.5 px-3 has-[>svg]:px-2.5",
+        lg: "h-10 px-6 has-[>svg]:px-4",
         icon: "size-9",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
       },
     },
+    compoundVariants: [
+      {
+        variant: "ghost",
+        size: ["icon", "icon-sm", "icon-lg"],
+        className:
+          "bg-none bg-clip-border text-muted-foreground hover:bg-muted hover:text-foreground",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

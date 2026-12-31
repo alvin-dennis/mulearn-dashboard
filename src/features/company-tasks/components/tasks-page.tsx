@@ -214,7 +214,7 @@ export function CompanyTasksPage() {
         className="w-full"
       >
         <TabsList
-          className="grid w-full grid-cols-5 lg:w-[600px]"
+          className="scrollbar-none w-full justify-start overflow-x-auto lg:w-fit"
           data-tour-id="page:company-tasks:status-tabs"
         >
           <TabsTrigger value="all">All ({allCount})</TabsTrigger>
@@ -274,15 +274,10 @@ export function CompanyTasksPage() {
                               ? "destructive"
                               : normalizeStatus(task.approval_status) ===
                                   "changes_requested"
-                                ? "outline"
+                                ? "warning"
                                 : "secondary"
                         }
-                        className={`capitalize ${
-                          normalizeStatus(task.approval_status) ===
-                          "changes_requested"
-                            ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
-                            : ""
-                        }`}
+                        className="capitalize"
                       >
                         {task.approval_status.replace("_", " ").toLowerCase()}
                       </Badge>
@@ -341,14 +336,7 @@ export function CompanyTasksPage() {
                     <Badge variant="outline" className="text-xs">
                       {task.type}
                     </Badge>
-                    {task.active && (
-                      <Badge
-                        variant="outline"
-                        className="text-xs bg-green-500/10 text-green-600 border-green-500/20"
-                      >
-                        Active
-                      </Badge>
-                    )}
+                    {task.active && <Badge variant="success">Active</Badge>}
                     <Button
                       variant="secondary"
                       size="sm"

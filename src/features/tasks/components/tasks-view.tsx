@@ -48,7 +48,7 @@ export default function TasksView() {
     enabled: activeTab === "inactive",
   });
 
-  const { data, isLoading } =
+  const { data, isLoading, error, refetch } =
     activeTab === "active" ? activeQuery : inactiveQuery;
 
   const deleteMutation = useDeleteTask();
@@ -191,7 +191,7 @@ export default function TasksView() {
           }}
           className="h-8 w-8 p-0"
         >
-          <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
+          <Trash2 className="size-4" />
         </Button>
       </div>
     );
@@ -240,19 +240,9 @@ export default function TasksView() {
           }}
           className="w-full"
         >
-          <TabsList className="h-10 p-1 bg-muted border border-border/60 w-fit max-w-full">
-            <TabsTrigger
-              value="active"
-              className="h-full px-4 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground"
-            >
-              Active Tasks
-            </TabsTrigger>
-            <TabsTrigger
-              value="inactive"
-              className="h-full px-4 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground"
-            >
-              Inactive Tasks
-            </TabsTrigger>
+          <TabsList className="border border-border/60">
+            <TabsTrigger value="active">Active Tasks</TabsTrigger>
+            <TabsTrigger value="inactive">Inactive Tasks</TabsTrigger>
           </TabsList>
 
           <TabsContent
@@ -281,7 +271,7 @@ export default function TasksView() {
               searchInputClassName="h-10 text-sm"
             />
 
-            {!isLoading && rows.length === 0 ? (
+            {!isLoading && !error && rows.length === 0 ? (
               debouncedSearch ? (
                 <StateDisplay
                   variant="no-results"
@@ -310,11 +300,13 @@ export default function TasksView() {
               <Table
                 rows={rows}
                 isLoading={isLoading}
+                error={error}
+                onRetry={() => refetch()}
                 customCellRender={(column, row) => {
                   if (column !== "active") return null;
 
                   return row.active === true ? (
-                    <span className="text-green-600 font-semibold">Active</span>
+                    <span className="text-success font-semibold">Active</span>
                   ) : (
                     <span className="text-muted-foreground">Inactive</span>
                   );

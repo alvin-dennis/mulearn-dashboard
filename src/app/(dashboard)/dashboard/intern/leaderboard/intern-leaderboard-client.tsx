@@ -154,7 +154,12 @@ export function LeaderboardPageClient() {
   });
 
   // Paginated directory of rankings
-  const { data: boardData, isLoading: isBoardLoading } = useLeaderboard({
+  const {
+    data: boardData,
+    isLoading: isBoardLoading,
+    error: boardError,
+    refetch: refetchBoard,
+  } = useLeaderboard({
     page,
     page_size: perPage,
     search: searchText || undefined,
@@ -479,6 +484,13 @@ export function LeaderboardPageClient() {
 
         <Table
           rows={others}
+          error={boardError}
+          onRetry={() => refetchBoard()}
+          emptyMessage={
+            searchText
+              ? "No interns match your search."
+              : "No interns ranked below the top 3."
+          }
           page={page}
           perPage={perPage}
           columnOrder={tableColumns}
@@ -494,12 +506,7 @@ export function LeaderboardPageClient() {
                   <div className="flex items-center gap-2">
                     <span>{column.Label}</span>
                     {column.isSortable && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => {}}
-                        className="text-muted-foreground hover:text-foreground"
-                      >
+                      <Button type="button" variant="plain" onClick={() => {}}>
                         <ArrowUpDown className="size-3" />
                       </Button>
                     )}

@@ -228,7 +228,7 @@ export function ProfilePageClient() {
   if (isError || !profile) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center px-4 text-center">
-        <p className="text-lg font-medium text-primary-foreground">
+        <p className="text-lg font-medium text-foreground">
           Failed to load profile
         </p>
         <p className="mt-1 text-muted-foreground">Please try again later.</p>
@@ -261,7 +261,7 @@ export function ProfilePageClient() {
   return (
     <div className="w-full max-w-full space-y-6 overflow-x-hidden">
       {isPendingMentor && activePersona === "learner" && (
-        <div className="flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-amber-500/90 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-3 rounded-xl border border-warning/20 bg-warning/10 px-4 py-3 text-warning shadow-sm backdrop-blur-sm">
           <Clock className="h-5 w-5 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Pending Verification</p>

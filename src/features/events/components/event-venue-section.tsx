@@ -26,11 +26,11 @@ export function EventVenueSection({ venue }: EventVenueSectionProps) {
   return (
     <div className="rounded-2xl border border-border bg-card shadow-sm">
       <div className="flex items-center gap-2.5 px-5 py-4">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-rose-500/10">
+        <div className="flex size-9 items-center justify-center rounded-xl bg-destructive/10">
           {venue.type === "online" ? (
-            <Globe className="size-4 text-rose-500" />
+            <Globe className="size-4 text-destructive" />
           ) : (
-            <MapPin className="size-4 text-rose-500" />
+            <MapPin className="size-4 text-destructive" />
           )}
         </div>
         <h2 className="text-base font-bold text-foreground">

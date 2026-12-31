@@ -54,18 +54,17 @@ export function DeleteMeetingButton({
     <>
       <Button
         type="button"
-        variant="ghost"
+        variant="plain-destructive"
         size="icon"
         onClick={() => setOpen(true)}
         title="Delete Meeting"
         aria-label="Delete Meeting"
-        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 className="h-4 w-4" />
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden rounded-[20px] border border-border p-0 shadow-[0_20px_60px_rgba(0,0,0,0.12)] sm:max-w-[420px]">
+        <DialogContent className="overflow-hidden rounded-[20px] border border-border p-0 shadow-[0_20px_60px] shadow-overlay/12 sm:max-w-[420px]">
           <div
             style={{
               fontFamily:

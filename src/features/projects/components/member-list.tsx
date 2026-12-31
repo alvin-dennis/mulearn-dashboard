@@ -1,9 +1,9 @@
 "use client";
 import { X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { ProjectMember } from "../schemas";
 
 interface Props {
@@ -24,19 +24,18 @@ export function MemberList({ members, onRemove }: Props) {
           className="flex items-center justify-between rounded-md border px-2 py-1 text-sm"
         >
           <div className="flex items-center gap-2">
-            {m.is_linked && m.profile_pic ? (
-              <Image
-                src={m.profile_pic}
-                alt={m.full_name}
-                width={24}
-                height={24}
-                className="rounded-full"
-              />
-            ) : (
-              <div className="h-6 w-6 rounded-full bg-muted text-xs flex items-center justify-center">
-                {m.full_name.charAt(0)}
-              </div>
-            )}
+            <RemoteImage
+              src={m.is_linked ? m.profile_pic : null}
+              alt={m.full_name}
+              width={24}
+              height={24}
+              className="rounded-full"
+              fallback={
+                <div className="h-6 w-6 rounded-full bg-muted text-xs flex items-center justify-center">
+                  {m.full_name.charAt(0)}
+                </div>
+              }
+            />
             {m.is_linked && m.muid ? (
               <Link
                 href={`/profile/${m.muid}`}
@@ -64,8 +63,8 @@ export function MemberList({ members, onRemove }: Props) {
           {onRemove && (
             <Button
               size="icon"
-              variant="ghost"
-              className="h-6 w-6 text-foreground hover:bg-destructive/10 hover:text-destructive"
+              variant="plain-destructive"
+              className="h-6 w-6"
               onClick={() => onRemove(m.id)}
             >
               <X className="h-3 w-3" />

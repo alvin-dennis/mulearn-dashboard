@@ -33,7 +33,6 @@ import {
   Youtube,
   Zap,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -94,6 +93,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
   SelectContent,
@@ -153,8 +153,8 @@ const SOCIAL_PLATFORMS = [
     id: "instagram",
     label: "Instagram",
     icon: Instagram,
-    color: "text-pink-500",
-    bg: "bg-pink-500/10",
+    color: "text-chart-5",
+    bg: "bg-chart-5/10",
   },
   {
     id: "linkedin",
@@ -167,8 +167,8 @@ const SOCIAL_PLATFORMS = [
     id: "twitter",
     label: "Twitter",
     icon: Twitter,
-    color: "text-sky-500",
-    bg: "bg-sky-500/10",
+    color: "text-chart-2",
+    bg: "bg-chart-2/10",
   },
   {
     id: "facebook",
@@ -597,8 +597,12 @@ export function CampusManageDashboard() {
   const { data: overview, isLoading: isOverviewLoading } = useCampusOverview();
   const orgId = overview?.orgId;
 
-  const { data: leaderboardData, isLoading: isLeaderboardLoading } =
-    useCampusLeaderboard({ ...leaderboardFilters, orgId });
+  const {
+    data: leaderboardData,
+    isLoading: isLeaderboardLoading,
+    error: leaderboardError,
+    refetch: refetchLeaderboard,
+  } = useCampusLeaderboard({ ...leaderboardFilters, orgId });
 
   const { data: clusterData = [], isLoading: isClusterLoading } =
     useKarmaByCluster(orgId);
@@ -942,7 +946,7 @@ export function CampusManageDashboard() {
                   className="relative mb-6 overflow-hidden rounded-2xl border border-border/40"
                   data-tour-id="page:campus-manage:overview"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-br from-teal-500/20 via-sky-500/10 to-violet-500/20" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-chart-3/20 via-brand-blue/10 to-brand-purple/20" />
                   <div className="absolute inset-0 backdrop-blur-[2px]" />
                   <div
                     className="absolute inset-0 opacity-[0.04]"
@@ -953,7 +957,7 @@ export function CampusManageDashboard() {
                   />
                   <div className="relative flex flex-col gap-4 px-4 py-5 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3 sm:gap-4 overflow-hidden">
-                      <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-500 to-sky-600 text-base sm:text-lg font-bold text-primary-foreground shadow-lg">
+                      <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-brand-blue to-brand-purple text-base sm:text-lg font-bold text-on-brand shadow-lg">
                         {(overview?.campusCode ?? overview?.collegeName ?? "C")
                           .slice(0, 2)
                           .toUpperCase()}
@@ -963,16 +967,16 @@ export function CampusManageDashboard() {
                           {overview?.collegeName ?? "-"}
                         </h3>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          <span className="inline-flex items-center rounded-lg bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
+                          <span className="inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
                             {overview?.campusCode ?? "-"}
                           </span>
                           {SHOW_CAMPUS_LEVEL && (
-                            <span className="inline-flex items-center rounded-lg bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
+                            <span className="inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
                               Lvl {overview?.campusLevel ?? "-"}
                             </span>
                           )}
                           {overview?.campusZone && (
-                            <span className="max-w-[80px] truncate inline-flex items-center rounded-lg bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
+                            <span className="max-w-[80px] truncate inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
                               {overview.campusZone}
                             </span>
                           )}
@@ -1127,7 +1131,7 @@ export function CampusManageDashboard() {
                               r: 4,
                               fill: seriesColor(0),
                               strokeWidth: 2,
-                              stroke: "#fff",
+                              stroke: "var(--card)",
                             }}
                           />
                         </AreaChart>
@@ -1229,7 +1233,7 @@ export function CampusManageDashboard() {
 
             {isLeaderboardLoading ? (
               <Skeleton className="h-[500px] w-full rounded-2xl" />
-            ) : leaderboard.length === 0 ? (
+            ) : leaderboard.length === 0 && !leaderboardError ? (
               <Card className="overflow-hidden border-border/60 shadow-md">
                 <CardContent className="py-12 text-center text-muted-foreground bg-card">
                   <div className="flex flex-col items-center gap-2 opacity-50">
@@ -1243,6 +1247,8 @@ export function CampusManageDashboard() {
                 <Table
                   rows={leaderboard as unknown as Data[]}
                   isLoading={isLeaderboardLoading}
+                  error={leaderboardError}
+                  onRetry={() => refetchLeaderboard()}
                   page={leaderboardPage}
                   perPage={PAGE_SIZE}
                   columnOrder={LEADERBOARD_COLUMNS}
@@ -1307,13 +1313,13 @@ export function CampusManageDashboard() {
                           <Badge
                             className={`h-6 px-2.5 font-bold uppercase tracking-wider text-[10px] shadow-sm border-transparent ${
                               student.level?.includes("7")
-                                ? "bg-brand-purple text-white hover:bg-brand-purple/90"
+                                ? "bg-brand-purple text-on-brand hover:bg-brand-purple/90"
                                 : student.level?.includes("6")
-                                  ? "bg-brand-blue text-white hover:bg-brand-blue/90"
+                                  ? "bg-brand-blue text-on-brand hover:bg-brand-blue/90"
                                   : student.level?.includes("5")
                                     ? "bg-primary text-primary-foreground hover:bg-primary/90 font-black"
                                     : student.level?.includes("4")
-                                      ? "bg-chart-3 text-white hover:bg-chart-3/90 font-black"
+                                      ? "border-chart-3/20 bg-chart-3/10 text-chart-3 hover:bg-chart-3/20 font-black"
                                       : "bg-muted text-muted-foreground hover:bg-muted/90 font-black"
                             }`}
                           >
@@ -1388,7 +1394,7 @@ export function CampusManageDashboard() {
               <div className="min-w-0 flex-1">
                 <Tabs defaultValue="analytics" className="w-full">
                   <TabsList
-                    className="scrollbar-none mb-6 flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl bg-muted p-1"
+                    className="scrollbar-none mb-6 flex w-full justify-start overflow-x-auto"
                     data-tour-id="page:campus-manage:tabs"
                   >
                     {[
@@ -1407,11 +1413,11 @@ export function CampusManageDashboard() {
                       <TabsTrigger
                         key={tab.value}
                         value={tab.value}
-                        className="relative shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-card/50 data-[state=inactive]:hover:text-foreground inline-flex items-center gap-2"
+                        className="group/tab shrink-0"
                       >
                         <span>{tab.label}</span>
                         {typeof tab.badge === "number" && tab.badge > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning/15 px-1.5 text-[10px] font-bold text-warning">
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning/15 px-1.5 text-[10px] font-bold text-warning group-data-[state=active]/tab:bg-on-brand/20 group-data-[state=active]/tab:text-on-brand">
                             {tab.badge}
                           </span>
                         )}
@@ -1728,7 +1734,7 @@ export function CampusManageDashboard() {
                       </div>
                       <Button
                         onClick={() => router.push("/dashboard/manage-events")}
-                        className="w-full rounded-xl sm:w-auto"
+                        className="w-full sm:w-auto"
                       >
                         <Plus className="mr-2 h-4 w-4" />
                         Create Event
@@ -1744,21 +1750,20 @@ export function CampusManageDashboard() {
                             key={event.id}
                             className="group flex flex-col overflow-hidden border-border/60 p-0 gap-0 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl"
                           >
-                            {event.coverImage ? (
-                              <div className="relative aspect-video w-full overflow-hidden shrink-0">
-                                <Image
-                                  src={event.coverImage}
-                                  alt={event.title}
-                                  fill
-                                  sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                                />
-                              </div>
-                            ) : (
-                              <div className="flex aspect-video w-full items-center justify-center bg-muted/30 shrink-0">
-                                <CalendarDays className="h-10 w-10 text-muted-foreground/30" />
-                              </div>
-                            )}
+                            <div className="relative aspect-video w-full overflow-hidden shrink-0">
+                              <RemoteImage
+                                src={event.coverImage}
+                                alt={event.title}
+                                fill
+                                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                                className="object-cover transition-transform duration-500 group-hover:scale-105"
+                                fallback={
+                                  <div className="flex h-full w-full items-center justify-center bg-muted/30">
+                                    <CalendarDays className="h-10 w-10 text-muted-foreground/30" />
+                                  </div>
+                                }
+                              />
+                            </div>
 
                             <div className="flex flex-1 flex-col p-5">
                               <div className="mb-4">
@@ -1776,6 +1781,7 @@ export function CampusManageDashboard() {
                                   event.tags.map((tag) => (
                                     <Badge
                                       key={`${event.id}-${tag || "unnamed"}`}
+                                      variant="secondary"
                                       className={cn(
                                         "h-5 shrink-0 px-2 text-[9px] font-bold uppercase tracking-wider",
                                         chipColor(tag),
@@ -2090,19 +2096,18 @@ export function CampusManageDashboard() {
                               className="group relative flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4 transition-all duration-300 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5"
                             >
                               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-border/40 bg-muted shadow-sm transition-transform group-hover:scale-105">
-                                {member.profilePic ? (
-                                  <Image
-                                    src={member.profilePic}
-                                    alt={member.name}
-                                    width={64}
-                                    height={64}
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex h-full w-full items-center justify-center bg-primary/[0.03]">
-                                    <User className="h-8 w-8 text-primary/10" />
-                                  </div>
-                                )}
+                                <RemoteImage
+                                  src={member.profilePic}
+                                  alt={member.name}
+                                  width={64}
+                                  height={64}
+                                  className="h-full w-full object-cover"
+                                  fallback={
+                                    <div className="flex h-full w-full items-center justify-center bg-primary/[0.03]">
+                                      <User className="h-8 w-8 text-primary/10" />
+                                    </div>
+                                  }
+                                />
                               </div>
 
                               <div className="min-w-0 flex-1 space-y-1.5 pr-8">
@@ -2116,7 +2121,7 @@ export function CampusManageDashboard() {
                                   <div className="mt-0.5 flex flex-wrap gap-1">
                                     <Badge
                                       variant="secondary"
-                                      className="rounded-lg px-2 py-0 text-[9px] font-black uppercase tracking-widest"
+                                      className="px-2 py-0 text-[9px] font-black uppercase tracking-widest"
                                     >
                                       {getRoleLabel(member.role)}
                                     </Badge>
@@ -2208,7 +2213,7 @@ export function CampusManageDashboard() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-7 w-7 shrink-0 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                                  className="h-7 w-7 shrink-0"
                                   onClick={() => setEditingChapter(chapter)}
                                 >
                                   <MoreVertical className="h-4 w-4" />
@@ -2404,8 +2409,8 @@ export function CampusManageDashboard() {
                                   <div className="flex shrink-0 items-center gap-0.5">
                                     <Button
                                       size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 text-success hover:bg-success/10"
+                                      variant="plain"
+                                      className="h-7 w-7 text-success hover:bg-success/10 hover:text-success"
                                       disabled={
                                         isUpsertingSocial ||
                                         !socialValue.trim() ||
@@ -2502,8 +2507,8 @@ export function CampusManageDashboard() {
                                   </Button>
                                   <Button
                                     size="icon"
-                                    variant="ghost"
-                                    className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                                    variant="plain-destructive"
+                                    className="h-7 w-7"
                                     disabled={isDeletingSocial}
                                     title={`Remove ${platform.label}`}
                                     aria-label={`Remove ${platform.label}`}
@@ -2579,7 +2584,7 @@ export function CampusManageDashboard() {
                           </SelectContent>
                         </Select>
                         <Button
-                          variant="ghost"
+                          variant="plain"
                           size="sm"
                           className="h-7 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 hover:text-foreground"
                           onClick={() => setIsAddingNewSocial(false)}
@@ -2590,7 +2595,7 @@ export function CampusManageDashboard() {
                     ) : (
                       <Button
                         variant="outline"
-                        className="mt-2 h-10 w-full gap-2 rounded-xl border-dashed border-border/60 text-[11px] font-black uppercase tracking-widest transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.98]"
+                        className="mt-2 h-10 w-full gap-2 border-dashed border-border/60 text-[11px] font-black uppercase tracking-widest transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.98]"
                         onClick={() => setIsAddingNewSocial(true)}
                       >
                         <PlusCircle className="h-4 w-4" />

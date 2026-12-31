@@ -30,7 +30,11 @@ export function usePendingTasks(params: PendingTasksListParams = {}) {
     staleTime: 2 * 60 * 1000,
   });
 
-  useTaskQueryErrorToast(query.error, "Failed to load pending tasks.");
+  // With no rows to show, the table displays the error itself.
+  useTaskQueryErrorToast(
+    query.data ? query.error : null,
+    "Failed to load pending tasks.",
+  );
   return query;
 }
 

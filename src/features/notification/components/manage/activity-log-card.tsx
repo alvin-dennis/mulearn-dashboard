@@ -141,7 +141,7 @@ export function ActivityLogCard() {
             </div>
           ) : isError ? (
             <StateDisplay
-              variant="no-results"
+              variant="load-error"
               title="Couldn't load the activity log."
               description={getApiResponseError(error, {
                 fallback: "Something went wrong. Try again.",

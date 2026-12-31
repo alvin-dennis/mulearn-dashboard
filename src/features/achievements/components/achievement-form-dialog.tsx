@@ -21,6 +21,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
   SelectContent,
@@ -507,7 +508,7 @@ export function AchievementFormDialog({
                     Icon
                   </span>
                   {/* Mode toggle */}
-                  <div className="flex items-center rounded-md border text-xs overflow-hidden">
+                  <div className="flex items-center rounded-full border text-xs overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setIconMode("url")}
@@ -554,15 +555,12 @@ export function AchievementFormDialog({
                         </FormControl>
                         {field.value && (
                           <div className="mt-1 flex items-center gap-2">
-                            {/* biome-ignore lint/performance/noImgElement: preview image URL directly */}
-                            <img
+                            <RemoteImage
                               src={field.value}
                               alt="Icon preview"
+                              width={40}
+                              height={40}
                               className="size-10 rounded-md object-contain border border-border bg-muted/40"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).style.display =
-                                  "none";
-                              }}
                             />
                             <span className="text-xs text-muted-foreground">
                               Preview
@@ -610,9 +608,9 @@ export function AchievementFormDialog({
                         </div>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="plain"
                           size="sm"
-                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0"
+                          className="h-7 w-7 p-0 hover:text-destructive shrink-0"
                           onClick={clearFile}
                           aria-label="Remove file"
                         >

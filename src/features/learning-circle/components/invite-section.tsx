@@ -10,12 +10,12 @@
 "use client";
 
 import { Check, Mail, Search, Send, UserCheck, X } from "lucide-react";
-import Image from "next/image";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Spinner } from "@/components/ui/spinner";
 import { type UserResult, useSearch } from "@/hooks/use-search";
 import {
@@ -174,7 +174,7 @@ function InviteSearchForm({
       <Button
         type="submit"
         disabled={(!selectedUser && !searchQuery.trim()) || isPending}
-        className="h-11 px-4 gap-1.5 rounded-xl font-semibold text-[13px] shrink-0 cursor-pointer"
+        className="h-11 px-4 gap-1.5 font-semibold text-[13px] shrink-0 cursor-pointer"
       >
         {isPending ? (
           <Spinner className="h-4 w-4" />
@@ -222,7 +222,7 @@ export function InviteManagerCard({
   };
 
   return (
-    <div className="w-full rounded-2xl bg-card p-5 sm:p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-border flex flex-col gap-5">
+    <div className="w-full rounded-2xl bg-card p-5 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col gap-5">
       {/* ── Header ── */}
       <div className="flex flex-col gap-1">
         <h3 className="text-[16px] font-bold text-foreground">
@@ -242,20 +242,20 @@ export function InviteManagerCard({
       )}
 
       {/* ── Segmented Tabs Navigation ── */}
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1 border border-border/40 w-full">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-muted/60 p-1 border border-border/40 w-full">
         <button
           type="button"
           onClick={() => setActiveTab("sent")}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-1.5 sm:px-2 text-[11.5px] font-semibold transition-all duration-200 cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 rounded-full py-2 px-1.5 sm:px-2 text-[11.5px] font-semibold transition-all duration-200 cursor-pointer ${
             activeTab === "sent"
-              ? "bg-card text-foreground shadow-xs border border-border/50 font-bold"
+              ? "bg-brand-blue text-on-brand shadow font-bold"
               : "text-muted-foreground hover:text-foreground hover:bg-card/40"
           }`}
         >
           <Mail className="h-3.5 w-3.5 shrink-0" />
           <span className="whitespace-nowrap">Sent Invites</span>
           {sentInvites && sentInvites.length > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-warning/20 text-warning px-1 text-[9.5px] font-bold leading-none shrink-0">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-background text-foreground px-1 text-xs font-bold leading-none shrink-0">
               {sentInvites.length}
             </span>
           )}
@@ -265,16 +265,16 @@ export function InviteManagerCard({
           <button
             type="button"
             onClick={() => setActiveTab("requests")}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-1.5 sm:px-2 text-[11.5px] font-semibold transition-all duration-200 cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 rounded-full py-2 px-1.5 sm:px-2 text-[11.5px] font-semibold transition-all duration-200 cursor-pointer ${
               activeTab === "requests"
-                ? "bg-card text-foreground shadow-xs border border-border/50 font-bold"
+                ? "bg-brand-blue text-on-brand shadow font-bold"
                 : "text-muted-foreground hover:text-foreground hover:bg-card/40"
             }`}
           >
             <UserCheck className="h-3.5 w-3.5 shrink-0" />
             <span className="whitespace-nowrap">Join Requests</span>
             {joinRequests.length > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-warning/20 text-warning px-1 text-[9.5px] font-bold leading-none shrink-0">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-background text-foreground px-1 text-xs font-bold leading-none shrink-0">
                 {joinRequests.length}
               </span>
             )}
@@ -365,18 +365,18 @@ export function InviteManagerCard({
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="relative h-8 w-8 shrink-0">
-                        {profilePic ? (
-                          <Image
-                            src={profilePic}
-                            alt={displayName}
-                            fill
-                            className="rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#6366F1] to-[#4F46E5] text-[12px] font-bold text-primary-foreground">
-                            {displayName.charAt(0)}
-                          </div>
-                        )}
+                        <RemoteImage
+                          src={profilePic}
+                          alt={displayName}
+                          fill
+                          sizes="32px"
+                          className="rounded-full object-cover"
+                          fallback={
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-purple to-brand-blue text-[12px] font-bold text-on-brand">
+                              {displayName.charAt(0)}
+                            </div>
+                          }
+                        />
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-semibold text-foreground">
@@ -460,18 +460,18 @@ export function InviteManagerCard({
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="relative h-8 w-8 shrink-0">
-                      {req.profile_pic ? (
-                        <Image
-                          src={req.profile_pic}
-                          alt={req.full_name}
-                          fill
-                          className="rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#6366F1] to-[#4F46E5] text-[12px] font-bold text-primary-foreground">
-                          {req.full_name.charAt(0)}
-                        </div>
-                      )}
+                      <RemoteImage
+                        src={req.profile_pic}
+                        alt={req.full_name}
+                        fill
+                        sizes="32px"
+                        className="rounded-full object-cover"
+                        fallback={
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-purple to-brand-blue text-[12px] font-bold text-on-brand">
+                            {req.full_name.charAt(0)}
+                          </div>
+                        }
+                      />
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-[13px] font-semibold text-foreground">

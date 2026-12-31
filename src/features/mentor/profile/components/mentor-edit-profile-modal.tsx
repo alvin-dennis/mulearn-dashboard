@@ -12,7 +12,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, X } from "lucide-react";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -36,6 +35,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
   SelectContent,
@@ -288,20 +288,23 @@ export function MentorEditProfileModal({
               {/* Profile photo */}
               <div className="flex flex-wrap items-center gap-4">
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border bg-muted">
-                  {previewUrl || userProfile.profile_pic ? (
-                    <Image
-                      src={
-                        previewUrl ?? `${userProfile.profile_pic}?${Date.now()}`
-                      }
-                      alt="Profile"
-                      fill
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-muted-foreground">
-                      {userProfile.full_name?.charAt(0) ?? "?"}
-                    </div>
-                  )}
+                  <RemoteImage
+                    src={
+                      previewUrl ??
+                      (userProfile.profile_pic
+                        ? `${userProfile.profile_pic}?${Date.now()}`
+                        : null)
+                    }
+                    alt="Profile"
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-muted-foreground">
+                        {userProfile.full_name?.charAt(0) ?? "?"}
+                      </div>
+                    }
+                  />
                 </div>
                 <div>
                   <input
@@ -322,9 +325,9 @@ export function MentorEditProfileModal({
                   {previewUrl && (
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="plain-destructive"
                       size="sm"
-                      className="ml-2 text-destructive hover:text-destructive"
+                      className="ml-2"
                       onClick={() => {
                         setPreviewUrl(null);
                         form.setValue("profile_pic", undefined);

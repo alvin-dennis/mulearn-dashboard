@@ -11,6 +11,7 @@ import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDebounce } from "@/hooks/use-debounce";
+import { getApiResponseError } from "@/hooks/use-get-error";
 import {
   useCreateTaskType,
   useDeleteTaskType,
@@ -27,7 +28,7 @@ export default function TaskTypeView() {
 
   const debouncedSearch = useDebounce(searchInput, 500);
 
-  const { data, isLoading } = useTaskTypes({
+  const { data, isLoading, error, refetch } = useTaskTypes({
     page: currentPage,
     perPage,
     search: debouncedSearch,
@@ -137,11 +138,16 @@ export default function TaskTypeView() {
     setIsCsvDownloading(true);
     try {
       // Fetch up to 1000 items matching current search and sort
-      const { data: allData } = await refetchCsv();
-      if (!allData?.data) {
-        // Fetch failure is surfaced by useTaskQueryErrorToast inside useTaskTypes
+      const { data: allData, error: csvError } = await refetchCsv();
+      if (csvError) {
+        toast.error(
+          getApiResponseError(csvError, {
+            fallback: "Failed to load task types.",
+          }),
+        );
         return;
       }
+      if (!allData?.data) return;
 
       const headers = [
         "Title",
@@ -171,8 +177,6 @@ export default function TaskTypeView() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } catch {
-      // Handled by hook's query-error toast
     } finally {
       setIsCsvDownloading(false);
     }
@@ -202,7 +206,7 @@ export default function TaskTypeView() {
           }}
           className="h-8 w-8 p-0"
         >
-          <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
+          <Trash2 className="size-4" />
         </Button>
       </div>
     );
@@ -258,6 +262,9 @@ export default function TaskTypeView() {
           <Table
             rows={rows}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage="No task types found."
             page={currentPage}
             perPage={perPage}
             columnOrder={columns}

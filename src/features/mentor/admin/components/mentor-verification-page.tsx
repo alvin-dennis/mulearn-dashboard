@@ -73,6 +73,8 @@ export const CHANGE_REQUEST_COLUMNS = APPLICATION_COLUMNS.map((c) =>
 function MentorTable({
   items,
   isLoading,
+  error,
+  onRetry,
   showActions,
   columns,
   onSort,
@@ -88,6 +90,8 @@ function MentorTable({
 }: {
   items: MentorApplicationListItem[] | undefined;
   isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
   showActions: boolean;
   columns: typeof APPLICATION_COLUMNS;
   onSort: (column: string) => void;
@@ -136,7 +140,7 @@ function MentorTable({
     return null;
   };
 
-  if (!isLoading && (!items || items.length === 0)) {
+  if (!isLoading && !error && (!items || items.length === 0)) {
     return (
       <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-muted-foreground">
         <CheckCircle className="h-8 w-8" />
@@ -150,6 +154,8 @@ function MentorTable({
       <Table
         rows={rows}
         isLoading={isLoading}
+        error={error}
+        onRetry={onRetry}
         page={page}
         perPage={perPage}
         columnOrder={columns}
@@ -250,26 +256,40 @@ export function MentorVerificationPanel() {
   );
   const revokeAssignment = useRevokeMentorAssignment();
 
-  const { data: pending, isLoading: pendingLoading } = useMentorList({
+  const {
+    data: pending,
+    isLoading: pendingLoading,
+    error: pendingError,
+    refetch: refetchPending,
+  } = useMentorList({
     status: "PENDING",
     search: search || undefined,
     page: pendingPage,
     perPage,
     sortBy: pendingSort || undefined,
   });
-  const { data: all, isLoading: allLoading } = useMentorList({
+  const {
+    data: all,
+    isLoading: allLoading,
+    error: allError,
+    refetch: refetchAll,
+  } = useMentorList({
     search: search || undefined,
     page: allPage,
     perPage,
     sortBy: allSort || undefined,
   });
-  const { data: changeRequests, isLoading: changeRequestsLoading } =
-    useMentorChangeRequests({
-      search: search || undefined,
-      page: changeRequestsPage,
-      perPage,
-      sortBy: changeRequestsSort || undefined,
-    });
+  const {
+    data: changeRequests,
+    isLoading: changeRequestsLoading,
+    error: changeRequestsError,
+    refetch: refetchChangeRequests,
+  } = useMentorChangeRequests({
+    search: search || undefined,
+    page: changeRequestsPage,
+    perPage,
+    sortBy: changeRequestsSort || undefined,
+  });
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -339,6 +359,8 @@ export function MentorVerificationPanel() {
             <MentorTable
               items={pending?.data}
               isLoading={pendingLoading}
+              error={pendingError}
+              onRetry={() => refetchPending()}
               showActions
               columns={APPLICATION_COLUMNS}
               onSort={(column) => {
@@ -361,6 +383,8 @@ export function MentorVerificationPanel() {
             <MentorTable
               items={all?.data}
               isLoading={allLoading}
+              error={allError}
+              onRetry={() => refetchAll()}
               showActions
               columns={APPLICATION_COLUMNS}
               onSort={(column) => {
@@ -388,6 +412,8 @@ export function MentorVerificationPanel() {
             <MentorTable
               items={changeRequests?.data}
               isLoading={changeRequestsLoading}
+              error={changeRequestsError}
+              onRetry={() => refetchChangeRequests()}
               showActions
               columns={CHANGE_REQUEST_COLUMNS}
               onSort={(column) => {

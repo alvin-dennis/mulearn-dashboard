@@ -25,7 +25,7 @@ export function EventsGrid({
   if (events.length === 0) {
     return (
       <StateDisplay
-        variant="no-results"
+        variant={isManageView ? "no-events" : "no-results"}
         className="rounded-2xl border border-dashed border-border bg-muted/40"
         title={emptyTitle ?? (isManageView ? "No events yet" : undefined)}
         description={
@@ -36,13 +36,7 @@ export function EventsGrid({
         }
         action={
           isManageView && onCreateEvent ? (
-            <Button
-              variant="default"
-              className="rounded-xl"
-              onClick={onCreateEvent}
-            >
-              Create Event
-            </Button>
+            <Button onClick={onCreateEvent}>Create Event</Button>
           ) : null
         }
       />

@@ -1,7 +1,9 @@
 "use client";
 
 import * as AvatarPrimitive from "@radix-ui/react-avatar";
+import { getImageProps } from "next/image";
 import type * as React from "react";
+import { classifyImageSource } from "@/lib/image-hosts";
 import { cn } from "@/lib/utils";
 
 function Avatar({
@@ -16,7 +18,7 @@ function Avatar({
       data-slot="avatar"
       data-size={size}
       className={cn(
-        "group/avatar relative flex size-8 shrink-0 overflow-hidden rounded-full select-none data-[size=lg]:size-10 data-[size=sm]:size-6",
+        "group/avatar relative flex size-10 shrink-0 overflow-hidden rounded-full select-none data-[size=lg]:size-10 data-[size=sm]:size-6",
         className,
       )}
       {...props}
@@ -24,14 +26,32 @@ function Avatar({
   );
 }
 
+const AVATAR_IMAGE_SIZE = 128;
+
+/** Known hosts go through the image optimizer; others load as they are. */
+function getAvatarSource(src: string) {
+  if (classifyImageSource(src) !== "optimized") return { src };
+  const { props } = getImageProps({
+    src,
+    alt: "",
+    width: AVATAR_IMAGE_SIZE,
+    height: AVATAR_IMAGE_SIZE,
+  });
+  return { src: props.src, srcSet: props.srcSet };
+}
+
 function AvatarImage({
   className,
+  src,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  const source = typeof src === "string" && src ? getAvatarSource(src) : {};
+
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn("aspect-square size-full", className)}
+      {...source}
       {...props}
     />
   );

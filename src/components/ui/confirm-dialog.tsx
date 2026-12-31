@@ -45,9 +45,8 @@ export function ConfirmDialog({
 
   const getIconContainerStyles = () => {
     if (isDestructive) return "bg-destructive/10 text-destructive";
-    if (isWarning)
-      return "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400";
-    return "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400";
+    if (isWarning) return "bg-warning/10 text-warning";
+    return "bg-success/10 text-success";
   };
 
   return (

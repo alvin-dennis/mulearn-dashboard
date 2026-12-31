@@ -127,7 +127,7 @@ function ActionDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {isIssue ? (
-              <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+              <CheckCircle2 className="h-5 w-5 text-success" />
             ) : (
               <ShieldOff className="h-5 w-5 text-destructive" />
             )}
@@ -248,7 +248,7 @@ function AchievementRow({
           <Button
             size="sm"
             variant="outline"
-            className="flex-1 sm:flex-none text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+            className="flex-1 sm:flex-none text-success border-success/30 hover:bg-success/10 hover:text-success"
             onClick={() => onIssue?.(achievement)}
             data-testid={`issue-btn-${achievement.id}`}
           >
@@ -258,7 +258,7 @@ function AchievementRow({
           <Button
             size="sm"
             variant="outline"
-            className="flex-1 sm:flex-none text-destructive border-destructive/30 hover:bg-destructive/10"
+            className="flex-1 sm:flex-none text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
             onClick={() => onRevoke?.(achievement)}
             data-testid={`revoke-btn-${achievement.id}`}
           >
@@ -463,7 +463,7 @@ export function IssueRevokePanel() {
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 rounded-lg shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted"
+              className="size-8 shrink-0"
               onClick={() => {
                 setSelectedUser(null);
                 setSearchQuery("");

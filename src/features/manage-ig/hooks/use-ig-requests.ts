@@ -18,7 +18,7 @@ export function useIGRequests() {
   const [status, setStatus] = useState<string>("");
   const [sortBy, setSortBy] = useState("");
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: [
       "ig-requests",
       { pageIndex: page, perPage, search, status, sortBy },
@@ -76,6 +76,7 @@ export function useIGRequests() {
   return {
     requests: data?.data || [],
     isLoading,
+    error,
     page,
     perPage,
     totalCount: data?.pagination?.count || 0,

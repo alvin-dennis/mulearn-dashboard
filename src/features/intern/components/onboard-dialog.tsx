@@ -222,7 +222,7 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
         </DialogHeader>
 
         {/* Mode Switcher */}
-        <div className="flex p-1 bg-background/50 border border-border/40 rounded-xl mt-4 mb-3">
+        <div className="flex p-1 bg-background/50 border border-border/40 rounded-full mt-4 mb-3">
           <button
             type="button"
             onClick={() => {
@@ -230,9 +230,9 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
               setImportResponse(null);
               setSelectedFile(null);
             }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all duration-200 ${
+            className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all duration-200 ${
               mode === "single"
-                ? "bg-brand-blue text-primary-foreground shadow-md"
+                ? "bg-brand-blue text-on-brand shadow-md"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -245,9 +245,9 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
               setImportResponse(null);
               setSelectedFile(null);
             }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all duration-200 ${
+            className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all duration-200 ${
               mode === "bulk"
-                ? "bg-brand-blue text-primary-foreground shadow-md"
+                ? "bg-brand-blue text-on-brand shadow-md"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -444,7 +444,7 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
                 type="submit"
                 variant="default"
                 disabled={onboardMutation.isPending}
-                className="gap-2 text-xs h-10 shadow-lg rounded-full bg-brand-blue text-primary-foreground hover:bg-brand-blue/90"
+                className="gap-2 text-xs h-10 shadow-lg rounded-full"
               >
                 {onboardMutation.isPending ? "Onboarding..." : "Onboard"}
               </Button>
@@ -473,7 +473,7 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
                   onClick={() => downloadTemplateMutation.mutate()}
                   disabled={downloadTemplateMutation.isPending}
                   variant="outline"
-                  className="h-9 px-3.5 text-xs font-semibold text-brand-blue border-brand-blue/20 hover:bg-brand-blue/10 rounded-xl"
+                  className="h-9 px-3.5 text-xs font-semibold border-brand-blue/20"
                 >
                   {downloadTemplateMutation.isPending ? (
                     <Spinner className="size-3.5 animate-spin mr-1.5" />
@@ -612,7 +612,7 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
                   type="submit"
                   variant="default"
                   disabled={bulkImportMutation.isPending || !selectedFile}
-                  className="gap-2 text-xs h-10 shadow-lg rounded-full bg-brand-blue text-primary-foreground hover:bg-brand-blue/90"
+                  className="gap-2 text-xs h-10 shadow-lg rounded-full"
                 >
                   {bulkImportMutation.isPending ? (
                     <>

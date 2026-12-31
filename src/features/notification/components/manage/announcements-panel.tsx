@@ -135,7 +135,7 @@ export function AnnouncementsPanel() {
     if (all.length === 0) {
       return (
         <StateDisplay
-          variant="no-results"
+          variant="no-notifications"
           title="No announcements yet"
           description="Announcements show in the notification bell for everyone they reach, until they expire."
           action={
@@ -228,7 +228,7 @@ export function AnnouncementsPanel() {
         <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center">
           <fieldset
             aria-label="Status"
-            className="inline-flex h-9 w-fit items-center rounded-lg bg-muted p-[3px]"
+            className="inline-flex w-fit items-center gap-1 rounded-full bg-muted p-1"
           >
             {ANNOUNCEMENT_STATUSES.map((s) => (
               <button
@@ -237,15 +237,15 @@ export function AnnouncementsPanel() {
                 aria-pressed={status === s}
                 onClick={() => update(() => setStatus(s))}
                 className={cn(
-                  "inline-flex h-full items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   status === s
-                    ? "bg-background text-foreground shadow-sm dark:bg-input"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-brand-blue text-on-brand shadow"
+                    : "text-foreground/70 hover:text-foreground",
                 )}
               >
                 {ANNOUNCEMENT_STATUS_LABELS[s]}
                 {!isLoading && (
-                  <span className="text-xs tabular-nums text-muted-foreground">
+                  <span className="text-xs tabular-nums">
                     {counts[s].toLocaleString()}
                   </span>
                 )}
@@ -293,7 +293,7 @@ export function AnnouncementsPanel() {
                     <Button
                       variant="plain"
                       size="icon"
-                      className="shrink-0 rounded-md border border-input"
+                      className="shrink-0 border border-input"
                       aria-label="More actions"
                       disabled={isDeletingAll}
                     >

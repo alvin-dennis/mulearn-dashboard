@@ -26,7 +26,7 @@ export function GritMeterItem() {
   return (
     <div className="flex items-center justify-between p-5 hover:bg-muted/20 transition-colors">
       <div className="flex items-start gap-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
           <Flame className="h-5 w-5" />
         </div>
         <div className="space-y-1">
@@ -35,14 +35,7 @@ export function GritMeterItem() {
             {isLoading ? (
               <Spinner className="h-3.5 w-3.5 text-muted-foreground" />
             ) : (
-              <Badge
-                variant={isEnabled ? "default" : "secondary"}
-                className={
-                  isEnabled
-                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
-                    : "bg-muted text-muted-foreground"
-                }
-              >
+              <Badge variant={isEnabled ? "success" : "secondary"}>
                 {isEnabled ? "Enabled" : "Disabled"}
               </Badge>
             )}

@@ -16,9 +16,9 @@
 "use client";
 
 import { Award } from "lucide-react";
-import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { resolveMediaUrl } from "@/lib/utils";
 import type { UserAchievement } from "../schemas";
 import { AchievementDetailModal } from "./achievement-detail-modal";
@@ -97,23 +97,20 @@ export function AchievementCard({
         <div className="flex flex-1 flex-col items-center px-6 pt-9 pb-6">
           {/* Circular icon */}
           <div className="mb-5 h-36 w-36 shrink-0 overflow-hidden rounded-full border-2 border-border/60 bg-muted shadow-sm ring-4 ring-primary/5 transition-all duration-300 group-hover:ring-primary/15 group-hover:shadow-md">
-            {resolvedImageSrc ? (
-              <div className="relative h-full w-full">
-                <Image
-                  src={resolvedImageSrc}
-                  alt={achievementData.achievement_name}
-                  fill
-                  className="object-contain"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-muted">
-                <Award className="h-12 w-12 text-muted-foreground/60" />
-              </div>
-            )}
+            <div className="relative h-full w-full">
+              <RemoteImage
+                src={resolvedImageSrc}
+                alt={achievementData.achievement_name}
+                fill
+                sizes="144px"
+                className="object-contain"
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center bg-muted">
+                    <Award className="h-12 w-12 text-muted-foreground/60" />
+                  </div>
+                }
+              />
+            </div>
           </div>
 
           {/* Title + description */}
@@ -143,7 +140,7 @@ export function AchievementCard({
                     ? "View verifiable credential"
                     : "Issue verifiable credential"
                 }
-                className="h-10 w-full rounded-xl text-sm font-semibold bg-brand-blue text-primary-foreground hover:bg-brand-blue/90 shadow-xs border border-transparent transition-all duration-300"
+                className="h-10 w-full text-sm font-semibold bg-brand-blue text-on-brand hover:bg-brand-blue/90 shadow-xs border border-transparent transition-all duration-300"
               >
                 {vc_url ? "View VC" : "Issue VC"}
               </Button>
@@ -155,7 +152,7 @@ export function AchievementCard({
                   setShowModal(true);
                 }}
                 aria-label="View credential"
-                className="h-10 w-full rounded-xl text-sm font-semibold"
+                className="h-10 w-full text-sm font-semibold"
               >
                 View Credential
               </Button>

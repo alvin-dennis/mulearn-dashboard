@@ -142,9 +142,7 @@ export function TaskTemplatesModal({
                       >
                         {template.type_title || "ASSIGNMENT"}
                       </Badge>
-                      <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/20 font-semibold hover:bg-amber-500/20">
-                        {template.karma} Karma
-                      </Badge>
+                      <Badge variant="warning">{template.karma} Karma</Badge>
                     </div>
                   </CardContent>
                   <CardFooter className="pt-4 pb-4 border-t bg-muted/10 flex items-center justify-between gap-3">
@@ -156,9 +154,8 @@ export function TaskTemplatesModal({
                       Use Template
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="plain-destructive"
                       size="icon"
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       onClick={() => handleDelete(template.id, template.title)}
                       title="Delete template"
                     >

@@ -22,10 +22,10 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Spinner } from "@/components/ui/spinner";
 import {
   useCircleDetail,
@@ -53,15 +53,14 @@ interface CircleDetailProps {
   circleId: string;
 }
 
-// TODO: no semantic token — avatar palette colors need design decision; using chart/semantic approximations
 function getAvatarColor(name: string) {
   const colors = [
-    "bg-chart-1 text-primary-foreground",
-    "bg-[#10B981] text-primary-foreground",
-    "bg-warning text-primary-foreground",
-    "bg-destructive text-primary-foreground",
-    "bg-brand-purple text-primary-foreground",
-    "bg-[#06B6D4] text-primary-foreground",
+    "bg-brand-blue text-on-brand",
+    "bg-success text-on-brand",
+    "bg-warning text-on-brand",
+    "bg-destructive text-destructive-foreground",
+    "bg-brand-purple text-on-brand",
+    "bg-chart-3 text-primary-foreground",
   ];
   const hash = name.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
   return colors[hash % colors.length];
@@ -151,13 +150,13 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
         {/* ════ LEFT COLUMN ════ */}
         <div className="flex-1 space-y-8 min-w-0">
           {/* ── Main Info Card ── */}
-          <div className="rounded-[24px] bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_20px_rgba(0,0,0,0.02)] border border-border">
+          <div className="rounded-[24px] bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_20px] shadow-overlay/2 border border-border">
             {/* Top Bar: Avrio - Branding */}
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-border">
               <span className="min-w-0 truncate text-[15px] font-bold text-foreground">
                 Learning Circle — {circle.ig ?? "General"}
               </span>
-              <span className="shrink-0 inline-flex rounded-lg border border-border px-3 py-1 text-[12px] font-semibold text-foreground">
+              <span className="shrink-0 inline-flex rounded-full border border-border px-3 py-1 text-[12px] font-semibold text-foreground">
                 Active
               </span>
             </div>
@@ -166,12 +165,12 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
             <div className="flex items-center justify-between mt-5">
               <div className="flex items-center gap-3">
                 {permissions.role ? (
-                  <span className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-semibold text-foreground">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[13px] font-semibold text-foreground">
                     <Check className="h-4 w-4 text-success" />
                     {`Joined as ${permissions.role === "lead" ? "Lead" : "Member"}`}
                   </span>
                 ) : isPendingJoin ? (
-                  <span className="inline-flex items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-[13px] font-semibold text-warning">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-[13px] font-semibold text-warning">
                     <Clock className="h-4 w-4 text-warning" />
                     Requested
                   </span>
@@ -236,20 +235,20 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
                   className="flex min-w-0 -space-x-1.5 hover:opacity-80 transition-opacity cursor-pointer"
                 >
                   <div className="relative h-7 w-7 rounded-full border-2 border-card bg-muted overflow-hidden">
-                    {circleLead.profile_pic ? (
-                      <Image
-                        src={circleLead.profile_pic}
-                        alt={circleLead.full_name}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div
-                        className={`flex h-full w-full items-center justify-center text-[10px] font-bold ${getAvatarColor(circleLead.full_name)}`}
-                      >
-                        {circleLead.full_name.charAt(0)}
-                      </div>
-                    )}
+                    <RemoteImage
+                      src={circleLead.profile_pic}
+                      alt={circleLead.full_name}
+                      fill
+                      sizes="28px"
+                      className="object-cover"
+                      fallback={
+                        <div
+                          className={`flex h-full w-full items-center justify-center text-[10px] font-bold ${getAvatarColor(circleLead.full_name)}`}
+                        >
+                          {circleLead.full_name.charAt(0)}
+                        </div>
+                      }
+                    />
                   </div>
                   <span className="ml-3 min-w-0 truncate text-[14px] font-semibold text-foreground self-center hover:text-primary transition-colors">
                     {circleLead.full_name}
@@ -390,7 +389,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
         {/* ════ RIGHT COLUMN (Sidebar) ════ */}
         <div className="w-full lg:w-[320px] shrink-0 space-y-6">
           {/* ── Members Card ── */}
-          <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-border flex flex-col">
+          <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col">
             <h3 className="text-[16px] font-bold text-foreground mb-5">
               Members
             </h3>
@@ -412,7 +411,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
             <button
               type="button"
               onClick={() => setShowTransferLeadModal(true)}
-              className="group flex w-full items-center justify-between rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-border transition-all hover:bg-warning/5 hover:border-warning/20 active:scale-[0.98]"
+              className="group flex w-full items-center justify-between rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-border transition-all hover:bg-warning/5 hover:border-warning/20 active:scale-[0.98]"
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-warning/10 border border-warning/20">
@@ -427,7 +426,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
           )}
 
           {permissions.canDeleteCircle && (
-            <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-destructive/20 flex flex-col items-center justify-between sm:flex-row gap-4">
+            <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-destructive/20 flex flex-col items-center justify-between sm:flex-row gap-4">
               <div className="flex min-w-0 flex-1 flex-col text-center sm:text-left">
                 <span className="text-[14px] font-semibold text-foreground">
                   Delete Circle
@@ -446,7 +445,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
           )}
 
           {permissions.role === "member" && (
-            <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-border flex flex-col items-center justify-between sm:flex-row gap-4">
+            <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col items-center justify-between sm:flex-row gap-4">
               <div className="flex min-w-0 flex-1 flex-col text-center sm:text-left">
                 <span className="text-[14px] font-semibold text-foreground">
                   Leave Circle

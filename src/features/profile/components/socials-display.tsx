@@ -65,7 +65,6 @@ const MediumLogo = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-// TODO: social icon brand colors are per-platform brand identities — leave as-is per design-system exception
 const socialLinks: {
   key: keyof SocialFormValues;
   icon: SocialIcon;
@@ -78,56 +77,56 @@ const socialLinks: {
     icon: Github,
     baseUrl: "https://github.com/",
     placeholder: "GitHub username",
-    color: "#333",
+    color: "var(--foreground)",
   },
   {
     key: "linkedin",
     icon: Linkedin,
     baseUrl: "https://linkedin.com/in/",
     placeholder: "LinkedIn username",
-    color: "#0077B5",
+    color: "var(--social-linkedin)",
   },
   {
     key: "instagram",
     icon: Instagram,
     baseUrl: "https://instagram.com/",
     placeholder: "Instagram username",
-    color: "#E4405F",
+    color: "var(--social-instagram)",
   },
   {
     key: "facebook",
     icon: Facebook,
     baseUrl: "https://facebook.com/",
     placeholder: "Facebook username",
-    color: "#1877F2",
+    color: "var(--social-facebook)",
   },
   {
     key: "behance",
     icon: BehanceLogo,
     baseUrl: "https://behance.net/",
     placeholder: "Behance username",
-    color: "#1769FF",
+    color: "var(--social-behance)",
   },
   {
     key: "dribble",
     icon: Dribbble,
     baseUrl: "https://dribbble.com/",
     placeholder: "Dribbble username",
-    color: "#EA4C89",
+    color: "var(--social-dribbble)",
   },
   {
     key: "stackoverflow",
     icon: StackOverflowLogo,
     baseUrl: "https://stackoverflow.com/users/",
     placeholder: "Stack Overflow user ID",
-    color: "#F48024",
+    color: "var(--social-stackoverflow)",
   },
   {
     key: "medium",
     icon: MediumLogo,
     baseUrl: "https://medium.com/@",
     placeholder: "Medium username",
-    color: "#000",
+    color: "var(--foreground)",
   },
 ];
 

@@ -155,7 +155,12 @@ export function ManageInternsPageClient() {
   };
 
   // Queries & Mutations
-  const { data: listData, isLoading: isListLoading } = useManageInternsList({
+  const {
+    data: listData,
+    isLoading: isListLoading,
+    error: listError,
+    refetch: refetchList,
+  } = useManageInternsList({
     page,
     perPage,
     search: debouncedSearch || undefined,
@@ -263,7 +268,7 @@ export function ManageInternsPageClient() {
           row.is_lead ? (
             <Badge
               variant="outline"
-              className="gap-1 font-semibold text-amber-500 border-amber-500/30 bg-amber-500/5"
+              className="gap-1 font-semibold text-warning border-warning/30 bg-warning/5"
             >
               <Crown className="w-3 h-3" />
               Intern Lead
@@ -530,7 +535,7 @@ export function ManageInternsPageClient() {
                     </SelectItem>
                     <SelectItem
                       value="INTERN_LEAD"
-                      className="text-xs text-amber-500"
+                      className="text-xs text-warning"
                     >
                       ⭐ Intern Lead
                     </SelectItem>
@@ -569,7 +574,7 @@ export function ManageInternsPageClient() {
                   <Button
                     variant="outline"
                     onClick={() => setReassignOpen(true)}
-                    className="h-10 px-4 rounded-xl font-semibold shrink-0"
+                    className="h-10 px-4 font-semibold shrink-0"
                   >
                     Reassign ({selected.size})
                   </Button>
@@ -580,7 +585,7 @@ export function ManageInternsPageClient() {
                     await exportCsv(filters);
                   }}
                   disabled={isExporting}
-                  className="h-10 px-4 rounded-xl border-2 border-brand-blue text-brand-blue hover:bg-linear-to-r hover:bg-brand-blue hover:text-primary-foreground font-semibold cursor-pointer transition-all duration-300 w-auto shrink-0"
+                  className="h-10 px-4 font-semibold w-auto shrink-0"
                 >
                   <Download className="mr-2 size-4" />
                   Export CSV
@@ -592,6 +597,13 @@ export function ManageInternsPageClient() {
           <Table
             rows={rows}
             isLoading={isListLoading}
+            error={listError}
+            onRetry={() => refetchList()}
+            emptyMessage={
+              isClientFiltered
+                ? "No interns with this role on this page."
+                : undefined
+            }
             page={page}
             perPage={perPage}
             columnOrder={tableColumns}
@@ -607,7 +619,6 @@ export function ManageInternsPageClient() {
                     size="icon-sm"
                     variant="ghost"
                     onClick={() => setDetailUserId(String(intern.user))}
-                    className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                     title="View Intern"
                   >
                     <Eye className="size-4" />
@@ -616,7 +627,6 @@ export function ManageInternsPageClient() {
                     size="icon-sm"
                     variant="ghost"
                     onClick={() => setUpdateIntern(intern)}
-                    className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                     title="Edit Intern"
                   >
                     <Pencil className="size-4" />
@@ -626,7 +636,7 @@ export function ManageInternsPageClient() {
                       size="icon-sm"
                       variant="ghost"
                       onClick={() => setActivateIntern(intern)}
-                      className="rounded-md text-success hover:bg-success/10 hover:text-success"
+                      className="text-success hover:bg-success/10 hover:text-success"
                       title="Set Active"
                     >
                       <CheckCircle2 className="size-4 text-success" />
@@ -634,9 +644,8 @@ export function ManageInternsPageClient() {
                   )}
                   <Button
                     size="icon-sm"
-                    variant="ghost"
+                    variant="plain-destructive"
                     onClick={() => setDeactivateIntern(intern)}
-                    className="rounded-md text-destructive hover:bg-destructive/10 hover:text-destructive"
                     title="Remove from program"
                   >
                     <Shield className="size-4 text-destructive" />

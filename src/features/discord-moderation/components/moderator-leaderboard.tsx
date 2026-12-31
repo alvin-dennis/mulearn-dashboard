@@ -52,7 +52,7 @@ export function ModeratorLeaderboard({ option }: ModeratorLeaderboardProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const perPage = 10;
 
-  const { data, isLoading } = useModeratorBoard({
+  const { data, isLoading, error, refetch } = useModeratorBoard({
     option,
     pageIndex: currentPage,
     perPage,
@@ -69,6 +69,8 @@ export function ModeratorLeaderboard({ option }: ModeratorLeaderboardProps) {
     <Table
       rows={rows}
       isLoading={isLoading}
+      error={error}
+      onRetry={() => refetch()}
       page={currentPage}
       perPage={perPage}
       columnOrder={COLUMN_ORDER}

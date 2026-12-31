@@ -22,8 +22,8 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { resolveEventTypeValue } from "../hooks";
 import type { EventListItem, OrganizerInfo } from "../types";
 import { EventStatusBadge } from "./event-status-badge";
@@ -171,7 +171,7 @@ export function EventCard({ event, isManageView, onView }: EventCardProps) {
       ) : null}
 
       <div className="relative aspect-[4/5] w-full overflow-hidden">
-        <Image
+        <RemoteImage
           src={event.cover_image ?? "/images/fallback.webp"}
           alt={event.title}
           fill
@@ -180,8 +180,8 @@ export function EventCard({ event, isManageView, onView }: EventCardProps) {
           className="object-cover"
         />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/45 to-transparent" />
-        <div className="absolute inset-0 bg-foreground/35 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        <div className="absolute inset-0 bg-gradient-to-t from-overlay/90 via-overlay/45 to-transparent" />
+        <div className="absolute inset-0 bg-overlay/35 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
         {/* Top-left stickers: event type + cluster */}
         <div className="absolute left-3 top-3 z-30 flex flex-col gap-1.5 pointer-events-none">
@@ -209,7 +209,7 @@ export function EventCard({ event, isManageView, onView }: EventCardProps) {
           </div>
         ) : null}
 
-        <div className="absolute inset-x-0 bottom-0 z-30 p-4 text-primary-foreground pointer-events-none">
+        <div className="absolute inset-x-0 bottom-0 z-30 p-4 text-on-overlay pointer-events-none">
           <p className="text-[11px] opacity-80">{formattedDate}</p>
           <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-tight">
             {event.title}
@@ -231,7 +231,7 @@ export function EventCard({ event, isManageView, onView }: EventCardProps) {
                 ) : null}
               </div>
             ) : isEnded ? (
-              <span className="rounded-full bg-primary-foreground/15 px-3 py-1 text-xs font-medium text-primary-foreground/80 backdrop-blur-sm">
+              <span className="rounded-full bg-on-overlay/15 px-3 py-1 text-xs font-medium text-on-overlay/80 backdrop-blur-sm">
                 Event Ended
               </span>
             ) : (
@@ -240,12 +240,13 @@ export function EventCard({ event, isManageView, onView }: EventCardProps) {
                   eventId={event.id}
                   status={event.viewer_interest_status}
                   count={event.interest_count}
+                  onPhoto
                 />
               </div>
             )}
 
             {event.min_karma != null && !isEnded ? (
-              <div className="flex items-center gap-1 rounded-md bg-primary-foreground/15 px-2 py-1 text-xs backdrop-blur-sm">
+              <div className="flex items-center gap-1 rounded-full bg-on-overlay/15 px-2 py-1 text-xs backdrop-blur-sm">
                 <Lock className="h-3 w-3" />
                 <span>{event.min_karma.toLocaleString()}</span>
               </div>

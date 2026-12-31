@@ -783,18 +783,12 @@ export function UserRoleAssignment({
         {role && (
           <div className="flex-1 px-6 pb-6 overflow-y-auto scrollbar-thin">
             <Tabs defaultValue="single" className="w-full">
-              <TabsList className="mb-4 w-full rounded-xl">
-                <TabsTrigger value="single" className="flex-1 rounded-xl">
-                  Single
-                </TabsTrigger>
+              <TabsList className="mb-4 w-full">
+                <TabsTrigger value="single">Single</TabsTrigger>
                 {!isMentorRole && (
-                  <TabsTrigger value="bulk-add" className="flex-1 rounded-xl">
-                    Bulk Add
-                  </TabsTrigger>
+                  <TabsTrigger value="bulk-add">Bulk Add</TabsTrigger>
                 )}
-                <TabsTrigger value="bulk-remove" className="flex-1 rounded-xl">
-                  Bulk Remove
-                </TabsTrigger>
+                <TabsTrigger value="bulk-remove">Bulk Remove</TabsTrigger>
               </TabsList>
 
               <TabsContent value="single">

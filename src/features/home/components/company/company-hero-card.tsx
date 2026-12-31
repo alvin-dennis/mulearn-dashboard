@@ -13,20 +13,20 @@ export function CompanyHeroCard({ isVerified }: Props) {
     <div className="flex flex-col gap-6 rounded-2xl bg-brand-blue p-6 md:flex-row md:items-center md:justify-between">
       <div className="space-y-4 w-full">
         <div className="flex items-center justify-between">
-          <div className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-white">
+          <div className="inline-flex items-center rounded-full bg-on-brand/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-on-brand">
             Company Dashboard
           </div>
           {isVerified && (
-            <div className="flex items-center gap-1.5 text-white">
+            <div className="flex items-center gap-1.5 text-on-brand">
               <CheckCircle2 className="size-4" />
               <span className="text-sm font-medium">Verified Company</span>
             </div>
           )}
         </div>
-        <h1 className="text-3xl font-black leading-tight text-white">
+        <h1 className="text-3xl font-black leading-tight text-on-brand">
           Find your next hire.
         </h1>
-        <p className="max-w-sm text-sm text-white/70">
+        <p className="max-w-sm text-sm text-on-brand/70">
           Post jobs with karma and level filters — reach talent that&apos;s
           actually ready.
         </p>
@@ -35,7 +35,8 @@ export function CompanyHeroCard({ isVerified }: Props) {
           <div className="flex flex-wrap gap-3">
             <Button
               asChild
-              className="border-transparent bg-white text-brand-blue shadow-sm hover:bg-white/90 hover:text-brand-blue"
+              variant="inverted"
+              className="shadow-sm hover:shadow-sm"
             >
               <Link href="/dashboard/company/jobs/create">
                 <Plus className="size-4" />
@@ -45,7 +46,7 @@ export function CompanyHeroCard({ isVerified }: Props) {
             <Button
               asChild
               variant="outline"
-              className="border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              className="border-on-brand/50 bg-transparent text-on-brand hover:bg-on-brand/10 hover:text-on-brand"
             >
               <Link href="/dashboard/talent-pool">
                 <Users className="size-4" />

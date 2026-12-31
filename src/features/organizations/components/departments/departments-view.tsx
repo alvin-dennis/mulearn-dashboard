@@ -10,6 +10,7 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getApiResponseError } from "@/hooks/use-get-error";
 import {
   useCreateDepartment,
   useDeleteDepartment,
@@ -28,7 +29,7 @@ export default function DepartmentsView() {
   const [sort, setSort] = useState("");
 
   // ─── Data ───────────────────────────────────────────────────────────────────
-  const { data, isLoading, isFetching } = useDepartments({
+  const { data, isLoading, isFetching, error, refetch } = useDepartments({
     page: currentPage,
     perPage,
     search: searchInput,
@@ -121,7 +122,15 @@ export default function DepartmentsView() {
   const handleCsvDownload = async () => {
     setIsCsvDownloading(true);
     try {
-      const { data: allData } = await refetchCsv();
+      const { data: allData, error: csvError } = await refetchCsv();
+      if (csvError) {
+        toast.error(
+          getApiResponseError(csvError, {
+            fallback: "Failed to load departments.",
+          }),
+        );
+        return;
+      }
       if (!allData?.data?.length) {
         toast.error("No data available to export");
         return;
@@ -140,8 +149,6 @@ export default function DepartmentsView() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } catch {
-      // Handled by useDepartments' useOrgQueryErrorToast effect
     } finally {
       setIsCsvDownloading(false);
     }
@@ -225,6 +232,9 @@ export default function DepartmentsView() {
           <Table
             rows={rows}
             isLoading={isLoading || isFetching}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage="No departments found."
             page={currentPage}
             perPage={perPage}
             columnOrder={COLUMNS}

@@ -633,7 +633,7 @@ export function TimesheetPageClient() {
                         type="submit"
                         size="lg"
                         disabled={isSubmitting || isOnLeave}
-                        className="w-full text-sm shadow-[0_8px_16px_rgba(46,133,254,0.25)] font-bold rounded-full"
+                        className="w-full text-sm font-bold"
                       >
                         {isSubmitting ? (
                           <>
@@ -675,24 +675,24 @@ export function TimesheetPageClient() {
                 <div className="flex items-center gap-1">
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="plain"
                     onClick={() => navigateMonth(-1)}
                     disabled={
                       onboardingMonthStart !== null &&
                       new Date(year, month, 1).getTime() <=
                         onboardingMonthStart.getTime()
                     }
-                    className="p-1.5 rounded-lg transition-colors text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1.5 disabled:opacity-30 disabled:cursor-not-allowed"
                     aria-label="Previous month"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="plain"
                     onClick={() => navigateMonth(1)}
                     disabled={new Date(year, month + 1, 1) > today}
-                    className="p-1.5 rounded-lg transition-colors text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1.5 disabled:opacity-30 disabled:cursor-not-allowed"
                     aria-label="Next month"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -759,7 +759,7 @@ export function TimesheetPageClient() {
                       "bg-muted/30 text-muted-foreground/50 border-transparent";
                     if (day.status === "submitted") {
                       styles =
-                        "bg-success/20 text-success border-success/30 shadow-[0_0_10px_rgba(76,175,80,0.1)]";
+                        "bg-success/20 text-success border-success/30 shadow-[0_0_10px_color-mix(in_srgb,var(--success)_10%,transparent)]";
                     } else if (day.status === "missing") {
                       styles =
                         "bg-destructive/10 text-destructive border-destructive/20";

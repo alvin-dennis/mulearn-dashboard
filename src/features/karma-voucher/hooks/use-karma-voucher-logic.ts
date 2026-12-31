@@ -57,7 +57,12 @@ export function useKarmaVoucherLogic() {
     useDownloadTemplate();
 
   // ─── Data Fetching ────────────────────────────────────────────────────────
-  const { data, isLoading: isDataLoading } = useKarmaVouchers({
+  const {
+    data,
+    isLoading: isDataLoading,
+    error,
+    refetch,
+  } = useKarmaVouchers({
     page: currentPage,
     perPage,
     search,
@@ -178,6 +183,8 @@ export function useKarmaVoucherLogic() {
     // Data & State
     rows,
     isLoading: isDataLoading || isDeleting,
+    error,
+    refetch,
     currentPage,
     perPage,
     sort,

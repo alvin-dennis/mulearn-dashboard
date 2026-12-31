@@ -46,7 +46,7 @@ export function RoleVerificationTable({
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("");
 
-  const { data, isLoading } = useRoleVerifications({
+  const { data, isLoading, error, refetch } = useRoleVerifications({
     pageIndex: page,
     perPage: perPage,
     search: search.trim(),
@@ -98,6 +98,13 @@ export function RoleVerificationTable({
       <Table
         rows={tableRows}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
+        emptyMessage={
+          search.trim()
+            ? "No requests match your search."
+            : `No ${roleTitle} requests to show.`
+        }
         page={page}
         perPage={perPage}
         columnOrder={ROLE_REQUEST_COLUMNS}

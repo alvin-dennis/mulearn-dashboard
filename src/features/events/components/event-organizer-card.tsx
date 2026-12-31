@@ -1,5 +1,5 @@
 import { Building2 } from "lucide-react";
-import Image from "next/image";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { organizerTypeLabel } from "../hooks";
 import type { EventDetail } from "../types";
 
@@ -25,22 +25,22 @@ export function EventOrganizerCard({
         <h2 className="text-base font-bold text-foreground">Organizer</h2>
       </div>
       <div className="flex items-center gap-3 px-5 pb-5">
-        {organizerLogo ? (
-          <div className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-background">
-            <Image
-              src={organizerLogo}
-              alt={organizerName}
-              fill
-              className="object-cover"
-            />
-          </div>
-        ) : (
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary">
-            <span className="text-sm font-black text-primary-foreground">
-              {initials}
-            </span>
-          </div>
-        )}
+        <div className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-background">
+          <RemoteImage
+            src={organizerLogo}
+            alt={organizerName}
+            fill
+            sizes="48px"
+            className="object-cover"
+            fallback={
+              <div className="flex size-full items-center justify-center bg-primary">
+                <span className="text-sm font-black text-primary-foreground">
+                  {initials}
+                </span>
+              </div>
+            }
+          />
+        </div>
         <div className="min-w-0">
           <p
             title={organizerName}

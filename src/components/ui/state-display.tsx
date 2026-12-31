@@ -31,6 +31,8 @@ interface StateConfigEntry {
   defaultTitle: string;
   /** μLearn-aligned default supporting copy; features may override per-context. */
   defaultDescription: string;
+  /** Storyset art: its free licence requires a visible credit. */
+  storyset?: boolean;
 }
 
 /**
@@ -65,6 +67,46 @@ export const STATE_ILLUSTRATIONS = {
     defaultTitle: "No tasks available",
     defaultDescription:
       "There are currently no tasks listed in this view. New tasks will appear here once created.",
+  },
+  "no-access": {
+    src: "/images/illustrations/no-access.svg",
+    width: 500,
+    height: 500,
+    defaultTitle: "You don't have access to this yet",
+    defaultDescription: "Ask an admin if you think you should.",
+    storyset: true,
+  },
+  "load-error": {
+    src: "/images/illustrations/load-error.svg",
+    width: 500,
+    height: 500,
+    defaultTitle: "This didn't load",
+    defaultDescription: "Something went wrong. Try again.",
+    storyset: true,
+  },
+  "no-events": {
+    src: "/images/illustrations/no-events.svg",
+    width: 500,
+    height: 500,
+    defaultTitle: "No events yet",
+    defaultDescription: "New events will appear here.",
+    storyset: true,
+  },
+  "no-opportunities": {
+    src: "/images/illustrations/no-opportunities.svg",
+    width: 500,
+    height: 500,
+    defaultTitle: "No opportunities yet",
+    defaultDescription: "New openings will appear here.",
+    storyset: true,
+  },
+  "no-notifications": {
+    src: "/images/illustrations/no-notifications.svg",
+    width: 500,
+    height: 500,
+    defaultTitle: "No notifications yet",
+    defaultDescription: "New messages will appear here.",
+    storyset: true,
   },
 } as const satisfies Record<string, StateConfigEntry>;
 
@@ -103,7 +145,7 @@ export function StateDisplay({
   size = "md",
   className,
 }: StateDisplayProps) {
-  const config = STATE_ILLUSTRATIONS[variant];
+  const config: StateConfigEntry = STATE_ILLUSTRATIONS[variant];
 
   return (
     <div
@@ -132,6 +174,16 @@ export function StateDisplay({
       {action ? (
         <div className="mt-2 flex flex-wrap justify-center gap-3">{action}</div>
       ) : null}
+      {config.storyset && (
+        <a
+          href="https://storyset.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs text-muted-foreground hover:underline"
+        >
+          Illustration by Storyset
+        </a>
+      )}
     </div>
   );
 }

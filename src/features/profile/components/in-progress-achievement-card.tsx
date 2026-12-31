@@ -10,8 +10,8 @@
 "use client";
 
 import { Award, Lock } from "lucide-react";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { Achievement, EligibleAchievement } from "@/features/achievements";
 import { resolveMediaUrl } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ function ProgressBar({ value }: { value: number }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted/70">
       <div
-        className="h-full rounded-full bg-amber-500 transition-all duration-500 ease-out"
+        className="h-full rounded-full bg-warning transition-all duration-500 ease-out"
         style={{ width: `${clamped}%` }}
       />
     </div>
@@ -70,23 +70,20 @@ export function InProgressAchievementCard({
       <div className="flex flex-1 flex-col items-center px-6 pt-9 pb-6">
         {/* Circular icon — slightly muted to indicate locked state */}
         <div className="mb-5 h-36 w-36 shrink-0 overflow-hidden rounded-full border-2 border-border/60 bg-muted shadow-sm ring-4 ring-primary/5 opacity-80 transition-all duration-300 group-hover:opacity-100 group-hover:ring-primary/10 group-hover:shadow-md">
-          {resolvedImageSrc ? (
-            <div className="relative h-full w-full grayscale group-hover:grayscale-0 transition-all duration-300">
-              <Image
-                src={resolvedImageSrc}
-                alt={item.achievement_name}
-                fill
-                className="object-contain"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                }}
-              />
-            </div>
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-muted">
-              <Award className="h-12 w-12 text-muted-foreground/60" />
-            </div>
-          )}
+          <div className="relative h-full w-full grayscale group-hover:grayscale-0 transition-all duration-300">
+            <RemoteImage
+              src={resolvedImageSrc}
+              alt={item.achievement_name}
+              fill
+              sizes="144px"
+              className="object-contain"
+              fallback={
+                <div className="flex h-full w-full items-center justify-center bg-muted">
+                  <Award className="h-12 w-12 text-muted-foreground/60" />
+                </div>
+              }
+            />
+          </div>
         </div>
 
         {/* Title + description */}
@@ -130,7 +127,7 @@ export function InProgressAchievementCard({
         <Button
           disabled
           variant="outline"
-          className="h-10 w-full rounded-xl text-sm font-semibold cursor-not-allowed opacity-60 gap-2"
+          className="h-10 w-full text-sm font-semibold cursor-not-allowed opacity-60 gap-2"
         >
           <Lock className="h-3.5 w-3.5" />
           Locked

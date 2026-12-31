@@ -7,13 +7,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCircles } from "@/features/learning-circle";
 import type { LearningCircle } from "@/features/learning-circle/schemas/circle.schema";
 
-// TODO: per-circle accent colors are a meaningful categorical palette — leave as-is
 const ACCENT_VARS = [
-  { bg: "#EEF2FF", color: "#4F46E5" },
-  { bg: "#F5F3FF", color: "#7C3AED" },
-  { bg: "#ECFDF5", color: "#059669" },
-  { bg: "#FFF7ED", color: "#EA580C" },
-] as const;
+  "var(--chart-2)",
+  "var(--chart-1)",
+  "var(--success)",
+  "var(--warning)",
+].map((color) => ({
+  bg: `color-mix(in srgb, ${color} 12%, transparent)`,
+  color,
+}));
 
 type LearningCirclesCardProps = {
   // Only the interest-group name is used (matched against circle names), so accept

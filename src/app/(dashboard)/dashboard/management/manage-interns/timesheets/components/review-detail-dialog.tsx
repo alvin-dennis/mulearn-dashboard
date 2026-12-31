@@ -292,7 +292,7 @@ function MonthlyReviewDetails({
                 key={num}
                 className={`w-4 h-4 ${
                   num <= (remarks.rating || 0)
-                    ? "fill-amber-400 text-amber-400"
+                    ? "fill-warning text-warning"
                     : "text-muted-foreground/30"
                 }`}
               />
@@ -508,7 +508,7 @@ export function ReviewDetailDialog({
                   onClick={() => handleReview("reject")}
                   disabled={reviewMutation.isPending}
                   variant="outline"
-                  className="border-destructive text-destructive hover:bg-destructive hover:text-white hover:border-destructive hover:bg-none gap-2 text-xs h-10 shadow-lg font-semibold"
+                  className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive hover:bg-none gap-2 text-xs h-10 shadow-lg font-semibold"
                 >
                   Reject
                 </Button>
@@ -517,7 +517,7 @@ export function ReviewDetailDialog({
                   onClick={() => handleReview("approve")}
                   disabled={reviewMutation.isPending}
                   variant="outline"
-                  className="border-success text-success hover:bg-success hover:text-white hover:border-success hover:bg-none gap-2 text-xs h-10 shadow-lg font-semibold"
+                  className="border-success text-success hover:bg-success hover:text-on-brand hover:border-success hover:bg-none gap-2 text-xs h-10 shadow-lg font-semibold"
                 >
                   Approve
                 </Button>

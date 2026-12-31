@@ -126,7 +126,7 @@ export function ConnectDiscordClient() {
                   "_blank",
                 )
               }
-              className="w-full bg-success text-primary-foreground hover:opacity-90 font-semibold rounded-full py-6"
+              className="w-full bg-success border-success text-on-brand hover:opacity-90 font-semibold rounded-full py-6"
             >
               Open Discord Server
             </Button>
@@ -164,7 +164,7 @@ export function ConnectDiscordClient() {
           <div className="flex flex-col gap-2 w-full">
             <Button
               onClick={() => setDiscordStatus("idle")}
-              className="w-full bg-brand-blue text-primary-foreground hover:opacity-95 font-semibold rounded-full py-6"
+              className="w-full bg-brand-blue text-on-brand hover:opacity-95 font-semibold rounded-full py-6"
             >
               Try Again
             </Button>

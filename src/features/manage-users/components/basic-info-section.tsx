@@ -460,7 +460,7 @@ export function BasicInfoSection({
               type="button"
               variant="ghost"
               size="sm"
-              className="rounded-xl text-muted-foreground"
+              className="text-muted-foreground"
               onClick={handleCancel}
               disabled={assignRole.isPending}
             >
@@ -469,7 +469,6 @@ export function BasicInfoSection({
             <Button
               type="button"
               size="sm"
-              className="rounded-xl"
               onClick={handleAssignRole}
               disabled={assignRole.isPending}
             >

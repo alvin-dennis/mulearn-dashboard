@@ -64,7 +64,7 @@ const COLUMN_ORDER = [
 // ============================================
 
 export function ErrorLogPage() {
-  const { data: rows = [], isLoading } = useErrorLog();
+  const { data: rows = [], isLoading, error, refetch } = useErrorLog();
   const { mutate: downloadLog, isPending: isDownloading } =
     useDownloadLogFile();
   const { mutate: clearLog, isPending: isClearing } = useClearLog();
@@ -176,6 +176,11 @@ export function ErrorLogPage() {
       <Table
         rows={pageSlice}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
+        emptyMessage={
+          search ? "No log entries match your search." : "No errors logged."
+        }
         page={page}
         perPage={perPage}
         columnOrder={COLUMN_ORDER}

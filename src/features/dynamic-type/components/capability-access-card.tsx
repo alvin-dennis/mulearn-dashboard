@@ -187,8 +187,7 @@ export function CapabilityAccessCard({
                 <Button
                   type="button"
                   size="sm"
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
+                  variant="plain-destructive"
                   disabled={revoke.isPending}
                   onClick={() => revoke.mutate(u.id)}
                 >

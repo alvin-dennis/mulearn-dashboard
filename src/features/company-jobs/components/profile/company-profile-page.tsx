@@ -103,8 +103,8 @@ function CompanyProfileSidebar({
               className="flex w-full items-center justify-between rounded-xl p-3 text-left transition-colors hover:bg-muted"
             >
               <div className="flex items-center gap-3">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-indigo-500/10">
-                  <Share2 className="size-4 text-indigo-500" />
+                <div className="flex size-9 items-center justify-center rounded-lg bg-brand-purple/10">
+                  <Share2 className="size-4 text-brand-purple" />
                 </div>
                 <span className="text-sm font-medium text-foreground">
                   Share Profile

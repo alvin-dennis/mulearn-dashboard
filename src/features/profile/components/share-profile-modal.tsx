@@ -162,7 +162,7 @@ export function ShareProfileModal({
           <div className="flex flex-col items-center justify-center space-y-3 rounded-xl border border-dashed border-border bg-muted/50 p-6">
             <div
               ref={qrRef}
-              className="relative aspect-square w-48 overflow-hidden rounded-lg bg-white p-2 shadow-sm"
+              className="relative aspect-square w-48 overflow-hidden rounded-lg bg-on-overlay p-2 shadow-sm"
             >
               <QRCode
                 value={profileUrl}

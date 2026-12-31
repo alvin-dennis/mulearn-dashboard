@@ -2,6 +2,7 @@
 
 import { Building2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { formatShortDate } from "@/lib/datetime";
 import {
   useMyCompanyInvitations,
@@ -42,21 +43,21 @@ export function CompanyInvitationsPanel() {
               className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 items-center gap-3">
-                {invite.company_logo ? (
-                  // biome-ignore lint/performance/noImgElement: external logo URL, next/image would require configuring all possible domains
-                  <img
-                    src={invite.company_logo}
-                    alt=""
-                    className="h-9 w-9 rounded-lg object-cover"
-                  />
-                ) : (
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                    <Building2
-                      className="h-4 w-4 text-primary"
-                      aria-hidden="true"
-                    />
-                  </div>
-                )}
+                <RemoteImage
+                  src={invite.company_logo}
+                  alt=""
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 rounded-lg object-cover"
+                  fallback={
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+                      <Building2
+                        className="h-4 w-4 text-primary"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  }
+                />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">
                     {invite.company_name}

@@ -85,6 +85,8 @@ export function DistrictDashboard() {
     data: studentDetails,
     isLoading: isStudentDetailsLoading,
     isFetching: isStudentDetailsFetching,
+    error: studentDetailsError,
+    refetch: refetchStudentDetails,
   } = useDistrictStudentDetails({
     pageIndex: studentPage,
     perPage: studentPerPage,
@@ -96,6 +98,8 @@ export function DistrictDashboard() {
     data: collegeDetails,
     isLoading: isCollegeDetailsLoading,
     isFetching: isCollegeDetailsFetching,
+    error: collegeDetailsError,
+    refetch: refetchCollegeDetails,
   } = useDistrictCollegeDetails({
     pageIndex: collegePage,
     perPage: collegePerPage,
@@ -461,6 +465,13 @@ export function DistrictDashboard() {
               <Table
                 rows={studentRows}
                 isLoading={isStudentDetailsLoading || isStudentDetailsFetching}
+                error={studentDetailsError}
+                onRetry={() => refetchStudentDetails()}
+                emptyMessage={
+                  studentSearch
+                    ? "No students match your search."
+                    : "No students to show."
+                }
                 page={studentPage}
                 perPage={studentPerPage}
                 columnOrder={studentColumns}
@@ -531,6 +542,13 @@ export function DistrictDashboard() {
             <Table
               rows={collegeRows}
               isLoading={isCollegeDetailsLoading || isCollegeDetailsFetching}
+              error={collegeDetailsError}
+              onRetry={() => refetchCollegeDetails()}
+              emptyMessage={
+                collegeSearch
+                  ? "No colleges match your search."
+                  : "No colleges to show."
+              }
               page={collegePage}
               perPage={collegePerPage}
               columnOrder={collegeColumns}

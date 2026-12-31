@@ -59,7 +59,7 @@ export function EventAnalyticsPanel({
           </dl>
           <p className="mt-4 flex items-center gap-1.5 border-t pt-3 text-sm">
             <Star
-              className="size-4 fill-amber-400 text-amber-400"
+              className="size-4 fill-warning text-warning"
               aria-hidden="true"
             />
             <span className="text-muted-foreground">Satisfaction</span>

@@ -15,7 +15,7 @@ function avatarColor(userId: string): string {
   for (let i = 0; i < userId.length; i++) {
     hash = userId.charCodeAt(i) + ((hash << 5) - hash);
   }
-  return `hsl(${Math.abs(hash) % 360}, 60%, 50%)`;
+  return `var(--chart-${(Math.abs(hash) % 5) + 1})`;
 }
 
 function initials(name: string): string {

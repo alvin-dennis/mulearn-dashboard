@@ -131,8 +131,8 @@ export function MentorProfileSidebar({
             <div
               className={`h-2 w-2 shrink-0 rounded-full ${
                 mentorProfile.status === "APPROVED"
-                  ? "bg-emerald-400"
-                  : "bg-amber-400"
+                  ? "bg-success"
+                  : "bg-warning"
               }`}
             />
             <span className="text-muted-foreground">Status</span>
@@ -159,7 +159,7 @@ export function MentorProfileSidebar({
           ) && (
             <div className="flex items-center gap-2">
               <Star
-                className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400"
+                className="h-4 w-4 shrink-0 fill-warning text-warning"
                 aria-hidden="true"
               />
               <span className="text-muted-foreground">Session rating</span>

@@ -66,7 +66,7 @@ export function StarRatingInput({
               className={cn(
                 "h-8 w-8 transition-colors",
                 shown && star <= shown
-                  ? "fill-amber-400 text-amber-400"
+                  ? "fill-warning text-warning"
                   : "text-muted-foreground/40",
               )}
             />

@@ -132,7 +132,7 @@ function VerifyBody({ task, onClose }: TBodyProps) {
         <Button
           onClick={handleVerify}
           disabled={isPending || needsDecision}
-          className="bg-success hover:bg-success/90 text-white font-bold gap-2"
+          className="bg-success hover:bg-success/90 border-success text-on-brand font-bold gap-2"
         >
           {verifyMutation.isPending ? (
             <Spinner className="w-4 h-4" />

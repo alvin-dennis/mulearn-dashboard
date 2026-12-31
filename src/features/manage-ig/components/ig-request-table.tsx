@@ -44,6 +44,9 @@ export function IGRequestTable() {
   const {
     requests,
     isLoading,
+    error,
+    refresh,
+    search,
     page,
     perPage,
     totalCount,
@@ -310,6 +313,13 @@ export function IGRequestTable() {
         <Table
           rows={requests as unknown as Data[]}
           isLoading={isLoading}
+          error={error}
+          onRetry={() => refresh()}
+          emptyMessage={
+            search || status
+              ? "No requests match your filters."
+              : "No interest group requests yet."
+          }
           page={page}
           perPage={perPage}
           columnOrder={columnOrder}

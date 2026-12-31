@@ -100,8 +100,8 @@ export function PendingInvites() {
                 key={String(inviteKey)}
                 className="flex items-center justify-between rounded-xl bg-card px-4 py-3.5
                   border border-border
-                  shadow-[0_1px_3px_rgba(0,0,0,0.04)]
-                  transition-all duration-200 hover:shadow-[0_4px_12px_rgba(0,0,0,0.06)]
+                  shadow-[0_1px_3px] shadow-overlay/4
+                  transition-all duration-200 hover:shadow-[0_4px_12px] hover:shadow-overlay/6
                   lc-slide-up"
                 style={{ animationDelay: `${index * 40}ms` }}
               >
@@ -140,7 +140,7 @@ export function PendingInvites() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-destructive
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-destructive
                       transition-all duration-150 hover:bg-destructive/10 active:scale-95
                       disabled:opacity-40"
                     onClick={() =>
@@ -156,7 +156,7 @@ export function PendingInvites() {
                   </button>
                   <button
                     type="button"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-success
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-success
                       transition-all duration-150 hover:bg-success/10 active:scale-95
                       disabled:opacity-40"
                     onClick={() =>

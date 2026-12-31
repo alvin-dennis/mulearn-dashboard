@@ -23,8 +23,9 @@ export const useUnverifiedOrgs = (params: FetchUnverifiedOrgsParams = {}) => {
     placeholderData: keepPreviousData,
     staleTime: 60 * 1000,
   });
+  // With no rows to show, the table displays the error itself.
   useOrgQueryErrorToast(
-    query.error,
+    query.data ? query.error : null,
     "Failed to load unverified organizations.",
   );
   return query;

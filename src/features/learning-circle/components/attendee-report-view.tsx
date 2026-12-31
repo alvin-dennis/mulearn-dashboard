@@ -55,7 +55,7 @@ export function AttendeeReportView({ meetingId }: AttendeeReportViewProps) {
 
   return (
     <div
-      className="rounded-[20px] bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+      className="rounded-[20px] bg-card p-6 shadow-[0_2px_8px] shadow-overlay/5"
       style={{
         fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
       }}
@@ -119,7 +119,7 @@ export function AttendeeReportView({ meetingId }: AttendeeReportViewProps) {
             <Button
               type="submit"
               disabled={submitReport.isPending}
-              className="gap-2 rounded-xl px-5 text-[13px] font-bold"
+              className="gap-2 px-5 text-[13px] font-bold"
             >
               {submitReport.isPending ? (
                 <Spinner className="h-4 w-4" />
@@ -147,7 +147,7 @@ export function AttendeeReportView({ meetingId }: AttendeeReportViewProps) {
               href={report.report_link}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary/10 px-4 py-2.5 text-[13px] font-semibold text-primary transition-colors hover:bg-primary/20"
+              className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2.5 text-[13px] font-semibold text-primary transition-colors hover:bg-primary/20"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               View Report Link

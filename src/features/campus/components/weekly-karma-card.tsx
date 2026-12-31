@@ -16,7 +16,7 @@ export const WeeklyKarmaCard = ({ data = [] }: WeeklyKarmaCardProps) => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Weekly Karma Trend</CardTitle>
-        <div className="text-[10px] bg-muted px-2 py-1 rounded text-muted-foreground uppercase">
+        <div className="text-[10px] bg-muted px-2 py-1 rounded-full text-muted-foreground uppercase">
           Last 7 days
         </div>
       </CardHeader>

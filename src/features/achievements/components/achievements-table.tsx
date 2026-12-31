@@ -31,7 +31,12 @@ const COLUMN_ORDER = [
 ];
 
 export function AchievementsTable() {
-  const { data: achievements = [], isLoading } = useAchievements();
+  const {
+    data: achievements = [],
+    isLoading,
+    error,
+    refetch,
+  } = useAchievements();
   const deleteMutation = useDeleteAchievement();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -160,9 +165,9 @@ export function AchievementsTable() {
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              variant="ghost"
+              variant="plain"
               size="sm"
-              className="h-8 w-8 p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="h-8 w-8 p-0"
               onClick={() => openEdit(row as Achievement)}
               data-testid={`edit-achievement-${row.id}`}
             >
@@ -175,9 +180,9 @@ export function AchievementsTable() {
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              variant="ghost"
+              variant="plain-destructive"
               size="sm"
-              className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+              className="h-8 w-8 p-0"
               onClick={() => setDeleteTarget(row as Achievement)}
               data-testid={`delete-achievement-${row.id}`}
             >
@@ -225,6 +230,13 @@ export function AchievementsTable() {
             // biome-ignore lint/suspicious/noExplicitAny: third-party types
             rows={filteredAndSorted as any}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage={
+              search
+                ? "No achievements match your search."
+                : "No achievements created yet."
+            }
             page={1}
             perPage={filteredAndSorted.length || 1}
             columnOrder={COLUMN_ORDER}

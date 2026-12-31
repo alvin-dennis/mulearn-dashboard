@@ -155,37 +155,35 @@ export function TimesheetsPageClient() {
     setPage(1);
   };
 
-  const { data: timesheetsData, isLoading: isTimesheetsLoading } =
-    useManageTimesheets(
-      {
-        page,
-        perPage,
-        search: debouncedSearch || undefined,
-        ...sharedFilters,
-        sortBy,
-        sortOrder,
-      },
-      isDaily,
-    );
+  const timesheetsQuery = useManageTimesheets(
+    {
+      page,
+      perPage,
+      search: debouncedSearch || undefined,
+      ...sharedFilters,
+      sortBy,
+      sortOrder,
+    },
+    isDaily,
+  );
 
-  const { data: monthlyData, isLoading: isMonthlyLoading } =
-    useManageMonthlyReviews(
-      {
-        page,
-        perPage,
-        search: debouncedSearch || undefined,
-        status: statusFilter === "ALL" ? undefined : statusFilter,
-        year: yearFilter === "ALL" ? undefined : Number(yearFilter),
-        month: monthFilter === "ALL" ? undefined : Number(monthFilter),
-        ...sharedFilters,
-        sortBy,
-        sortOrder,
-      },
-      isMonthly,
-    );
+  const monthlyQuery = useManageMonthlyReviews(
+    {
+      page,
+      perPage,
+      search: debouncedSearch || undefined,
+      status: statusFilter === "ALL" ? undefined : statusFilter,
+      year: yearFilter === "ALL" ? undefined : Number(yearFilter),
+      month: monthFilter === "ALL" ? undefined : Number(monthFilter),
+      ...sharedFilters,
+      sortBy,
+      sortOrder,
+    },
+    isMonthly,
+  );
 
-  const listData = isDaily ? timesheetsData : monthlyData;
-  const isLoading = isDaily ? isTimesheetsLoading : isMonthlyLoading;
+  const listQuery = isDaily ? timesheetsQuery : monthlyQuery;
+  const listData = listQuery.data;
 
   const totalPages = listData?.pagination?.totalPages ?? 1;
   const totalCount = listData?.pagination?.count ?? 0;
@@ -554,7 +552,9 @@ export function TimesheetsPageClient() {
 
           <Table
             rows={rows}
-            isLoading={isLoading}
+            isLoading={listQuery.isLoading}
+            error={listQuery.error}
+            onRetry={() => listQuery.refetch()}
             page={page}
             perPage={perPage}
             columnOrder={columnOrder}
@@ -563,7 +563,7 @@ export function TimesheetsPageClient() {
             customActionRender={(row) => (
               <Button
                 size="sm"
-                variant="ghost"
+                variant="plain"
                 onClick={() => {
                   if (isDaily) {
                     setSelectedTimesheet(row as unknown as TTimesheet);
@@ -573,7 +573,7 @@ export function TimesheetsPageClient() {
                     );
                   }
                 }}
-                className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground font-semibold text-xs"
+                className="font-semibold text-xs"
               >
                 {!isDaily && row.status === "PENDING" ? "Evaluate" : "View"}
               </Button>

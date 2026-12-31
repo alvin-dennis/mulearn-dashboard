@@ -202,7 +202,7 @@ export function BulkIssuePanel() {
                 onClick={() =>
                   handleCopyId(selectedAchievement.id, selectedAchievement.name)
                 }
-                className="h-8 rounded-lg px-3 gap-1.5 text-xs font-medium"
+                className="h-8 px-3 gap-1.5 text-xs font-medium"
               >
                 {copiedId === selectedAchievement.id ? (
                   <>
@@ -219,13 +219,13 @@ export function BulkIssuePanel() {
 
               <Button
                 type="button"
-                variant="ghost"
+                variant="plain"
                 size="sm"
                 onClick={() => {
                   setSelectedAchievementId("");
                   setCopiedId(null);
                 }}
-                className="h-8 rounded-lg px-2 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="h-8 px-2 gap-1.5 text-xs font-medium"
                 data-testid="reset-achievement-lookup-btn"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -296,7 +296,7 @@ export function BulkIssuePanel() {
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit}
-          className="rounded-full px-6 h-9 font-semibold gap-2 bg-brand-blue hover:bg-brand-blue/90 text-white"
+          className="px-6 h-9 font-semibold gap-2"
           data-testid="bulk-issue-submit-btn"
         >
           {bulkIssueMutation.isPending ? (

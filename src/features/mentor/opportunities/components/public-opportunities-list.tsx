@@ -56,7 +56,7 @@ export function PublicOpportunitiesList({
         </div>
       ) : isError ? (
         <StateDisplay
-          variant="no-results"
+          variant="load-error"
           size="sm"
           title="Failed to load public opportunities"
           description="Something went wrong while fetching opportunities. Please try again."

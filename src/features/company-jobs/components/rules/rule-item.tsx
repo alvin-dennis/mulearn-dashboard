@@ -41,10 +41,10 @@ const RULE_TYPE_COLORS: Record<string, string> = {
   skill: "bg-brand-blue/10 text-brand-blue border-brand-blue/30",
   interest_group: "bg-brand-purple/10 text-brand-purple border-brand-purple/30",
   achievement: "bg-warning/10 text-warning border-warning/30",
-  min_karma: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30",
-  max_karma: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30",
-  min_level: "bg-amber-500/10 text-amber-600 border-amber-500/30",
-  max_level: "bg-amber-500/10 text-amber-600 border-amber-500/30",
+  min_karma: "bg-success/10 text-success border-success/30",
+  max_karma: "bg-success/10 text-success border-success/30",
+  min_level: "bg-chart-5/10 text-chart-5 border-chart-5/30",
+  max_level: "bg-chart-5/10 text-chart-5 border-chart-5/30",
 };
 
 export function RuleItem({
@@ -69,7 +69,7 @@ export function RuleItem({
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <span
-          className={`inline-flex w-fit items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium ${colorClass}`}
+          className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-medium ${colorClass}`}
         >
           <Icon className="h-3 w-3" />
           {label}
@@ -83,7 +83,7 @@ export function RuleItem({
 
       {!readOnly && onDelete && (
         <Button
-          variant="ghost"
+          variant="plain"
           size="sm"
           onClick={() => onDelete(rule.id)}
           disabled={isDeleting}

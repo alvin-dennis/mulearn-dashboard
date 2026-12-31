@@ -319,15 +319,17 @@ export function MissingReports() {
             : " · Window closed"}
         </p>
       )}
-      {query.error && (
-        <p className="text-xs font-bold text-destructive">
-          {query.error.message}
-        </p>
-      )}
 
       <Table
         rows={rows}
         isLoading={query.isLoading}
+        error={query.error}
+        onRetry={() => query.refetch()}
+        emptyMessage={
+          isDaily
+            ? "No missing timesheets for this day and filters."
+            : "No missing monthly reviews for this month and filters."
+        }
         page={page}
         perPage={PER_PAGE}
         columnOrder={columns}

@@ -56,7 +56,7 @@ export default function VerifyOrgsView() {
     mode: OrgRequestDialogMode;
   } | null>(null);
 
-  const { data, isLoading } = useUnverifiedOrgs({
+  const { data, isLoading, error, refetch } = useUnverifiedOrgs({
     pageIndex: currentPage,
     perPage,
     search: searchInput,
@@ -189,6 +189,13 @@ export default function VerifyOrgsView() {
         <Table
           rows={rows as unknown as Data[]}
           isLoading={isLoading}
+          error={error}
+          onRetry={() => refetch()}
+          emptyMessage={
+            searchInput
+              ? "No requests match your search."
+              : "No organizations waiting for verification."
+          }
           page={currentPage}
           perPage={perPage}
           columnOrder={ORG_REQUEST_COLUMNS}

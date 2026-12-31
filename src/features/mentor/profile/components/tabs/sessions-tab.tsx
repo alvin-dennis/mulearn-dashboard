@@ -23,11 +23,11 @@ interface SessionsTabProps {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  SCHEDULED: "bg-emerald-500/15 text-emerald-400",
-  PENDING_APPROVAL: "bg-amber-500/15 text-amber-400",
-  COMPLETED: "bg-blue-500/15 text-blue-400",
-  CANCELLED: "bg-red-500/15 text-red-400",
-  REJECTED: "bg-red-500/15 text-red-400",
+  SCHEDULED: "bg-success/15 text-success",
+  PENDING_APPROVAL: "bg-warning/15 text-warning",
+  COMPLETED: "bg-brand-blue/15 text-brand-blue",
+  CANCELLED: "bg-destructive/15 text-destructive",
+  REJECTED: "bg-destructive/15 text-destructive",
 };
 
 function formatDateTime(iso: string) {

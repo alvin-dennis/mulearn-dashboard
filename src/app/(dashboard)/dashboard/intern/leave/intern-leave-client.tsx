@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
   Select,
   SelectContent,
@@ -61,7 +62,12 @@ export function LeaveManagementPageClient() {
   const [reason, setReason] = useState("");
 
   const { data: balance, isLoading: isBalanceLoading } = useLeaveBalance();
-  const { data: history, isLoading: isHistoryLoading } = useLeaveRequests({
+  const {
+    data: history,
+    isLoading: isHistoryLoading,
+    error: historyError,
+    refetch: refetchHistory,
+  } = useLeaveRequests({
     page: currentPage,
     perPage: perPage,
   });
@@ -159,20 +165,11 @@ export function LeaveManagementPageClient() {
         onValueChange={setActiveTab}
         className="w-full space-y-6"
       >
-        <TabsList
-          className="bg-muted/30 border border-border/40 p-1 rounded-xl"
-          data-tour-id="page:intern-leave:tabs"
-        >
-          <TabsTrigger
-            value="balance"
-            className="font-semibold text-sm px-6 py-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm"
-          >
+        <TabsList data-tour-id="page:intern-leave:tabs">
+          <TabsTrigger value="balance" className="font-semibold px-6">
             Leave Balance
           </TabsTrigger>
-          <TabsTrigger
-            value="history"
-            className="font-semibold text-sm px-6 py-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm"
-          >
+          <TabsTrigger value="history" className="font-semibold px-6">
             Request History
           </TabsTrigger>
         </TabsList>
@@ -350,9 +347,17 @@ export function LeaveManagementPageClient() {
                       <TableRow>
                         <TableCell
                           colSpan={7}
-                          className="p-12 text-center text-sm text-muted-foreground italic"
+                          className="p-12 text-center text-sm text-muted-foreground"
                         >
-                          No leave history found
+                          {historyError ? (
+                            <QueryErrorState
+                              title="We couldn't load your leave history"
+                              error={historyError}
+                              onRetry={() => refetchHistory()}
+                            />
+                          ) : (
+                            "No leave history found"
+                          )}
                         </TableCell>
                       </TableRow>
                     )}
@@ -502,7 +507,7 @@ export function LeaveManagementPageClient() {
                     type="submit"
                     size="lg"
                     disabled={submitLeaveMutation.isPending}
-                    className="text-sm shadow-[0_8px_16px_rgba(139,92,246,0.25)] font-bold rounded-full transition-all duration-300 gap-2"
+                    className="text-sm font-bold transition-all duration-300 gap-2"
                   >
                     {submitLeaveMutation.isPending ? (
                       <>

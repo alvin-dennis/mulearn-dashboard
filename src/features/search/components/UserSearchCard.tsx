@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { pickCardGradient } from "@/lib/card-gradients";
+import { classifyImageSource } from "@/lib/image-hosts";
 import type { UserSearchResult } from "../schemas";
 
 interface UserSearchCardProps {
@@ -17,7 +18,10 @@ export function UserSearchCard({ user }: UserSearchCardProps) {
   const firstLetter = user.full_name.charAt(0).toUpperCase();
   const uniqueIgs = Array.from(new Set(user.interest_groups || []));
   const profilePic = user.profile_pic;
-  const hasImage = Boolean(profilePic) && !imageError;
+  const hasImage =
+    Boolean(profilePic) &&
+    !imageError &&
+    classifyImageSource(profilePic ?? "") !== "invalid";
 
   // Deterministic pastel fallback, stable across renders, for photoless cards.
   const pastel = pickCardGradient(user.muid);
@@ -26,17 +30,19 @@ export function UserSearchCard({ user }: UserSearchCardProps) {
   // both themes. The pastel fallback IS theme-aware (the gradient carries dark:
   // variants), so there it uses semantic tokens that invert alongside it.
   const onPhoto = hasImage;
-  const titleCls = onPhoto ? "text-white drop-shadow-md" : "text-foreground";
+  const titleCls = onPhoto
+    ? "text-on-overlay drop-shadow-md"
+    : "text-foreground";
   const chipCls = onPhoto
-    ? "border-white/25 bg-black/5 text-white"
+    ? "border-on-overlay/25 bg-overlay/5 text-on-overlay"
     : "border-border/60 bg-background/60 text-muted-foreground";
   const barCls = onPhoto
-    ? "border-white/25 bg-black/5"
+    ? "border-on-overlay/25 bg-overlay/5"
     : "border-border/60 bg-background/60";
   // MuID is the prominent line in the detail bar; karma sits under it as
   // secondary. Both must stay legible over a photo and over the pastel.
-  const muidCls = onPhoto ? "text-white" : "text-foreground";
-  const karmaCls = onPhoto ? "text-white/75" : "text-muted-foreground";
+  const muidCls = onPhoto ? "text-on-overlay" : "text-foreground";
+  const karmaCls = onPhoto ? "text-on-overlay/75" : "text-muted-foreground";
 
   return (
     <Link
@@ -44,10 +50,10 @@ export function UserSearchCard({ user }: UserSearchCardProps) {
       prefetch={false}
       className="group block rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
     >
-      <Card className="relative aspect-square w-full gap-0 overflow-hidden rounded-[2rem] border-0 p-0 shadow-sm ring-1 ring-black/5 transition-all duration-500 group-hover:shadow-2xl group-hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none">
+      <Card className="relative aspect-square w-full gap-0 overflow-hidden rounded-[2rem] border-0 p-0 shadow-sm ring-1 ring-overlay/5 transition-all duration-500 group-hover:shadow-2xl group-hover:shadow-overlay/25 motion-reduce:transform-none motion-reduce:transition-none">
         {/* Background: profile photo, or pastel fallback with a monogram */}
-        {hasImage && profilePic ? (
-          <Image
+        {hasImage ? (
+          <RemoteImage
             src={profilePic}
             alt={user.full_name}
             fill
@@ -67,7 +73,7 @@ export function UserSearchCard({ user }: UserSearchCardProps) {
 
         {/* Scrim only over photos — the pastel fallback uses dark text instead. */}
         {onPhoto && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/25 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-overlay/25 to-transparent" />
         )}
 
         {/* Top: name + karma badge */}
@@ -102,7 +108,7 @@ export function UserSearchCard({ user }: UserSearchCardProps) {
           )}
 
           <div
-            className={`flex items-center justify-between gap-3 rounded-[1.4rem] border p-2.5 shadow-lg ring-1 ring-black/5 backdrop-blur-xl ${barCls}`}
+            className={`flex items-center justify-between gap-3 rounded-[1.4rem] border p-2.5 shadow-lg ring-1 ring-overlay/5 backdrop-blur-xl ${barCls}`}
           >
             <div className="flex min-w-0 items-center gap-2.5 pl-1">
               <div className="flex min-w-0 flex-col gap-0.5">

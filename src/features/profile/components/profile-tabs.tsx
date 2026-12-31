@@ -36,7 +36,7 @@ const tabs: { id: ProfileTab; label: string }[] = [
 export function ProfileTabs({ activeTab, onTabChange }: ProfileTabsProps) {
   return (
     <div className="relative">
-      <div className="flex gap-1 overflow-x-auto rounded-xl bg-muted p-1">
+      <div className="flex gap-1 overflow-x-auto rounded-full bg-muted p-1">
         {tabs.map((tab) => (
           <Button
             key={tab.id}
@@ -44,10 +44,10 @@ export function ProfileTabs({ activeTab, onTabChange }: ProfileTabsProps) {
             variant="secondary"
             onClick={() => onTabChange(tab.id)}
             className={cn(
-              "relative whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all",
+              "relative whitespace-nowrap px-4 py-2 text-sm font-medium transition-all",
               activeTab === tab.id
-                ? "bg-card text-primary shadow-sm hover:bg-card"
-                : "text-muted-foreground hover:bg-card/50 hover:text-foreground",
+                ? "border-transparent bg-brand-blue text-on-brand shadow hover:bg-brand-blue"
+                : "text-foreground/70 hover:bg-card/50 hover:text-foreground",
             )}
             aria-label={tab.label}
           >

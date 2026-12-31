@@ -554,7 +554,7 @@ export function MonthlyReviewForm({ onSuccess }: MonthlyReviewFormProps) {
               <Button
                 type="submit"
                 size="lg"
-                className="w-full text-sm shadow-[0_8px_16px_rgba(46,133,254,0.25)] font-bold rounded-full"
+                className="w-full text-sm font-bold"
                 disabled={isSaving}
               >
                 {isSaving ? (

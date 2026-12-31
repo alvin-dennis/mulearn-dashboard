@@ -23,7 +23,12 @@ const COLUMN_ORDER = [
 ];
 
 export function AchievementAnalytics() {
-  const { data: achievements = [], isLoading } = useAchievements();
+  const {
+    data: achievements = [],
+    isLoading,
+    error,
+    refetch,
+  } = useAchievements();
   const [search, setSearch] = React.useState("");
 
   const [sortConfig, setSortConfig] = React.useState<{
@@ -219,6 +224,13 @@ export function AchievementAnalytics() {
           // biome-ignore lint/suspicious/noExplicitAny: third-party types
           rows={filteredAndSorted as any}
           isLoading={isLoading}
+          error={error}
+          onRetry={() => refetch()}
+          emptyMessage={
+            search
+              ? "No achievements match your search."
+              : "No achievements created yet."
+          }
           page={1}
           perPage={filteredAndSorted.length || 1}
           columnOrder={COLUMN_ORDER}

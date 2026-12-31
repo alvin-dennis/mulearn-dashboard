@@ -7,7 +7,6 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { resolveMediaUrl } from "@/lib/utils";
 import { useDeleteVote, useVoteProject } from "../hooks";
 import type { Project } from "../schemas";
@@ -57,10 +57,14 @@ function generateGradient(seed: string | null | undefined): string {
   for (let i = 0; i < source.length; i++) {
     hash = source.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const hue1 = Math.abs(hash) % 360;
-  const hue2 = (hue1 + 40) % 360;
-  return `linear-gradient(135deg, hsl(${hue1}, 70%, 60%), hsl(${hue2}, 80%, 50%))`;
+  // Darkened so the white initial stays readable on the lighter chart colours.
+  const start = (Math.abs(hash) % 5) + 1;
+  const end = (start % 5) + 1;
+  return `linear-gradient(135deg, color-mix(in srgb, var(--chart-${start}) 85%, var(--overlay)), color-mix(in srgb, var(--chart-${end}) 70%, var(--overlay)))`;
 }
+
+const FOLDER_COLOR =
+  "color-mix(in srgb, var(--overlay) 91%, var(--on-overlay))";
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
@@ -161,12 +165,11 @@ export function ProjectCard({
           onOpen();
         }
       }}
-      className="group relative aspect-[8/7] w-full select-none overflow-hidden rounded-[26px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff7a4d] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="group relative aspect-[8/7] w-full select-none overflow-hidden rounded-[26px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       style={{
         // Warm coral→orange backdrop, brightest upper-left (shows through the
         // folder's top band). Fixed dark-only treatment, theme-independent.
-        background:
-          "radial-gradient(115% 130% at 18% -12%, #ffb36b 0%, #ff7a4d 28%, #f0502e 52%, #7a2418 76%, #171717 100%)",
+        background: `radial-gradient(115% 130% at 18% -12%, color-mix(in srgb, var(--warning) 65%, var(--on-overlay)) 0%, color-mix(in srgb, var(--warning) 50%, var(--destructive)) 28%, var(--destructive) 52%, color-mix(in srgb, var(--destructive) 45%, var(--overlay)) 76%, ${FOLDER_COLOR} 100%)`,
       }}
     >
       {/* Dark folder body */}
@@ -176,29 +179,28 @@ export function ProjectCard({
         preserveAspectRatio="none"
         className="absolute inset-0 h-full w-full"
       >
-        <path d={FOLDER_PATH} fill="#171717" />
+        <path d={FOLDER_PATH} style={{ fill: FOLDER_COLOR }} />
       </svg>
 
       {/* Content layer */}
       <div className="absolute inset-0 flex flex-col p-5">
         {/* Top band (over the orange): label + actions */}
         <div className="flex items-start justify-between gap-3">
-          {resolveMediaUrl(project.logo) ? (
-            <Image
-              src={resolveMediaUrl(project.logo) as string}
-              alt=""
-              width={40}
-              height={40}
-              className="h-10 w-10 shrink-0 rounded-xl border border-white/15 object-cover"
-            />
-          ) : (
-            <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold text-white shadow-sm"
-              style={{ background: generateGradient(title) }}
-            >
-              {title.charAt(0).toUpperCase()}
-            </div>
-          )}
+          <RemoteImage
+            src={resolveMediaUrl(project.logo)}
+            alt=""
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0 rounded-xl border border-on-overlay/15 object-cover"
+            fallback={
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold text-on-overlay shadow-sm"
+                style={{ background: generateGradient(title) }}
+              >
+                {title.charAt(0).toUpperCase()}
+              </div>
+            }
+          />
 
           <div className="flex flex-col items-end gap-2">
             {/* biome-ignore lint/a11y/noStaticElementInteractions: stops click propagation to parent role=button */}
@@ -210,10 +212,10 @@ export function ProjectCard({
               <Button
                 variant="secondary"
                 size="sm"
-                className={`h-7 rounded-full border-0 px-2.5 text-[12px] backdrop-blur-sm ${
+                className={`h-7 border-0 px-2.5 text-[12px] backdrop-blur-sm ${
                   hasUpvoted
-                    ? "bg-white text-[#171717] hover:bg-white/90"
-                    : "bg-black/25 text-white hover:bg-black/35"
+                    ? "bg-on-overlay text-overlay hover:bg-on-overlay/90"
+                    : "bg-overlay/25 text-on-overlay hover:bg-overlay/35"
                 }`}
                 onClick={handleUpvote}
                 disabled={!currentUserId || isPendingVote}
@@ -230,7 +232,7 @@ export function ProjectCard({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-7 w-7 rounded-full bg-black/25 text-white backdrop-blur-sm hover:bg-black/35 hover:text-white"
+                      className="h-7 w-7 bg-overlay/25 text-on-overlay backdrop-blur-sm hover:bg-overlay/35 hover:text-on-overlay"
                       aria-label="Project options"
                     >
                       <MoreHorizontal className="h-3.5 w-3.5" />
@@ -257,7 +259,7 @@ export function ProjectCard({
             </div>
 
             {/* Creator + time label (maps to the reference's top-right caption) */}
-            <p className="max-w-[9rem] text-right text-[11px] font-medium leading-tight text-white/85">
+            <p className="max-w-[9rem] text-right text-[11px] font-medium leading-tight text-on-overlay/85">
               {creatorMuid ? (
                 <Link
                   href={`/profile/${creatorMuid}`}
@@ -273,7 +275,7 @@ export function ProjectCard({
               {timeAgo(project.created_at) && (
                 <>
                   <br />
-                  <span className="text-white/60">
+                  <span className="text-on-overlay/60">
                     {timeAgo(project.created_at)}
                   </span>
                 </>
@@ -285,16 +287,16 @@ export function ProjectCard({
         {/* Title + description — bottom-aligned within the dark body */}
         <div className="mt-auto">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[18px] font-semibold leading-snug tracking-tight text-white line-clamp-1">
+            <h3 className="text-[18px] font-semibold leading-snug tracking-tight text-on-overlay line-clamp-1">
               {title}
             </h3>
             {project.status && project.status !== "published" && (
-              <Badge className="h-4 shrink-0 border-0 bg-white/15 px-1.5 py-0 text-[9px] font-semibold uppercase tracking-wider text-white/90">
+              <Badge className="h-4 shrink-0 border-0 bg-on-overlay/15 px-1.5 py-0 text-[9px] font-semibold uppercase tracking-wider text-on-overlay/90">
                 {project.status}
               </Badge>
             )}
           </div>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-white/45 line-clamp-3">
+          <p className="mt-1 text-[12.5px] leading-relaxed text-on-overlay/45 line-clamp-3">
             {plainDescription || "No description provided."}
           </p>
         </div>
@@ -310,25 +312,27 @@ export function ProjectCard({
             disabled={!currentUserId || isPendingVote}
             aria-pressed={hasUpvoted}
             aria-label={hasUpvoted ? "Remove upvote" : "Upvote project"}
-            className="flex items-baseline gap-1.5 rounded-lg text-left transition-opacity hover:opacity-80 disabled:cursor-default disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="flex items-baseline gap-1.5 rounded-lg text-left transition-opacity hover:opacity-80 disabled:cursor-default disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-overlay/40"
           >
             <span
               className={`text-[22px] font-semibold leading-none ${
-                hasUpvoted ? "text-[#ff8a5c]" : "text-white"
+                hasUpvoted ? "text-warning" : "text-on-overlay"
               }`}
             >
               {pad2(upvotes)}
             </span>
-            <span className="text-[12px] font-medium text-white/50">
+            <span className="text-[12px] font-medium text-on-overlay/50">
               {upvotes === 1 ? "Vote" : "Votes"}
             </span>
           </button>
 
-          <span className="flex items-center gap-1.5 text-[13px] font-medium text-white/55">
+          <span className="flex items-center gap-1.5 text-[13px] font-medium text-on-overlay/55">
             <MessageCircle className="h-3.5 w-3.5" />
-            <span className="font-semibold text-white/90">{commentCount}</span>
+            <span className="font-semibold text-on-overlay/90">
+              {commentCount}
+            </span>
             {commentCount === 1 ? "Comment" : "Comments"}
-            <ArrowUpRight className="h-3.5 w-3.5 text-white/40 opacity-0 transition-opacity group-hover:opacity-100" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-on-overlay/40 opacity-0 transition-opacity group-hover:opacity-100" />
           </span>
         </div>
       </div>

@@ -2,7 +2,6 @@
 
 import { Pencil, Plus, Search, Send, Trash2, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
@@ -10,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,6 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useDebounce } from "@/hooks/use-debounce";
 import {
   useCloseOpportunity,
   useDeleteOpportunity,
@@ -51,6 +52,8 @@ const COLUMNS = [
 function OpportunityTable({
   items,
   isLoading,
+  error,
+  onRetry,
   page,
   totalPages,
   onPageChange,
@@ -63,6 +66,8 @@ function OpportunityTable({
 }: {
   items: Opportunity[] | undefined;
   isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
@@ -91,8 +96,26 @@ function OpportunityTable({
     );
   }
 
+  if (error && !items) {
+    return (
+      <QueryErrorState
+        title="We couldn't load opportunities"
+        error={error}
+        onRetry={onRetry}
+      />
+    );
+  }
+
   if (!items || items.length === 0) {
-    return <StateDisplay variant="no-results" size="sm" className="min-h-50" />;
+    return (
+      <StateDisplay
+        variant="no-opportunities"
+        size="sm"
+        className="min-h-50"
+        title="No opportunities found"
+        description="Try another tab or search, or create a new opportunity."
+      />
+    );
   }
 
   return (
@@ -230,6 +253,7 @@ export function OpportunitiesPage() {
   const [deleteTarget, setDeleteTarget] = useState<Opportunity | null>(null);
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search.trim(), 300);
   const [publishedPage, setPublishedPage] = useState(1);
   const [closedPage, setClosedPage] = useState(1);
   const [archivedPage, setArchivedPage] = useState(1);
@@ -239,9 +263,10 @@ export function OpportunitiesPage() {
     data: published,
     isLoading: publishedLoading,
     error: publishedError,
+    refetch: refetchPublished,
   } = useOpportunities({
     page: publishedPage,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     status: "PUBLISHED",
   });
 
@@ -249,9 +274,10 @@ export function OpportunitiesPage() {
     data: closed,
     isLoading: closedLoading,
     error: closedError,
+    refetch: refetchClosed,
   } = useOpportunities({
     page: closedPage,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     status: "CLOSED",
   });
 
@@ -259,9 +285,10 @@ export function OpportunitiesPage() {
     data: archived,
     isLoading: archivedLoading,
     error: archivedError,
+    refetch: refetchArchived,
   } = useOpportunities({
     page: archivedPage,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     status: "ARCHIVED",
   });
 
@@ -269,39 +296,16 @@ export function OpportunitiesPage() {
     data: all,
     isLoading: allLoading,
     error: allError,
+    refetch: refetchAll,
   } = useOpportunities({
     page: allPage,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
   });
 
   const { mutate: deleteOpp, isPending: isDeleting } = useDeleteOpportunity();
   const { mutate: publishOpp, isPending: isPublishing } =
     usePublishOpportunity();
   const { mutate: closeOpp, isPending: isClosing } = useCloseOpportunity();
-
-  useEffect(() => {
-    if (publishedError) {
-      toast.error("Failed to load published opportunities.");
-    }
-  }, [publishedError]);
-
-  useEffect(() => {
-    if (closedError) {
-      toast.error("Failed to load closed opportunities.");
-    }
-  }, [closedError]);
-
-  useEffect(() => {
-    if (archivedError) {
-      toast.error("Failed to load archived opportunities.");
-    }
-  }, [archivedError]);
-
-  useEffect(() => {
-    if (allError) {
-      toast.error("Failed to load opportunities.");
-    }
-  }, [allError]);
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -354,6 +358,8 @@ export function OpportunitiesPage() {
             <OpportunityTable
               items={published?.data}
               isLoading={publishedLoading}
+              error={publishedError}
+              onRetry={refetchPublished}
               page={publishedPage}
               totalPages={published?.totalPages ?? 1}
               onPageChange={setPublishedPage}
@@ -370,6 +376,8 @@ export function OpportunitiesPage() {
             <OpportunityTable
               items={closed?.data}
               isLoading={closedLoading}
+              error={closedError}
+              onRetry={refetchClosed}
               page={closedPage}
               totalPages={closed?.totalPages ?? 1}
               onPageChange={setClosedPage}
@@ -386,6 +394,8 @@ export function OpportunitiesPage() {
             <OpportunityTable
               items={archived?.data}
               isLoading={archivedLoading}
+              error={archivedError}
+              onRetry={refetchArchived}
               page={archivedPage}
               totalPages={archived?.totalPages ?? 1}
               onPageChange={setArchivedPage}
@@ -406,6 +416,8 @@ export function OpportunitiesPage() {
             <OpportunityTable
               items={all?.data}
               isLoading={allLoading}
+              error={allError}
+              onRetry={refetchAll}
               page={allPage}
               totalPages={all?.totalPages ?? 1}
               onPageChange={setAllPage}

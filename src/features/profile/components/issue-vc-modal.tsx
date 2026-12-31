@@ -10,7 +10,6 @@
 "use client";
 
 import { ExternalLink, Maximize2, RefreshCw } from "lucide-react";
-import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Spinner } from "@/components/ui/spinner";
 import { useConnectedDIDs, useIssueVCMutation } from "../hooks";
 import type {
@@ -28,6 +28,12 @@ import type {
   VCCredentialInfo,
   VCSubjectInfo,
 } from "../schemas";
+
+const credentialImageFallback = (
+  <span className="flex h-40 w-full items-center justify-center rounded-lg bg-muted px-4 text-sm text-muted-foreground">
+    Credential image unavailable
+  </span>
+);
 
 function TruncatedDescription({ text }: { text: string }) {
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -138,15 +144,16 @@ export function IssueVCModal({
               className="group relative w-full overflow-hidden rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Enlarge credential image"
             >
-              <Image
+              <RemoteImage
                 src={vc_url}
                 alt="Verifiable Credential QR"
                 width={250}
                 height={350}
                 className="h-auto w-full"
+                fallback={credentialImageFallback}
               />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all group-hover:bg-black/40 group-hover:opacity-100">
-                <Maximize2 className="h-6 w-6 text-white" />
+              <span className="absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition-all group-hover:bg-overlay/40group-hover:opacity-100">
+                <Maximize2 className="h-6 w-6 text-on-overlay" />
               </span>
             </button>
           </div>
@@ -169,15 +176,16 @@ export function IssueVCModal({
               className="group relative w-full overflow-hidden rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Enlarge credential image"
             >
-              <Image
+              <RemoteImage
                 src={issuedCredential.message}
                 alt="Verifiable Credential QR"
                 width={250}
                 height={350}
                 className="h-auto w-full"
+                fallback={credentialImageFallback}
               />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all group-hover:bg-black/40 group-hover:opacity-100">
-                <Maximize2 className="h-6 w-6 text-white" />
+              <span className="absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition-all group-hover:bg-overlay/40group-hover:opacity-100">
+                <Maximize2 className="h-6 w-6 text-on-overlay" />
               </span>
             </button>
           </div>
@@ -407,12 +415,13 @@ export function IssueVCModal({
             </DialogDescription>
           </DialogHeader>
           {expandedImageSrc && (
-            <Image
+            <RemoteImage
               src={expandedImageSrc}
               alt="Verifiable Credential — enlarged"
               width={800}
               height={800}
               className="h-auto w-full rounded-lg"
+              fallback={credentialImageFallback}
             />
           )}
         </DialogContent>

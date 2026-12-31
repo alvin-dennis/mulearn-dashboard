@@ -26,7 +26,6 @@ import {
   Twitter,
   Users,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { type AnchorHTMLAttributes, useState } from "react";
@@ -34,6 +33,7 @@ import Loader from "@/app/loading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { IGIcon, useInterestGroupDetail } from "@/features/interest-groups";
 import { PersonCard } from "@/features/interest-groups/components/person-card";
 import { useOfficeHoursList } from "@/features/weekly-twitches";
@@ -136,11 +136,11 @@ export function IGDetail() {
       {/* ── Hero ── */}
       <div className="relative overflow-hidden rounded-[2rem] bg-linear-to-br from-primary/90 via-primary to-primary/80 p-6 sm:p-8 md:p-12 text-primary-foreground shadow-xl shadow-primary/10">
         {group.cover_image && (
-          <Image
-            key={group.cover_image}
+          <RemoteImage
             src={group.cover_image}
             alt=""
             fill
+            sizes="100vw"
             priority
             className="object-cover opacity-30"
           />
@@ -215,7 +215,7 @@ export function IGDetail() {
               {group.status && (
                 <div className="flex items-center gap-3 rounded-2xl bg-card/10 px-4 py-2.5 sm:px-5 sm:py-3 backdrop-blur-md border border-card/10 transition-transform hover:scale-105">
                   <div className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-card/20">
-                    <div className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full bg-success animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.5)]" />
+                    <div className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full bg-success animate-pulse shadow-[0_0_10px_color-mix(in_srgb,var(--success)_50%,transparent)]" />
                   </div>
                   <div>
                     <p className="text-xs sm:text-sm font-bold leading-none capitalize">
@@ -271,7 +271,7 @@ export function IGDetail() {
                     key={item}
                     className="flex items-start gap-3 p-3 rounded-xl bg-muted/30 border border-transparent hover:border-border transition-colors"
                   >
-                    <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--primary),0.5)]" />
+                    <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary shadow-[0_0_8px_color-mix(in_srgb,var(--primary)_50%,transparent)]" />
                     <span className="text-sm font-medium text-foreground/90 leading-relaxed">
                       {item}
                     </span>
@@ -400,7 +400,7 @@ export function IGDetail() {
                   <PersonCard
                     key={mentor.muid ?? mentor.full_name ?? i}
                     {...mentor}
-                    avatarBgClass="from-purple-500/20 to-purple-500/5"
+                    avatarBgClass="from-brand-purple/20 to-brand-purple/5"
                     accentClass="text-brand-purple"
                   />
                 ))}
@@ -570,7 +570,7 @@ export function IGDetail() {
                       <PersonCard
                         key={lead.muid ?? lead.full_name ?? i}
                         {...lead}
-                        avatarBgClass="from-purple-500/20 to-purple-500/5"
+                        avatarBgClass="from-brand-purple/20 to-brand-purple/5"
                         accentClass="text-brand-purple"
                       />
                     ))}
@@ -606,20 +606,18 @@ export function IGDetail() {
                         : undefined;
                       const cardContent = (
                         <div className="flex items-start gap-3">
-                          {partner.logo_key ? (
-                            <Image
-                              src={partner.logo_key}
-                              alt={partner.name}
-                              width={40}
-                              height={40}
-                              unoptimized
-                              className="h-10 w-10 shrink-0 rounded-xl object-contain border border-border/60 bg-background p-1"
-                            />
-                          ) : (
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-sm">
-                              {partner.name.charAt(0).toUpperCase()}
-                            </div>
-                          )}
+                          <RemoteImage
+                            src={partner.logo_key}
+                            alt={partner.name}
+                            width={40}
+                            height={40}
+                            className="h-10 w-10 shrink-0 rounded-xl object-contain border border-border/60 bg-background p-1"
+                            fallback={
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-sm">
+                                {partner.name.charAt(0).toUpperCase()}
+                              </div>
+                            }
+                          />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-foreground truncate">
                               {partner.name}
@@ -646,7 +644,7 @@ export function IGDetail() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label={`${partner.name} LinkedIn`}
-                                    className="text-muted-foreground hover:text-[#0a66c2] transition-colors"
+                                    className="text-muted-foreground hover:text-brand-blue transition-colors"
                                   >
                                     <Linkedin className="h-3.5 w-3.5" />
                                   </a>
@@ -668,7 +666,7 @@ export function IGDetail() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label={`${partner.name} Instagram`}
-                                    className="text-muted-foreground hover:text-pink-500 transition-colors"
+                                    className="text-muted-foreground hover:text-chart-5 transition-colors"
                                   >
                                     <Instagram className="h-3.5 w-3.5" />
                                   </a>

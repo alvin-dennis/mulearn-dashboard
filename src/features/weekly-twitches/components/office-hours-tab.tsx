@@ -55,7 +55,7 @@ export function OfficeHoursTab() {
     null,
   );
 
-  const { data, isLoading } = useOfficeHoursList({
+  const { data, isLoading, error, refetch } = useOfficeHoursList({
     pageIndex: page,
     perPage,
     search,
@@ -155,6 +155,8 @@ export function OfficeHoursTab() {
       <Table
         rows={tableRows}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
         page={page}
         perPage={perPage}
         columnOrder={COLUMNS}
@@ -215,8 +217,7 @@ export function OfficeHoursTab() {
             </Button>
             <Button
               size="icon"
-              variant="ghost"
-              className="text-destructive hover:bg-muted hover:text-destructive"
+              variant="plain-destructive"
               onClick={() => {
                 const item = rows.find((r) => r.id === String(row.id));
                 if (item) setDeleteTarget(item);

@@ -430,14 +430,14 @@ export function EditMeetingModal({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="rounded-xl border-border/40 px-5 text-sm font-semibold"
+              className="border-border/40 px-5 text-sm font-semibold"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting || editMeeting.isPending}
-              className="rounded-xl px-5 text-sm font-semibold shadow-sm hover:shadow"
+              className="px-5 text-sm font-semibold shadow-sm hover:shadow"
             >
               {editMeeting.isPending ? "Saving..." : "Save Changes"}
             </Button>

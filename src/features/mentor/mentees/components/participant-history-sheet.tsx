@@ -4,6 +4,7 @@ import { Clock, Edit2, Users } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
   Sheet,
   SheetContent,
@@ -56,9 +57,9 @@ const ATTENDANCE_LABELS: Record<string, string> = {
 };
 
 const ATTENDANCE_COLORS: Record<string, string> = {
-  ATTENDED: "text-green-600 bg-green-50 border-green-200",
-  ABSENT: "text-red-600 bg-red-50 border-red-200",
-  INVITED: "text-yellow-600 bg-yellow-50 border-yellow-200",
+  ATTENDED: "border-success/20 bg-success/10 text-success",
+  ABSENT: "border-destructive/20 bg-destructive/10 text-destructive",
+  INVITED: "border-warning/20 bg-warning/10 text-warning",
 };
 
 function formatDate(iso: string) {
@@ -73,7 +74,9 @@ export function ParticipantHistorySheet({
   onOpenChange,
   sessionId,
 }: ParticipantHistorySheetProps) {
-  const { data, isLoading } = useSessionParticipants(open ? sessionId : null);
+  const { data, isLoading, error, refetch } = useSessionParticipants(
+    open ? sessionId : null,
+  );
 
   const [editParticipant, setEditParticipant] =
     useState<SessionParticipantListItem | null>(null);
@@ -114,6 +117,12 @@ export function ParticipantHistorySheet({
                 <Skeleton key={i} className="h-14 w-full" />
               ))}
             </div>
+          ) : error && !data ? (
+            <QueryErrorState
+              title="We couldn't load the participants"
+              error={error}
+              onRetry={() => refetch()}
+            />
           ) : isEmpty ? (
             <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-muted-foreground">
               <Users className="size-8 opacity-30" />

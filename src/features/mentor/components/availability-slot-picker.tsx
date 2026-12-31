@@ -277,7 +277,7 @@ export function AvailabilitySlotPicker({ value, onChange, disabled }: Props) {
                     >
                       <span
                         className={cn(
-                          "pointer-events-none inline-block size-4 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200",
+                          "pointer-events-none inline-block size-4 rounded-full bg-on-brand shadow-sm ring-0 transition-transform duration-200",
                           enabled ? "translate-x-4" : "translate-x-0",
                         )}
                       />
@@ -356,7 +356,7 @@ export function AvailabilitySlotPicker({ value, onChange, disabled }: Props) {
                         type="button"
                         onClick={() => onChange(addSlot(value, num))}
                         disabled={disabled}
-                        className="flex items-center justify-center gap-1 rounded-xl border border-dashed border-primary/30 py-1.5 text-[11px] font-medium text-primary/60 transition-colors hover:border-primary/60 hover:text-primary disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+                        className="flex items-center justify-center gap-1 rounded-full border border-dashed border-primary/30 py-1.5 text-[11px] font-medium text-primary/60 transition-colors hover:border-primary/60 hover:text-primary disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
                       >
                         <Plus className="size-3" />
                         Add

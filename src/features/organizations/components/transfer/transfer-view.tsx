@@ -158,11 +158,7 @@ function SimpleTransferForm() {
           </div>
 
           <div className="flex justify-end pt-2">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="gap-2 bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
+            <Button type="submit" variant="destructive" disabled={isSubmitting}>
               <ArrowRightLeft className="size-4" />
               {isSubmitting ? "Transferring..." : "Transfer & Delete Source"}
             </Button>
@@ -280,7 +276,7 @@ function FullMergeFlow() {
                           className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                             item.action === "delete"
                               ? "bg-destructive/10 text-destructive"
-                              : "bg-amber-500/10 text-amber-600 dark:text-amber-500"
+                              : "bg-warning/10 text-warning"
                           }`}
                         >
                           {item.action === "delete"

@@ -1,5 +1,5 @@
 import { Handshake } from "lucide-react";
-import Image from "next/image";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { EventCollaborator } from "../types";
 
 interface EventCollaboratorsSectionProps {
@@ -65,17 +65,22 @@ export function EventCollaboratorsSection({
               key={collab.id}
               className="flex items-center gap-3 rounded-xl bg-muted/40 px-4 py-2.5"
             >
-              {logo ? (
-                <div className="relative size-8 shrink-0 overflow-hidden rounded-lg bg-background">
-                  <Image src={logo} alt={name} fill className="object-cover" />
-                </div>
-              ) : (
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary">
-                  <span className="text-[10px] font-black text-primary-foreground">
-                    {initials}
-                  </span>
-                </div>
-              )}
+              <div className="relative size-8 shrink-0 overflow-hidden rounded-lg bg-background">
+                <RemoteImage
+                  src={logo}
+                  alt={name}
+                  fill
+                  sizes="32px"
+                  className="object-cover"
+                  fallback={
+                    <div className="flex size-full items-center justify-center bg-primary">
+                      <span className="text-[10px] font-black text-primary-foreground">
+                        {initials}
+                      </span>
+                    </div>
+                  }
+                />
+              </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">
                   {name}

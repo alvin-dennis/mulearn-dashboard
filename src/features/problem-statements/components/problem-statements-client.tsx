@@ -254,7 +254,7 @@ export function ProblemStatementsClient() {
       <div data-tour-id="page:problem-statements:results">
         {activeQuery.isError ? (
           <StateDisplay
-            variant="no-results"
+            variant="load-error"
             title="Couldn't load problem statements"
             description="Check your connection and try again."
             action={

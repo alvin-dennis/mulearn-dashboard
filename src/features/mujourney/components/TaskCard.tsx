@@ -130,7 +130,7 @@ export function TaskCard({
           <Button
             variant="default"
             className={cn(
-              "w-full rounded-lg font-semibold transition-all duration-200 h-11 text-base",
+              "w-full font-semibold transition-all duration-200 h-11 text-base",
               status === "completed" && "opacity-80",
               status === "locked" &&
                 "bg-muted text-muted-foreground cursor-not-allowed",

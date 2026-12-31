@@ -67,7 +67,7 @@ function StarRating({ value }: { value: number }) {
           className={cn(
             "h-4 w-4",
             i <= rounded
-              ? "fill-amber-400 text-amber-400"
+              ? "fill-warning text-warning"
               : "text-muted-foreground/30",
           )}
         />
@@ -294,12 +294,7 @@ export function CompanyFeedbackPageClient() {
                   <Skeleton key={k} className="h-12 w-full" />
                 ))}
               </div>
-            ) : feedback.isError ? (
-              <RetryState
-                message="We couldn't load feedback."
-                onRetry={() => feedback.refetch()}
-              />
-            ) : rows.length === 0 ? (
+            ) : rows.length === 0 && !feedback.isError ? (
               <StateDisplay
                 variant="no-results"
                 size="sm"
@@ -315,6 +310,8 @@ export function CompanyFeedbackPageClient() {
                   submitted_by_name: f.submitted_by_name || "A learner",
                   created_at: formatShortDate(f.created_at),
                 }))}
+                error={feedback.error}
+                onRetry={() => feedback.refetch()}
                 page={page}
                 perPage={PAGE_SIZE}
                 columnOrder={FEEDBACK_COLUMNS}

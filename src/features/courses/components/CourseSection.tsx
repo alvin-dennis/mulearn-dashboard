@@ -88,7 +88,7 @@ function CourseOverlay({
       {/* Backdrop */}
       <button
         type="button"
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+        className="absolute inset-0 bg-overlay/60 backdrop-blur-sm animate-in fade-in duration-200"
         onClick={onClose}
       />
 
@@ -132,13 +132,13 @@ function CourseOverlay({
             {/* Badges row */}
             <div className="flex flex-wrap gap-2">
               {course.duration && (
-                <Badge variant="outline" className="gap-1 rounded-lg">
+                <Badge variant="outline" className="gap-1">
                   <Clock className="w-3 h-3" />
                   {course.duration} hours
                 </Badge>
               )}
               {typeof course.karma === "number" && course.karma > 0 && (
-                <Badge variant="secondary" className="gap-1 rounded-lg">
+                <Badge variant="secondary" className="gap-1">
                   <Trophy className="w-3 h-3" />
                   {course.karma} Karma
                 </Badge>
@@ -147,7 +147,7 @@ function CourseOverlay({
                 <Badge
                   key={tag}
                   variant="outline"
-                  className="text-xs rounded-lg font-normal"
+                  className="text-xs font-normal"
                 >
                   {tag}
                 </Badge>
@@ -164,7 +164,7 @@ function CourseOverlay({
           <div className="sticky bottom-0 z-20 px-6 py-4 bg-card/95 backdrop-blur-sm border-t border-border rounded-b-2xl shrink-0 grid grid-cols-2 gap-3">
             <Button
               variant="default"
-              className="shadow-md rounded-xl h-11 col-span-2"
+              className="shadow-md h-11 col-span-2"
               onClick={handleEnroll}
               disabled={isEnrolling}
             >
@@ -174,7 +174,7 @@ function CourseOverlay({
             {course.source === "wadhwani" && (
               <Button
                 variant="outline"
-                className="rounded-xl h-11 col-span-2 mt-[-6px]"
+                className="h-11 col-span-2 mt-[-6px]"
                 onClick={() => window.open(DISCORD_SUBMIT_LINK, "_blank")}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
@@ -235,11 +235,7 @@ export function CourseSection({
             We couldn&apos;t fetch the course list at this time. Please check
             your connection or try again.
           </p>
-          <Button
-            variant="destructive"
-            onClick={refetch}
-            className="rounded-xl"
-          >
+          <Button variant="destructive" onClick={refetch}>
             <RefreshCcw className="w-4 h-4 mr-2" />
             Retry
           </Button>

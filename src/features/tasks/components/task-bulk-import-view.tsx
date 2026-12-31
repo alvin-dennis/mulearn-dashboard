@@ -108,7 +108,7 @@ export default function TaskBulkImportView() {
           <CardContent className="space-y-6">
             {/* Success count */}
             {importResult.Success && importResult.Success.length > 0 && (
-              <div className="flex items-start gap-3 p-4 bg-green-50 dark:bg-green-950/20 text-green-700 dark:text-green-300 rounded-lg">
+              <div className="flex items-start gap-3 p-4 bg-success/10 text-success rounded-lg">
                 <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0" />
                 <div>
                   <h4 className="font-semibold">Successfully Imported</h4>

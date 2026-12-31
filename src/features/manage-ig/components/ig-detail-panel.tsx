@@ -98,7 +98,7 @@ function TagList({ items }: { items: string[] }) {
         <Badge
           key={item}
           variant="secondary"
-          className="rounded-md px-2 py-0.5 text-xs font-normal"
+          className="px-2 py-0.5 text-xs font-normal"
         >
           {item}
         </Badge>

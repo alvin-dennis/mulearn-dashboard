@@ -9,7 +9,13 @@ type Props = {
   isVerified?: boolean;
 };
 
-const LEVEL_COLORS = ["#374151", "#6366f1", "#a855f7", "#f59e0b", "#10b981"];
+const LEVEL_COLORS = [
+  "var(--muted-foreground)",
+  "var(--chart-2)",
+  "var(--chart-1)",
+  "var(--chart-4)",
+  "var(--success)",
+];
 
 export function TalentPoolCard({
   talentPool,
@@ -35,7 +41,7 @@ export function TalentPoolCard({
           </CardTitle>
         </div>
         {!isVerified && (
-          <span className="inline-flex items-center rounded-md bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="inline-flex items-center rounded-full bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             Locked
           </span>
         )}

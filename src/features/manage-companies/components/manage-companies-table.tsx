@@ -234,7 +234,7 @@ export default function ManageCompaniesTable() {
   const { data: summary } = useAdminSummary();
 
   // ── Data ──────────────────────────────────────────────────────
-  const { data, isLoading } = useCompanyVerificationList({
+  const { data, isLoading, error, refetch } = useCompanyVerificationList({
     pageIndex: currentPage,
     perPage,
     search,
@@ -367,13 +367,9 @@ export default function ManageCompaniesTable() {
             onValueChange={handleStatusFilterChange}
             className="w-full"
           >
-            <TabsList className="bg-muted border border-border/60">
+            <TabsList className="scrollbar-none justify-start overflow-x-auto border border-border/60">
               {STATUS_TABS.map((tab) => (
-                <TabsTrigger
-                  key={tab.value}
-                  value={tab.value}
-                  className="data-[state=active]:bg-background"
-                >
+                <TabsTrigger key={tab.value} value={tab.value}>
                   {tab.value === "deactivated" && summary?.deactivated_companies
                     ? `${tab.label} (${summary.deactivated_companies})`
                     : tab.label}
@@ -399,6 +395,15 @@ export default function ManageCompaniesTable() {
           <Table
             rows={rows as unknown as Data[]}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage={
+              search
+                ? "No companies match your search."
+                : statusFilter === "all"
+                  ? "No companies yet."
+                  : `No ${statusFilter} companies.`
+            }
             page={currentPage}
             perPage={perPage}
             columnOrder={columnOrder}

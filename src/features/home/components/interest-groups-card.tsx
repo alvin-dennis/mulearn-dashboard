@@ -8,14 +8,13 @@ type InterestGroupsCardProps = {
   isLoading?: boolean;
 };
 
-// TODO: per-interest-group dot colors are a meaningful categorical palette — leave as-is
 const DOT_COLORS = [
-  "#4F46E5",
-  "#7C3AED",
-  "#3B82F6",
-  "#F59E0B",
-  "#EC4899",
-  "#06B6D4",
+  "var(--chart-2)",
+  "var(--chart-1)",
+  "var(--success)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-3)",
 ];
 
 export function InterestGroupsCard({
@@ -77,7 +76,7 @@ export function InterestGroupsCard({
                     {group.name}
                   </span>
                   {group.category ? (
-                    <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                       {group.category}
                     </span>
                   ) : null}

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -90,8 +91,8 @@ function ListState({
   children,
 }: {
   isLoading: boolean;
-  isError: boolean;
-  onRetry: () => void;
+  isError?: boolean;
+  onRetry?: () => void;
   isEmpty: boolean;
   empty: ReactNode;
   children: ReactNode;
@@ -203,9 +204,7 @@ export function CompanyCollaborationsPageClient() {
             <CardContent className="space-y-4">
               <ListState
                 isLoading={mine.isLoading}
-                isError={mine.isError}
-                onRetry={() => mine.refetch()}
-                isEmpty={myPosts.length === 0}
+                isEmpty={!mine.isError && myPosts.length === 0}
                 empty={
                   <StateDisplay
                     variant="no-results"
@@ -228,6 +227,8 @@ export function CompanyCollaborationsPageClient() {
                     audience: audienceLabel(c),
                     created_at: formatShortDate(c.created_at),
                   }))}
+                  error={mine.error}
+                  onRetry={() => mine.refetch()}
                   page={minePage}
                   perPage={PAGE_SIZE}
                   columnOrder={COLLAB_COLUMNS}
@@ -322,18 +323,18 @@ export function CompanyCollaborationsPageClient() {
                   {openPosts.map((c) => (
                     <li key={c.id} className="rounded-lg border p-4">
                       <div className="flex items-center gap-3">
-                        {c.company_logo ? (
-                          // biome-ignore lint/performance/noImgElement: external logo URL, next/image would require configuring all possible domains
-                          <img
-                            src={c.company_logo}
-                            alt=""
-                            className="h-8 w-8 rounded-md object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-sm font-semibold text-primary">
-                            {(c.company_name ?? "?").charAt(0).toUpperCase()}
-                          </div>
-                        )}
+                        <RemoteImage
+                          src={c.company_logo}
+                          alt=""
+                          width={32}
+                          height={32}
+                          className="h-8 w-8 rounded-md object-cover"
+                          fallback={
+                            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-sm font-semibold text-primary">
+                              {(c.company_name ?? "?").charAt(0).toUpperCase()}
+                            </div>
+                          }
+                        />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium text-foreground">
                             {c.company_name ?? "A company"}

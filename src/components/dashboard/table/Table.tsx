@@ -9,8 +9,9 @@ import {
   useRef,
   useState,
 } from "react";
-import Loader from "@/app/loading";
 import { Button } from "@/components/ui/button";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import Modal from "./Modal";
 
 export interface Data {
@@ -20,6 +21,11 @@ export interface Data {
 type TableProps = {
   rows: Data[];
   isLoading?: boolean;
+  /** The failed query's error. Shown instead of an empty table. */
+  error?: unknown;
+  onRetry?: () => void;
+  /** Says why the list is empty when the request itself worked. */
+  emptyMessage?: string;
   children?: [ReactNode?, ReactNode?, ReactNode?];
   page: number;
   perPage: number;
@@ -64,6 +70,20 @@ function convertToTableData(dateString: unknown): string {
   return str;
 }
 
+const MAX_SKELETON_ROWS = 10;
+
+/** Best human-readable name for a row, used in confirmations and labels. */
+function getRowName(row: Data | undefined): string | undefined {
+  const name =
+    row?.full_name ?? row?.name ?? row?.title ?? row?.label ?? row?.code;
+  return name ? String(name) : undefined;
+}
+
+function rowActionLabel(action: string, row: Data): string {
+  const name = getRowName(row);
+  return name ? `${action}: ${name}` : action;
+}
+
 const Table: FC<TableProps> = (props) => {
   const [deleteRowId, setDeleteRowId] = useState<string | null>(null);
   const [verifyRowId, setVerifyRowId] = useState<string | null>(null);
@@ -73,7 +93,10 @@ const Table: FC<TableProps> = (props) => {
   const [thumbWidth, setThumbWidth] = useState(0);
   const [thumbLeft, setThumbLeft] = useState(0);
   const startIndex = (props.page - 1) * props.perPage;
-  const _actionIdColumn = props.id?.[0];
+  const slNoHidden = props.slNoCellClassName?.includes("hidden") || undefined;
+  const deleteRow = props.rows.find((row) =>
+    props.id?.some((column) => String(row[column] ?? "") === deleteRowId),
+  );
   const rowIdsKey = props.rows.map((row) => String(row.id ?? "")).join("|");
   const scrollResetKey = `${props.page}-${props.perPage}-${rowIdsKey}`;
 
@@ -136,38 +159,66 @@ const Table: FC<TableProps> = (props) => {
 
   return (
     <>
-      {props.isLoading && (
-        <div className="rounded-xl border border-border bg-card px-3 py-10 text-center">
-          <Loader />
+      {props.error && !hasData && !props.isLoading ? (
+        <div className="rounded-xl border border-border bg-card">
+          <QueryErrorState
+            title="We couldn't load this list"
+            error={props.error}
+            onRetry={props.onRetry}
+          />
         </div>
-      )}
-
-      {!props.isLoading && (
+      ) : (
         <>
           <div
             ref={tableContainerRef}
             onScroll={updateScrollIndicator}
-            className="block overflow-x-auto overflow-y-hidden rounded-xl border border-border bg-card"
+            className="block overflow-x-auto overflow-y-hidden rounded-xl sm:border sm:border-border sm:bg-card"
           >
-            <table className="min-w-full border-collapse text-sm md:text-base">
+            <table
+              className="data-table min-w-full border-collapse text-sm"
+              aria-busy={props.isLoading}
+            >
               {props.children?.[0]}
               {props.isLoading ? (
                 <tbody>
-                  <tr>
-                    <td
-                      colSpan={props.columnOrder.length + 2}
-                      className="px-3 py-10 text-center"
-                    >
-                      <Loader />
-                    </td>
-                  </tr>
+                  {Array.from(
+                    { length: Math.min(props.perPage, MAX_SKELETON_ROWS) },
+                    (_, index) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
+                      <tr key={index}>
+                        <td
+                          className={`border-b border-border px-3.5 py-3 w-16 ${props.slNoCellClassName ?? ""}`}
+                          data-hidden-cell={slNoHidden}
+                        >
+                          <Skeleton className="h-5 w-6" />
+                        </td>
+                        {props.columnOrder.map((column) => (
+                          <td
+                            key={column.column}
+                            data-label={column.Label}
+                            className={`border-b border-border px-3.5 py-3 ${column.width || ""}`}
+                          >
+                            <Skeleton className="h-5 w-24 max-w-full" />
+                          </td>
+                        ))}
+                        {props.id?.map((column) => (
+                          <td
+                            key={column}
+                            className="border-b border-border px-3.5 py-3 w-32"
+                          >
+                            <Skeleton className="mx-auto h-8 w-16" />
+                          </td>
+                        ))}
+                      </tr>
+                    ),
+                  )}
                 </tbody>
               ) : (
                 <tbody>
                   {props.rows.map((rowData, index) => (
                     <tr
                       key={`${rowData.id ?? index}`}
-                      className={`odd:bg-muted/70 even:bg-transparent ${props.onRowClick ? "cursor-pointer" : ""}`}
+                      className={`transition-colors hover:bg-muted/50 ${props.onRowClick ? "cursor-pointer" : ""}`}
                       onClick={
                         props.onRowClick
                           ? () => props.onRowClick?.(rowData)
@@ -175,14 +226,33 @@ const Table: FC<TableProps> = (props) => {
                       }
                     >
                       <td
-                        className={`border-b border-border px-3.5 py-3 w-16 ${props.slNoCellClassName ?? ""}`}
+                        className={`border-b border-border px-3.5 py-3 w-16 text-muted-foreground ${props.slNoCellClassName ?? ""}`}
+                        data-hidden-cell={slNoHidden}
                       >
-                        {startIndex + index + 1}
+                        {props.onRowClick ? (
+                          <button
+                            type="button"
+                            className="cursor-pointer rounded px-1 text-brand-blue underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={rowActionLabel(
+                              `Open row ${startIndex + index + 1}`,
+                              rowData,
+                            )}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              props.onRowClick?.(rowData);
+                            }}
+                          >
+                            {startIndex + index + 1}
+                          </button>
+                        ) : (
+                          startIndex + index + 1
+                        )}
                       </td>
                       {props.columnOrder.map((column) => (
                         <td
                           className={`border-b border-border px-3.5 py-3 break-words ${column.width || ""}`}
                           key={column.column}
+                          data-label={column.Label}
                         >
                           {(() => {
                             const customRendered = props.customCellRender?.(
@@ -218,7 +288,10 @@ const Table: FC<TableProps> = (props) => {
                                     onClick={() =>
                                       props.analytics?.(rowData[column] ?? "")
                                     }
-                                    aria-label="View analytics"
+                                    aria-label={rowActionLabel(
+                                      "View analytics",
+                                      rowData,
+                                    )}
                                   >
                                     <TrendingUp className="size-4" />
                                   </Button>
@@ -231,7 +304,7 @@ const Table: FC<TableProps> = (props) => {
                                     onClick={() =>
                                       props.onCopyClick?.(rowData[column] ?? "")
                                     }
-                                    aria-label="Copy"
+                                    aria-label={rowActionLabel("Copy", rowData)}
                                   >
                                     <Copy className="size-4" />
                                   </Button>
@@ -244,7 +317,7 @@ const Table: FC<TableProps> = (props) => {
                                     onClick={() =>
                                       props.onEditClick?.(rowData[column] ?? "")
                                     }
-                                    aria-label="Edit"
+                                    aria-label={rowActionLabel("Edit", rowData)}
                                   >
                                     <Pencil className="size-4" />
                                   </Button>
@@ -257,7 +330,10 @@ const Table: FC<TableProps> = (props) => {
                                     onClick={() =>
                                       openVerify(rowData[column] ?? "", rowData)
                                     }
-                                    aria-label="Verify"
+                                    aria-label={rowActionLabel(
+                                      "Verify",
+                                      rowData,
+                                    )}
                                   >
                                     Verify
                                   </Button>
@@ -272,7 +348,10 @@ const Table: FC<TableProps> = (props) => {
                                         String(rowData[column] ?? ""),
                                       )
                                     }
-                                    aria-label="Delete"
+                                    aria-label={rowActionLabel(
+                                      "Delete",
+                                      rowData,
+                                    )}
                                   >
                                     <Trash2 className="size-4" />
                                   </Button>
@@ -302,13 +381,16 @@ const Table: FC<TableProps> = (props) => {
             </div>
           )}
 
-          {!hasData && (
-            <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
-              No data to display
+          {!hasData && !props.isLoading && (
+            <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+              {props.emptyMessage ?? "No data to display"}
             </div>
           )}
 
-          {hasData && <div className="mt-4">{props.children?.[1]}</div>}
+          {/* Stays on an empty page past the first, or there's no way back. */}
+          {!props.isLoading && (hasData || props.page > 1) && (
+            <div className="mt-4">{props.children?.[1]}</div>
+          )}
         </>
       )}
 
@@ -330,6 +412,7 @@ const Table: FC<TableProps> = (props) => {
           if (!value) setDeleteRowId(null);
         }}
         id={deleteRowId ?? ""}
+        itemName={getRowName(deleteRow)}
         heading={props.modalDeleteHeading ?? "Delete"}
         content={props.modalDeleteContent ?? "Are you sure you want to delete?"}
         type={props.modalTypeContent ?? "error"}

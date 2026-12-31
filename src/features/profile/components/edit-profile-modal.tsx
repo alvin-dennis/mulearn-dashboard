@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera } from "lucide-react";
-import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -26,6 +25,7 @@ import {
 } from "@/components/ui/form";
 import { ImageCropDialog } from "@/components/ui/image-crop-dialog";
 import { Input } from "@/components/ui/input";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
   SelectContent,
@@ -384,19 +384,18 @@ export function EditProfileModal({
               <div className="flex flex-col items-center gap-3">
                 <div className="relative">
                   <div className="h-24 w-24 overflow-hidden rounded-full bg-muted">
-                    {imagePreviewUrl ? (
-                      <Image
-                        src={imagePreviewUrl}
-                        alt={profile.full_name}
-                        width={96}
-                        height={96}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-primary/10 text-3xl font-bold text-primary">
-                        {profile.full_name?.charAt(0) || "?"}
-                      </div>
-                    )}
+                    <RemoteImage
+                      src={imagePreviewUrl}
+                      alt={profile.full_name}
+                      width={96}
+                      height={96}
+                      className="h-full w-full object-cover"
+                      fallback={
+                        <div className="flex h-full w-full items-center justify-center bg-primary/10 text-3xl font-bold text-primary">
+                          {profile.full_name?.charAt(0) || "?"}
+                        </div>
+                      }
+                    />
                   </div>
                   <label
                     htmlFor="profilePic"

@@ -428,7 +428,6 @@ export function RoleVerificationActions({
               Reject Request
             </Button>
             <Button
-              className="bg-brand-blue text-white hover:bg-brand-blue/90"
               onClick={handleVerify}
               disabled={item.verified || isVerifying || isDeleting}
             >

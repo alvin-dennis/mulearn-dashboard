@@ -147,12 +147,12 @@ export function LearnerJobsPageClient() {
       {/* Tabs */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <TabsList data-tour-id="page:jobs:tabs" className="h-9 w-fit">
+          <TabsList data-tour-id="page:jobs:tabs">
             <TabsTrigger value="browse" className="gap-2 text-xs">
               <Briefcase className="h-3.5 w-3.5" />
               Browse Jobs
               {publicJobsData?.pagination.count ? (
-                <span className="ml-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                <span className="ml-1 rounded-full bg-background px-1.5 py-0.5 text-xs font-semibold text-foreground">
                   {publicJobsData.pagination.count}
                 </span>
               ) : null}
@@ -161,7 +161,7 @@ export function LearnerJobsPageClient() {
               <FileText className="h-3.5 w-3.5" />
               My Applications
               {applicationsData?.pagination.count ? (
-                <span className="ml-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                <span className="ml-1 rounded-full bg-background px-1.5 py-0.5 text-xs font-semibold text-foreground">
                   {applicationsData.pagination.count}
                 </span>
               ) : null}
@@ -267,9 +267,11 @@ export function LearnerJobsPageClient() {
               {search && (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="plain"
+                  size="icon-sm"
+                  aria-label="Clear search"
                   onClick={handleSearchClear}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
                 >
                   <X className="h-3.5 w-3.5" />
                 </Button>
@@ -290,7 +292,7 @@ export function LearnerJobsPageClient() {
             <ErrorState message="Failed to load jobs. Please try again." />
           ) : jobs.length === 0 ? (
             <StateDisplay
-              variant="no-results"
+              variant={debouncedSearch ? "no-results" : "no-opportunities"}
               title={debouncedSearch ? undefined : "No jobs available"}
               description={
                 debouncedSearch
@@ -354,7 +356,7 @@ export function LearnerJobsPageClient() {
             <ErrorState message="Failed to load your applications." />
           ) : applications.length === 0 ? (
             <StateDisplay
-              variant="no-results"
+              variant="no-opportunities"
               title="No applications yet"
               description="Browse jobs and hit Apply to get started."
               action={

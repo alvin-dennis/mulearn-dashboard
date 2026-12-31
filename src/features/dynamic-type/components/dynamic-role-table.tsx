@@ -33,7 +33,7 @@ const COLUMN_ORDER = [
 // ============================================
 
 export function DynamicRoleTable() {
-  const { data: rows = [], isLoading } = useDynamicRoles();
+  const { data: rows = [], isLoading, error, refetch } = useDynamicRoles();
   const { mutate: deleteRole } = useDeleteDynamicRole();
 
   const [search, setSearch] = useState("");
@@ -126,6 +126,13 @@ export function DynamicRoleTable() {
       <Table
         rows={pageSlice}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
+        emptyMessage={
+          search
+            ? "No role mappings match your search."
+            : "No role mappings yet."
+        }
         page={page}
         perPage={perPage}
         columnOrder={COLUMN_ORDER}

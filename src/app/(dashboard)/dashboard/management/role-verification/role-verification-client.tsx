@@ -52,7 +52,7 @@ export function RoleVerificationClient() {
             className={cn(
               "inline-flex shrink-0 items-center px-4 py-2.5 text-sm font-medium rounded-none border-b-2 transition-colors",
               activeTab === tab
-                ? "border-primary text-primary"
+                ? "border-brand-blue text-brand-blue"
                 : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >

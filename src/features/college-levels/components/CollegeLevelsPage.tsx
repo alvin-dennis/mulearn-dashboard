@@ -15,7 +15,7 @@ export default function CollegeLevelsPage() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("");
 
-  const { data, isLoading } = useCollegeLevelsList({
+  const { data, isLoading, error, refetch } = useCollegeLevelsList({
     pageIndex: currentPage,
     perPage,
     search,
@@ -111,6 +111,11 @@ export default function CollegeLevelsPage() {
         <Table
           rows={rows}
           isLoading={isLoading}
+          error={error}
+          onRetry={() => refetch()}
+          emptyMessage={
+            search ? "No colleges match your search." : "No colleges to show."
+          }
           page={currentPage}
           perPage={perPage}
           columnOrder={columns}

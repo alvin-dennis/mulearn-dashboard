@@ -22,14 +22,13 @@ interface ActivityHeatmapProps {
   isLoading?: boolean;
 }
 
-// TODO: heatmap intensity colors (emerald-200/300/400/500) are a data visualization gradient — leave as-is per design-system exception
 // Color intensity levels
 const COLORS = {
   empty: "bg-muted",
-  level1: "bg-emerald-200",
-  level2: "bg-emerald-300",
-  level3: "bg-emerald-400",
-  level4: "bg-emerald-500",
+  level1: "bg-success/30",
+  level2: "bg-success/50",
+  level3: "bg-success/75",
+  level4: "bg-success",
 };
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -139,7 +138,7 @@ export function ActivityHeatmap({ userLog, isLoading }: ActivityHeatmapProps) {
                         isFuture
                           ? "bg-transparent"
                           : getColorLevel(karma, maxKarma)
-                      } ${!isFuture && karma > 0 ? "hover:ring-2 hover:ring-emerald-400 hover:ring-offset-1" : ""}`}
+                      } ${!isFuture && karma > 0 ? "hover:ring-2 hover:ring-successhover:ring-offset-1" : ""}`}
                     />
                   );
                 })}

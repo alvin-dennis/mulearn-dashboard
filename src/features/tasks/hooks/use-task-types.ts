@@ -22,7 +22,11 @@ export const useTaskTypes = (
     ...options,
   });
 
-  useTaskQueryErrorToast(query.error, "Failed to load task types.");
+  // With no rows to show, the table displays the error itself.
+  useTaskQueryErrorToast(
+    query.data ? query.error : null,
+    "Failed to load task types.",
+  );
   return query;
 };
 

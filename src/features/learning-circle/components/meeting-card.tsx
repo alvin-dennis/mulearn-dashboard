@@ -44,7 +44,7 @@ export function MeetingCard({
   else if (meeting.is_rsvp) pillColor = "bg-warning";
 
   return (
-    <div className="group relative w-full rounded-2xl bg-card p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-border flex flex-col gap-3.5 transition-all hover:border-primary/30 hover:shadow-sm">
+    <div className="group relative w-full rounded-2xl bg-card p-5 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col gap-3.5 transition-all hover:border-primary/30 hover:shadow-sm hover:shadow-overlay/10">
       {/* ─── Status Pill ─── */}
       <div className="flex items-center justify-between">
         <div className={`h-1.5 w-10 rounded-full ${pillColor}`} />
@@ -93,7 +93,7 @@ export function MeetingCard({
                       : onRsvp?.(meeting.id)
                 }
                 disabled={isRsvpLoading}
-                className="relative z-10 text-[11px] font-bold text-success bg-success/15 border border-success/30 hover:bg-destructive/15 hover:text-destructive hover:border-destructive/30 transition-all uppercase tracking-wide px-2.5 py-1 rounded flex items-center gap-1 group/rsvp cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="relative z-10 text-[11px] font-bold text-success bg-success/15 border border-success/30 hover:bg-destructive/15 hover:text-destructive hover:border-destructive/30 transition-all uppercase tracking-wide px-2.5 py-1 rounded-full flex items-center gap-1 group/rsvp cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Click to remove RSVP"
               >
                 {isRsvpLoading ? (
@@ -110,7 +110,7 @@ export function MeetingCard({
                 </span>
               </button>
             ) : (
-              <span className="relative z-10 text-[11px] font-bold text-success bg-success/15 border border-success/30 px-2.5 py-1 rounded flex items-center gap-1">
+              <span className="relative z-10 text-[11px] font-bold text-success bg-success/15 border border-success/30 px-2.5 py-1 rounded-full flex items-center gap-1">
                 <Check className="h-3 w-3 text-success" />
                 <span>RSVP'd</span>
               </span>
@@ -120,7 +120,7 @@ export function MeetingCard({
               type="button"
               onClick={() => onRsvp(meeting.id)}
               disabled={isRsvpLoading}
-              className="relative z-10 text-[11px] font-bold text-foreground bg-muted hover:bg-primary hover:text-primary-foreground border border-border hover:border-primary transition-all uppercase tracking-wide px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="relative z-10 text-[11px] font-bold text-foreground bg-muted hover:bg-primary hover:text-primary-foreground border border-border hover:border-primary transition-all uppercase tracking-wide px-2.5 py-1 rounded-full flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="RSVP to meeting"
             >
               {isRsvpLoading && <Loader2 className="h-3 w-3 animate-spin" />}

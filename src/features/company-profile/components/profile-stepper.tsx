@@ -115,14 +115,13 @@ export function ProfileStepper({ profile }: ProfileStepperProps) {
             {!isLastStep ? (
               <Button
                 type="button"
-                className="rounded-xl"
                 onClick={goNext}
                 data-tour-id="page:company-profile-edit:next"
               >
                 Next
               </Button>
             ) : (
-              <Button type="submit" className="rounded-xl" disabled={isPending}>
+              <Button type="submit" disabled={isPending}>
                 {isPending ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : null}

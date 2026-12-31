@@ -95,7 +95,7 @@ export function HiringTable() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
-  const { data, isLoading } = useHiringList({
+  const { data, isLoading, error, refetch } = useHiringList({
     pageIndex: currentPage,
     perPage,
     search,
@@ -231,6 +231,13 @@ export function HiringTable() {
               <Table
                 rows={rows}
                 isLoading={isLoading}
+                error={error}
+                onRetry={() => refetch()}
+                emptyMessage={
+                  search || status !== "all"
+                    ? "No hiring postings match your filters."
+                    : "No hiring postings yet."
+                }
                 page={currentPage}
                 perPage={perPage}
                 columnOrder={columnOrder}

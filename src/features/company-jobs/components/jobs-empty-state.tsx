@@ -25,7 +25,7 @@ export function JobsEmptyState({
 
   return (
     <StateDisplay
-      variant="no-results"
+      variant="no-opportunities"
       className="min-h-100 rounded-xl border border-dashed border-border bg-card/50"
       title="No jobs posted yet"
       description="Start attracting talent by creating your first job listing. It only takes a few minutes."

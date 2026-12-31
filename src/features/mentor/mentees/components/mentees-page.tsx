@@ -59,7 +59,7 @@ export function MenteesPage({ title = "Mentees" }: { title?: string } = {}) {
     sessionTitle: string;
   }>({ open: false, sessionId: "", sessionTitle: "" });
 
-  const { data, isLoading } = useMentees();
+  const { data, isLoading, error, refetch } = useMentees();
 
   // Client-side search filter on name or mu_id
   const mentees = (data?.data ?? []).filter((m) => {
@@ -130,6 +130,11 @@ export function MenteesPage({ title = "Mentees" }: { title?: string } = {}) {
         <Table
           rows={rows}
           isLoading={isLoading}
+          error={error}
+          onRetry={refetch}
+          emptyMessage={
+            search ? "No mentees match your search." : "No mentees yet."
+          }
           page={page}
           perPage={perPage}
           columnOrder={COLUMNS}
@@ -197,11 +202,6 @@ export function MenteesPage({ title = "Mentees" }: { title?: string } = {}) {
             handleNextClick={() => setPage((p) => p + 1)}
           />
         </Table>
-        {!isLoading && mentees.length === 0 && (
-          <p className="mt-2 text-center text-sm text-muted-foreground">
-            {search ? "No mentees match your search." : "No mentees yet."}
-          </p>
-        )}
       </div>
 
       {/* Participant sheet — scoped to mentee's last session */}

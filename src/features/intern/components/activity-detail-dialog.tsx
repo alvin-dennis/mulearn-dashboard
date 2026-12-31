@@ -780,7 +780,7 @@ export function ActivityDetailDialog({
                       type="button"
                       onClick={handleSaveChanges}
                       disabled={!!saveError || isSaving}
-                      className="font-semibold text-xs h-9 bg-brand-blue hover:bg-brand-blue/80 text-white"
+                      className="font-semibold text-xs h-9"
                     >
                       Save Changes
                     </Button>

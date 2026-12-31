@@ -92,15 +92,16 @@ export function TaskVerificationTable({
     setPage(1);
   }, [status, source, cluster]);
 
-  const { data, isLoading, isPlaceholderData } = usePendingTasks({
-    approval_status: status,
-    source,
-    cluster,
-    pageIndex: page,
-    perPage,
-    search: search.trim() || undefined,
-    sortBy: sort || undefined,
-  });
+  const { data, isLoading, isPlaceholderData, error, refetch } =
+    usePendingTasks({
+      approval_status: status,
+      source,
+      cluster,
+      pageIndex: page,
+      perPage,
+      search: search.trim() || undefined,
+      sortBy: sort || undefined,
+    });
 
   const isTableLoading = isLoading || isPlaceholderData;
   const tasks = isTableLoading ? [] : (data?.tasks ?? []);
@@ -194,6 +195,13 @@ export function TaskVerificationTable({
         <Table
           rows={tableRows}
           isLoading={isTableLoading}
+          error={error}
+          onRetry={() => refetch()}
+          emptyMessage={
+            search.trim() || source || cluster
+              ? "No tasks match your filters."
+              : "No tasks with this status."
+          }
           page={page}
           perPage={perPage}
           columnOrder={COLUMN_ORDER}
@@ -209,7 +217,7 @@ export function TaskVerificationTable({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-success hover:bg-success/10"
+                      className="h-8 w-8 text-success hover:bg-success/10 hover:text-success"
                       onClick={() =>
                         setReviewState({ task: item, action: "approve" })
                       }
@@ -231,7 +239,7 @@ export function TaskVerificationTable({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-warning hover:bg-warning/10"
+                      className="h-8 w-8 text-warning hover:bg-warning/10 hover:text-warning"
                       onClick={() =>
                         setReviewState({
                           task: item,
@@ -252,9 +260,8 @@ export function TaskVerificationTable({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                      variant="plain-destructive"
+                      size="icon-sm"
                       onClick={() =>
                         setReviewState({ task: item, action: "reject" })
                       }

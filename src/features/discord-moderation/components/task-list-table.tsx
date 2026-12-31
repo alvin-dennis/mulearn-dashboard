@@ -24,11 +24,11 @@ import type { TaskLog } from "../schemas";
 // ─── Status badge ────────────────────────────────────────────────────────────
 
 const STATUS_STYLES: Record<string, string> = {
-  Pending: "bg-warning text-primary-foreground border-transparent",
-  "Peer Approved": "bg-brand-blue text-primary-foreground border-transparent",
+  Pending: "border-warning/20 bg-warning/10 text-warning",
+  "Peer Approved": "border-brand-blue/20 bg-brand-blue/10 text-brand-blue",
   "Appraiser Approved":
-    "bg-brand-purple text-primary-foreground border-transparent",
-  "Karma Awarded": "bg-success text-primary-foreground border-transparent",
+    "border-brand-purple/20 bg-brand-purple/10 text-brand-purple",
+  "Karma Awarded": "border-success/20 bg-success/10 text-success",
 };
 
 function StatusBadge({ status }: { status: string }): ReactElement {
@@ -107,7 +107,7 @@ function TaskListTableContent() {
   const [sortBy, setSortBy] = useState("");
 
   // Search is handled client-side; the backend endpoint does not support it.
-  const { data, isLoading } = useTaskList({
+  const { data, isLoading, error, refetch } = useTaskList({
     pageIndex: currentPage,
     perPage,
     sortBy,
@@ -157,6 +157,11 @@ function TaskListTableContent() {
       <Table
         rows={rows}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
+        emptyMessage={
+          search.trim() ? "No tasks on this page match your search." : undefined
+        }
         page={currentPage}
         perPage={perPage}
         columnOrder={COLUMN_ORDER}

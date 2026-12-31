@@ -113,7 +113,10 @@ const TableTop = ({
                 value={String(perPage)}
                 onValueChange={(value) => onPerPageNumber(Number(value))}
               >
-                <SelectTrigger className="h-10 w-[88px] rounded-xl border-border bg-background">
+                <SelectTrigger
+                  aria-label="Rows per page"
+                  className="h-10 w-[88px] rounded-xl border-border bg-background"
+                >
                   <SelectValue placeholder="Rows" />
                 </SelectTrigger>
                 <SelectContent>

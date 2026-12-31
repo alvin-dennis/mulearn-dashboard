@@ -30,7 +30,7 @@ export function EditProfilePageClient() {
         data-tour-id="page:company-profile-edit:header"
       >
         <Button
-          variant="ghost"
+          variant="plain"
           size="sm"
           asChild
           className="mt-0.5 shrink-0 gap-1.5 text-muted-foreground sm:mt-0"

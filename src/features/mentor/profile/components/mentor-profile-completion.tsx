@@ -37,16 +37,16 @@ const CHECKLIST_LABELS: Record<keyof ProfileCompletionChecklist, string> = {
 
 /** Returns a Tailwind class for the progress bar fill based on percentage */
 function barColor(pct: number): string {
-  if (pct >= 100) return "bg-emerald-500";
-  if (pct >= 60) return "bg-amber-500";
-  return "bg-rose-500";
+  if (pct >= 100) return "bg-success";
+  if (pct >= 60) return "bg-warning";
+  return "bg-destructive";
 }
 
 /** Returns a Tailwind class for the percentage text badge */
 function badgeColor(pct: number): string {
-  if (pct >= 100) return "bg-emerald-500/15 text-emerald-500";
-  if (pct >= 60) return "bg-amber-500/15 text-amber-500";
-  return "bg-rose-500/15 text-rose-500";
+  if (pct >= 100) return "bg-success/15 text-success";
+  if (pct >= 60) return "bg-warning/15 text-warning";
+  return "bg-destructive/15 text-destructive";
 }
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ export function MentorProfileCompletion({
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium",
                 done
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  ? "bg-success/10 text-success"
                   : "bg-muted text-muted-foreground",
               )}
             >

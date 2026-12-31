@@ -25,123 +25,45 @@ import {
   Smartphone,
   Users,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { useIsCirclePendingJoin, useJoinCircle } from "../hooks";
 import type { LearningCircle, MemberInfo } from "../schemas";
 
 /* ─── Category theme system — bold, visible backgrounds ─── */
-// TODO: no semantic token — per-category hex values in CATEGORY_THEMES need design decision
 
 interface CategoryTheme {
-  cardBg: string; // gradient for entire card
-  pillBg: string; // pill background
-  pillText: string;
-  accent: string; // raw hex for decorative shapes
-  titleHover: string; // hover color for title
+  /** Token colour the card's background, pill and title hover derive from. */
+  accent: string;
   icon: typeof Cloud;
 }
 
+// Mixes fill the hues (indigo, sky, orange) that have no token of their own.
 const CATEGORY_THEMES: Record<string, CategoryTheme> = {
-  cloud: {
-    cardBg:
-      "from-[#EEF4FF] via-[#F5F8FF] to-[#FAFCFF] dark:from-blue-950/45 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#3B82F6] dark:text-[#60A5FA]",
-    accent: "#3B82F6",
-    titleHover: "group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA]",
-    icon: Cloud,
-  },
+  cloud: { accent: "var(--chart-2)", icon: Cloud },
   devops: {
-    cardBg:
-      "from-[#EEF2FF] via-[#F5F3FF] to-[#FAF9FF] dark:from-indigo-950/45 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#6366F1] dark:text-[#818CF8]",
-    accent: "#6366F1",
-    titleHover: "group-hover:text-[#4F46E5] dark:group-hover:text-[#818CF8]",
+    accent: "color-mix(in srgb, var(--chart-1) 50%, var(--chart-2))",
     icon: Cloud,
   },
-  web: {
-    cardBg:
-      "from-[#ECFDF5] via-[#F0FFF6] to-[#F9FFFC] dark:from-emerald-950/40 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#059669] dark:text-[#34D399]",
-    accent: "#059669",
-    titleHover: "group-hover:text-[#047857] dark:group-hover:text-[#34D399]",
-    icon: Code2,
-  },
-  product: {
-    cardBg:
-      "from-[#F3EEFF] via-[#F8F5FF] to-[#FDFCFF] dark:from-violet-950/45 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#7C3AED] dark:text-[#A78BFA]",
-    accent: "#7C3AED",
-    titleHover: "group-hover:text-[#6D28D9] dark:group-hover:text-[#A78BFA]",
-    icon: BarChart3,
-  },
+  web: { accent: "var(--success)", icon: Code2 },
+  product: { accent: "var(--chart-1)", icon: BarChart3 },
   design: {
-    cardBg:
-      "from-[#FFF1E6] via-[#FFF8F2] to-[#FFFCF9] dark:from-orange-950/30 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#EA580C] dark:text-[#FB923C]",
-    accent: "#EA580C",
-    titleHover: "group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C]",
+    accent: "color-mix(in srgb, var(--warning) 60%, var(--destructive))",
     icon: Palette,
   },
   mobile: {
-    cardBg:
-      "from-[#E6F7FF] via-[#F0FAFF] to-[#F9FDFF] dark:from-sky-950/45 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#0284C7] dark:text-[#38BDF8]",
-    accent: "#0284C7",
-    titleHover: "group-hover:text-[#0369A1] dark:group-hover:text-[#38BDF8]",
+    accent: "color-mix(in srgb, var(--chart-2) 50%, var(--chart-3))",
     icon: Smartphone,
   },
-  ai: {
-    cardBg:
-      "from-[#FDF2F8] via-[#FFF5FA] to-[#FFFAFC] dark:from-pink-950/35 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#DB2777] dark:text-[#F472B6]",
-    accent: "#DB2777",
-    titleHover: "group-hover:text-[#BE185D] dark:group-hover:text-[#F472B6]",
-    icon: Cpu,
-  },
-  cyber: {
-    cardBg:
-      "from-[#FEF2F2] via-[#FFF5F5] to-[#FFFAFA] dark:from-red-950/35 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#DC2626] dark:text-[#F87171]",
-    accent: "#DC2626",
-    titleHover: "group-hover:text-[#B91C1C] dark:group-hover:text-[#F87171]",
-    icon: Shield,
-  },
-  data: {
-    cardBg:
-      "from-[#FEF9C3] via-[#FFFBEB] to-[#FFFEF5] dark:from-amber-950/30 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#CA8A04] dark:text-[#FBBF24]",
-    accent: "#D97706",
-    titleHover: "group-hover:text-[#B45309] dark:group-hover:text-[#FBBF24]",
-    icon: Database,
-  },
-  iot: {
-    cardBg:
-      "from-[#E6FFFA] via-[#F0FFFE] to-[#F9FFFE] dark:from-teal-950/45 dark:via-slate-900/40 dark:to-card/30",
-    pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-    pillText: "text-[#0D9488] dark:text-[#2DD4BF]",
-    accent: "#0D9488",
-    titleHover: "group-hover:text-[#0F766E] dark:group-hover:text-[#2DD4BF]",
-    icon: Blocks,
-  },
+  ai: { accent: "var(--chart-5)", icon: Cpu },
+  cyber: { accent: "var(--destructive)", icon: Shield },
+  data: { accent: "var(--chart-4)", icon: Database },
+  iot: { accent: "var(--chart-3)", icon: Blocks },
 };
 
 const DEFAULT_THEME: CategoryTheme = {
-  cardBg:
-    "from-[#F3F4F6] via-[#F9FAFB] to-[#FEFEFE] dark:from-zinc-900/60 dark:via-zinc-950/40 dark:to-card/30",
-  pillBg: "bg-card/80 dark:bg-white/10 backdrop-blur-sm",
-  pillText: "text-[#374151] dark:text-[#D4D4D8]",
-  accent: "#6B7280",
-  titleHover: "group-hover:text-[#4F46E5] dark:group-hover:text-[#818CF8]",
+  accent: "var(--muted-foreground)",
   icon: Globe,
 };
 
@@ -157,7 +79,6 @@ function getTheme(ig: string): CategoryTheme {
 
 /* ─── Stacked avatar placeholders ─── */
 
-// TODO: no semantic token — avatar palette colors need design decision; using chart token approximations
 const AVATAR_COLORS = [
   "bg-chart-1/30",
   "bg-chart-3/30",
@@ -196,16 +117,14 @@ function StackedAvatars({
             style={{ marginLeft: i > 0 ? "-6px" : "0", zIndex: shown - i }}
             title={member.full_name}
           >
-            {member.profile_pic ? (
-              <Image
-                src={member.profile_pic}
-                alt={member.full_name}
-                fill
-                className="object-cover"
-              />
-            ) : (
-              member.full_name.charAt(0).toUpperCase()
-            )}
+            <RemoteImage
+              src={member.profile_pic}
+              alt={member.full_name}
+              fill
+              sizes="28px"
+              className="object-cover"
+              fallback={member.full_name.charAt(0).toUpperCase()}
+            />
           </div>
         ))}
         {overflow > 0 && (
@@ -265,15 +184,22 @@ export function CircleCard({ circle, hideJoin = false }: CircleCardProps) {
   return (
     <Link href={`/dashboard/learning-circle/${circle.id}`}>
       <div
-        className={`group relative overflow-hidden rounded-[22px] bg-gradient-to-br ${theme.cardBg}
-          border border-black/[0.04] dark:border-white/[0.08]
-          shadow-[0_2px_8px_rgba(0,0,0,0.06),0_0_1px_rgba(0,0,0,0.04)]
+        className="group relative overflow-hidden rounded-[22px] bg-card bg-linear-to-br
+          from-(--circle-accent)/12 via-(--circle-accent)/6 to-(--circle-accent)/2
+          border border-border/60
+          shadow-[0_2px_8px] shadow-overlay/6
           transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]
-          hover:-translate-y-1.5 hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)]`}
-        style={{
-          fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
-          fontFeatureSettings: "'cv02', 'cv03', 'cv04'",
-        }}
+          hover:-translate-y-1.5 hover:shadow-[0_20px_50px] hover:shadow-overlay/10"
+        style={
+          {
+            "--circle-accent": theme.accent,
+            "--circle-text":
+              "color-mix(in srgb, var(--circle-accent) 75%, var(--foreground))",
+            fontFamily:
+              "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
+            fontFeatureSettings: "'cv02', 'cv03', 'cv04'",
+          } as CSSProperties
+        }
       >
         {/* Decorative background shapes */}
         <div
@@ -296,15 +222,13 @@ export function CircleCard({ circle, hideJoin = false }: CircleCardProps) {
         <div className="relative p-5 pb-5">
           {/* Header: Category pill + Join button / Status badge */}
           <div className="flex items-center justify-between">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide uppercase shadow-sm ${theme.pillBg} ${theme.pillText}`}
-            >
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-card/80 px-3 py-1.5 text-[11px] font-bold tracking-wide text-(color:--circle-text) uppercase shadow-sm backdrop-blur-sm">
               <CategoryIcon className="h-3 w-3" />
               {circle.ig}
             </span>
 
             {isPendingJoin ? (
-              <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide uppercase shadow-sm bg-card/80 dark:bg-white/10 backdrop-blur-sm text-warning">
+              <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide uppercase shadow-sm bg-card/80 backdrop-blur-sm text-warning">
                 <Clock className="h-3 w-3" />
                 Requested
               </span>
@@ -333,9 +257,7 @@ export function CircleCard({ circle, hideJoin = false }: CircleCardProps) {
           </div>
 
           {/* Circle name — large, bold */}
-          <h4
-            className={`mt-5 text-[18px] font-extrabold leading-snug tracking-[-0.02em] text-foreground line-clamp-2 transition-colors duration-200 ${theme.titleHover}`}
-          >
+          <h4 className="mt-5 text-[18px] font-extrabold leading-snug tracking-[-0.02em] text-foreground line-clamp-2 transition-colors duration-200 group-hover:text-(color:--circle-text)">
             {circle.title}
           </h4>
 
@@ -348,13 +270,10 @@ export function CircleCard({ circle, hideJoin = false }: CircleCardProps) {
           {/* Footer: Organization + member count + Stacked avatars */}
           <div className="mt-4 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex min-w-0 items-center truncate rounded-lg bg-card/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-sm backdrop-blur-sm">
+              <span className="inline-flex min-w-0 items-center truncate rounded-full bg-card/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-sm backdrop-blur-sm">
                 {circle.org || "Open"}
               </span>
-              <span
-                className="shrink-0 text-[12px] font-bold"
-                style={{ color: theme.accent }}
-              >
+              <span className="shrink-0 text-[12px] font-bold text-(color:--circle-text)">
                 {memberCount} {memberCount === 1 ? "member" : "members"}
               </span>
             </div>

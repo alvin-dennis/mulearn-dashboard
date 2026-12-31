@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { ImpactProject } from "../../schemas";
 
 interface ImpactProjectViewDialogProps {
@@ -28,14 +29,22 @@ function getInitials(name: string) {
     .join("");
 }
 
+const GRADIENT_COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+];
+
 function generateGradient(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
     hash = seed.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const hue1 = Math.abs(hash) % 360;
-  const hue2 = (hue1 + 40) % 360;
-  return `linear-gradient(135deg, hsl(${hue1}, 70%, 60%), hsl(${hue2}, 80%, 50%))`;
+  const start = Math.abs(hash) % GRADIENT_COLORS.length;
+  const end = (start + 1) % GRADIENT_COLORS.length;
+  return `linear-gradient(135deg, ${GRADIENT_COLORS[start]}, ${GRADIENT_COLORS[end]})`;
 }
 
 export function ImpactProjectViewDialog({
@@ -68,21 +77,21 @@ export function ImpactProjectViewDialog({
                 className="relative w-full overflow-hidden"
                 style={{ height: 200 }}
               >
-                {project.image ? (
-                  // biome-ignore lint/performance/noImgElement: remote media host is backend-controlled, not in next/image allowlist
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div
-                    className="flex h-full w-full items-center justify-center"
-                    style={{ background: generateGradient(project.title) }}
-                  >
-                    <Rocket className="h-10 w-10 text-white/70" />
-                  </div>
-                )}
+                <RemoteImage
+                  src={project.image}
+                  alt={project.title}
+                  fill
+                  sizes="(max-width: 978px) 92vw, 900px"
+                  className="object-cover"
+                  fallback={
+                    <div
+                      className="flex h-full w-full items-center justify-center"
+                      style={{ background: generateGradient(project.title) }}
+                    >
+                      <Rocket className="h-10 w-10 text-on-brand/70" />
+                    </div>
+                  }
+                />
               </div>
 
               <div className="flex flex-col gap-8 px-6 py-6 md:px-8 md:py-8 lg:flex-row">
@@ -108,7 +117,7 @@ export function ImpactProjectViewDialog({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-9 flex-1 gap-1.5 rounded-xl text-[13px] font-semibold"
+                        className="h-9 flex-1 gap-1.5 text-[13px] font-semibold"
                         onClick={() => onEdit?.(project)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -118,7 +127,7 @@ export function ImpactProjectViewDialog({
                         type="button"
                         size="icon"
                         variant="outline"
-                        className="h-9 w-9 shrink-0 rounded-xl text-destructive hover:text-destructive"
+                        className="h-9 w-9 shrink-0 border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
                         aria-label="Delete impact project"
                         onClick={() => onDelete?.(project)}
                       >

@@ -26,6 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -53,16 +54,11 @@ import { SessionEditSheet } from "./session-edit-sheet";
 import { SessionParticipantsDialog } from "./session-participants-dialog";
 
 const STATUS_STYLES: Record<string, string> = {
-  SCHEDULED:
-    "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-950/50",
-  PENDING_APPROVAL:
-    "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-950/50",
-  COMPLETED:
-    "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-950/50",
-  CANCELLED:
-    "bg-stone-100 text-stone-700 dark:bg-stone-900/50 dark:text-stone-400 border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-900/50",
-  REJECTED:
-    "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/50",
+  SCHEDULED: "app-status-accepted",
+  PENDING_APPROVAL: "app-status-shortlisted",
+  COMPLETED: "app-status-applied",
+  CANCELLED: "app-status-withdrawn",
+  REJECTED: "app-status-rejected",
 };
 
 const TERMINAL = new Set(["COMPLETED", "CANCELLED", "REJECTED"]);
@@ -190,7 +186,7 @@ function SessionActions({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+              className="h-8 w-8 text-success hover:bg-success/10 hover:text-success"
               onClick={() => onComplete(session)}
             >
               <CheckCircle className="w-4 h-4" />
@@ -203,9 +199,9 @@ function SessionActions({
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            variant="ghost"
+            variant="plain-destructive"
             size="icon"
-            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+            className="h-8 w-8"
             onClick={() => onDelete(session.id)}
           >
             <Trash className="w-4 h-4" />
@@ -220,7 +216,7 @@ function SessionActions({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-amber-500 hover:text-amber-600 hover:bg-amber-50"
+              className="h-8 w-8 text-warning hover:bg-warning/10 hover:text-warning"
               onClick={() => onKarma(session)}
             >
               <Star className="w-4 h-4" />
@@ -286,7 +282,7 @@ function SessionCells({
             {!session.parent_session_id ? (
               <Badge
                 variant="outline"
-                className="h-4 bg-blue-50 px-1 py-0 text-[10px] text-blue-700 hover:bg-blue-50"
+                className="h-4 border-brand-blue/20 bg-brand-blue/10 px-1 py-0 text-[10px] text-brand-blue"
               >
                 <span className="mr-1">🔄</span> Series Parent
               </Badge>
@@ -338,6 +334,8 @@ function SessionCells({
 function SessionTable({
   sessions,
   isLoading,
+  error,
+  onRetry,
   isAdmin,
   pageIndex,
   totalPages,
@@ -352,6 +350,8 @@ function SessionTable({
 }: {
   sessions: Session[] | undefined;
   isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
   isAdmin: boolean;
   pageIndex?: number;
   totalPages?: number;
@@ -374,8 +374,26 @@ function SessionTable({
     );
   }
 
+  if (error && !sessions) {
+    return (
+      <QueryErrorState
+        title="We couldn't load your sessions"
+        error={error}
+        onRetry={onRetry}
+      />
+    );
+  }
+
   if (!sessions || sessions.length === 0) {
-    return <StateDisplay variant="no-results" size="sm" className="min-h-50" />;
+    return (
+      <StateDisplay
+        variant="no-results"
+        size="sm"
+        className="min-h-50"
+        title="No sessions here yet"
+        description="Sessions you create will show up in this list."
+      />
+    );
   }
 
   return (
@@ -447,20 +465,34 @@ export function SessionsPage() {
   const [deleteSessionId, setDeleteSessionId] = useState<string | null>(null);
 
   // Server-side status filter for Upcoming tab (SCHEDULED)
-  const { data: upcomingResult, isLoading: upcomingLoading } = useSessions({
+  const {
+    data: upcomingResult,
+    isLoading: upcomingLoading,
+    error: upcomingError,
+    refetch: refetchUpcoming,
+  } = useSessions({
     status: "SCHEDULED",
     page: upcomingPage,
     perPage,
   });
 
   // Server-side paginated query for All Sessions tab
-  const { data: allResult, isLoading: allLoading } = useSessions({
+  const {
+    data: allResult,
+    isLoading: allLoading,
+    error: allError,
+    refetch: refetchAll,
+  } = useSessions({
     page: allPage,
     perPage,
   });
 
-  const { data: pendingResult, isLoading: pendingLoading } =
-    usePendingSessions(isAdmin);
+  const {
+    data: pendingResult,
+    isLoading: pendingLoading,
+    error: pendingError,
+    refetch: refetchPending,
+  } = usePendingSessions(isAdmin);
   const pending = pendingResult?.data;
 
   const { mutate: deleteSession, isPending: isDeleting } = useDeleteSession();
@@ -500,10 +532,7 @@ export function SessionsPage() {
               <TabsTrigger value="pending">
                 Pending
                 {pending && pending.length > 0 && (
-                  <Badge
-                    variant="outline"
-                    className="ml-2 bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-400 dark:border-blue-800"
-                  >
+                  <Badge variant="outline" className="app-status-applied ml-2">
                     {pending.length}
                   </Badge>
                 )}
@@ -519,6 +548,8 @@ export function SessionsPage() {
             <SessionTable
               sessions={upcomingResult?.data}
               isLoading={upcomingLoading}
+              error={upcomingError}
+              onRetry={refetchUpcoming}
               isAdmin={isAdmin}
               pageIndex={upcomingPage}
               totalPages={upcomingResult?.totalPages}
@@ -532,6 +563,8 @@ export function SessionsPage() {
             <SessionTable
               sessions={allResult?.data}
               isLoading={allLoading}
+              error={allError}
+              onRetry={refetchAll}
               isAdmin={isAdmin}
               pageIndex={allPage}
               totalPages={allResult?.totalPages}
@@ -546,6 +579,8 @@ export function SessionsPage() {
               <SessionTable
                 sessions={pending}
                 isLoading={pendingLoading}
+                error={pendingError}
+                onRetry={refetchPending}
                 isAdmin={isAdmin}
                 {...sharedHandlers}
               />

@@ -20,6 +20,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MuidSearchInput } from "@/components/ui/muid-search-input";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
   SelectContent,
@@ -362,9 +363,8 @@ export function EditInterestGroupForm({
             {coverImageUrl && !coverImageFile ? (
               <Button
                 type="button"
-                variant="ghost"
+                variant="plain-destructive"
                 size="sm"
-                className="text-destructive hover:text-destructive"
                 onClick={() => setRemoveImageTarget("cover")}
                 disabled={isRemovingCoverImage}
               >
@@ -388,9 +388,8 @@ export function EditInterestGroupForm({
             {iconImageUrl && !iconImageFile ? (
               <Button
                 type="button"
-                variant="ghost"
+                variant="plain-destructive"
                 size="sm"
-                className="text-destructive hover:text-destructive"
                 onClick={() => setRemoveImageTarget("icon")}
                 disabled={isRemovingIconImage}
               >
@@ -939,18 +938,18 @@ export function CommunityPartnersEditor({ igId }: { igId: string }) {
               key={partner.id}
               className="flex items-start gap-3 rounded-xl border border-border/50 bg-muted/20 p-3"
             >
-              {partner.logo_key ? (
-                // biome-ignore lint/performance/noImgElement: External logo source
-                <img
-                  src={partner.logo_key}
-                  alt={partner.name}
-                  className="h-9 w-9 shrink-0 rounded-lg object-contain border border-border/60 bg-background p-0.5"
-                />
-              ) : (
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
-                  {partner.name.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <RemoteImage
+                src={partner.logo_key}
+                alt={partner.name}
+                width={36}
+                height={36}
+                className="h-9 w-9 shrink-0 rounded-lg object-contain border border-border/60 bg-background p-0.5"
+                fallback={
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
+                    {partner.name.charAt(0).toUpperCase()}
+                  </div>
+                }
+              />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground truncate">
                   {partner.name}
@@ -989,8 +988,8 @@ export function CommunityPartnersEditor({ igId }: { igId: string }) {
                 <Button
                   type="button"
                   size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-destructive hover:text-destructive"
+                  variant="plain-destructive"
+                  className="h-7 w-7"
                   aria-label={`Delete ${partner.name}`}
                   onClick={() => setDeleteTargetId(partner.id)}
                 >

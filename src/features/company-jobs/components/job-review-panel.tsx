@@ -31,10 +31,9 @@ function Callout({
   children: ReactNode;
 }) {
   const tones = {
-    amber:
-      "border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-400",
+    amber: "border-warning/30 bg-warning/5 text-warning",
     red: "border-destructive/30 bg-destructive/5 text-destructive",
-    sky: "border-sky-500/30 bg-sky-500/5 text-sky-700 dark:text-sky-400",
+    sky: "border-brand-blue/30 bg-brand-blue/5 text-brand-blue",
   };
   return (
     <div className={cn("rounded-xl border p-4", tones[tone])}>
@@ -123,8 +122,7 @@ export function JobReviewPanel({ job }: { job: Job }) {
               </Button>
               <Button
                 size="sm"
-                variant="ghost"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                variant="plain-destructive"
                 onClick={() => setReview("reject")}
               >
                 Reject

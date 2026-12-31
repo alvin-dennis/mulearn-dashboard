@@ -191,13 +191,13 @@ export default function ManageProblemStatementsDashboard() {
         <ProblemStatementsListSkeleton viewMode={viewMode} />
       ) : is403 ? (
         <StateDisplay
-          variant="not-found"
+          variant="no-access"
           title="You can't manage problem statements"
           description="Only verified company owners and admins can create and manage problem statements."
         />
       ) : isError && !is404 ? (
         <StateDisplay
-          variant="no-results"
+          variant="load-error"
           title="Couldn't load problem statements"
           description="Something went wrong while fetching your problem statements."
           action={

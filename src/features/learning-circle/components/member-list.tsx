@@ -10,7 +10,6 @@
 "use client";
 
 import { Crown, Plus, UserMinus, Users } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Spinner } from "@/components/ui/spinner";
 import { useUserInfo } from "@/features/auth";
 import {
@@ -31,16 +31,15 @@ import {
 } from "../hooks";
 import type { CircleMember } from "../schemas";
 
-// TODO: avatar gradient palette — no semantic token for multi-color identity gradients; needs design decision
 const AVATAR_BG = [
-  "from-[#6366F1] to-[#4F46E5]",
-  "from-[#10B981] to-[#059669]",
-  "from-[#F97316] to-[#EA580C]",
-  "from-[#EC4899] to-[#DB2777]",
-  "from-[#8B5CF6] to-[#7C3AED]",
-  "from-[#06B6D4] to-[#0284C7]",
-  "from-[#FBBF24] to-[#D97706]",
-  "from-[#EF4444] to-[#DC2626]",
+  "from-brand-blue/80 to-brand-blue",
+  "from-success/80 to-success",
+  "from-warning to-destructive",
+  "from-chart-5/80 to-chart-5",
+  "from-brand-purple/80 to-brand-purple",
+  "from-chart-3 to-chart-2",
+  "from-chart-4/80 to-chart-4",
+  "from-destructive/80 to-destructive",
 ];
 
 function getAvatarGradient(name: string) {
@@ -54,7 +53,7 @@ function _getKarmaTier(karma: number) {
     return {
       label: "Elite",
       bg: "bg-brand-purple",
-      text: "text-primary-foreground",
+      text: "text-on-brand",
       dot: "bg-brand-purple",
     };
   if (karma >= 500)
@@ -162,20 +161,20 @@ export function MemberList({
           <div className="flex items-center gap-3 min-w-0 pr-2">
             {/* Avatar */}
             <div className="relative h-10 w-10 shrink-0">
-              {member.profile_pic ? (
-                <Image
-                  src={member.profile_pic}
-                  alt={member.full_name}
-                  fill
-                  className="rounded-full object-cover ring-2 ring-card"
-                />
-              ) : (
-                <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br ${getAvatarGradient(member.full_name)} text-[14px] font-bold text-primary-foreground ring-2 ring-card`}
-                >
-                  {member.full_name.charAt(0)}
-                </div>
-              )}
+              <RemoteImage
+                src={member.profile_pic}
+                alt={member.full_name}
+                fill
+                sizes="40px"
+                className="rounded-full object-cover ring-2 ring-card"
+                fallback={
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br ${getAvatarGradient(member.full_name)} text-[14px] font-bold text-on-brand ring-2 ring-card`}
+                  >
+                    {member.full_name.charAt(0)}
+                  </div>
+                }
+              />
               {member.is_leader && (
                 <div
                   className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-warning ring-2 ring-card"
@@ -193,9 +192,7 @@ export function MemberList({
               </p>
               <p className="text-[12px] font-medium text-muted-foreground leading-tight flex items-center gap-1">
                 {member.is_leader && (
-                  <span className="font-bold text-amber-600 dark:text-amber-400">
-                    Lead •{" "}
-                  </span>
+                  <span className="font-bold text-warning">Lead • </span>
                 )}
                 <span>{karmaText}</span>
               </p>

@@ -56,18 +56,14 @@ export function PendingCountsCard() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            className="h-9 rounded-xl px-5"
-            onClick={handleApply}
-          >
+          <Button size="sm" className="h-9 px-5" onClick={handleApply}>
             Apply
           </Button>
           {appliedDate && (
             <Button
               size="sm"
               variant="outline"
-              className="h-9 rounded-xl px-5"
+              className="h-9 px-5"
               onClick={handleClear}
             >
               Clear

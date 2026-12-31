@@ -483,7 +483,7 @@ export function CompanyDetailSheet({
             <div className="flex gap-3">
               <Button
                 variant="outline"
-                className="flex-1 rounded-2xl border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="flex-1 border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => {
                   onReject(company);
                   onOpenChange(false);
@@ -494,7 +494,7 @@ export function CompanyDetailSheet({
                 Reject
               </Button>
               <Button
-                className="flex-1 rounded-2xl bg-success border-bg-success text-primary-foreground hover:bg-success/90"
+                className="flex-1 bg-success border-success text-on-brand hover:bg-success/90"
                 onClick={() => {
                   onApprove(company);
                   onOpenChange(false);

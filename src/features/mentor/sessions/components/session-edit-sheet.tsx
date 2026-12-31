@@ -128,8 +128,8 @@ export function SessionEditSheet({
         </SheetHeader>
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {isReadOnly && (
-            <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-warning/20 bg-warning/10 p-3 text-xs text-foreground">
+              <AlertCircle className="h-4 w-4 shrink-0 text-warning" />
               <span>
                 Cannot edit a session that is <strong>{status}</strong>.
               </span>

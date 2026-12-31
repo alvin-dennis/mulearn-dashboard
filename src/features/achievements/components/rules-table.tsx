@@ -70,7 +70,7 @@ function formatConditions(rule: AchievementRule): string {
 }
 
 export function RulesTable() {
-  const { data: rules = [], isLoading } = useRules();
+  const { data: rules = [], isLoading, error, refetch } = useRules();
   const deactivateMutation = useDeactivateRule();
   const activateMutation = useActivateRule();
   const [target, setTarget] = React.useState<{
@@ -159,9 +159,9 @@ export function RulesTable() {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
-                variant="ghost"
+                variant="plain"
                 size="sm"
-                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                className="h-8 w-8 p-0"
                 onClick={() => setViewingRuleId(row.id)}
                 data-testid={`view-rule-${row.id}`}
               >
@@ -176,9 +176,9 @@ export function RulesTable() {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
-                variant="ghost"
+                variant="plain"
                 size="sm"
-                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                className="h-8 w-8 p-0"
                 onClick={() => {
                   setEditingRule(row as AchievementRule);
                   setIsFormOpen(true);
@@ -196,7 +196,7 @@ export function RulesTable() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  variant="ghost"
+                  variant="plain"
                   size="sm"
                   className="h-8 w-8 p-0 text-warning hover:text-warning/80"
                   onClick={() =>
@@ -217,7 +217,7 @@ export function RulesTable() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  variant="ghost"
+                  variant="plain"
                   size="sm"
                   className="h-8 w-8 p-0 text-success hover:text-success/80"
                   onClick={() =>
@@ -274,6 +274,13 @@ export function RulesTable() {
                 // biome-ignore lint/suspicious/noExplicitAny: generic rows type
                 rows={filtered as any}
                 isLoading={isLoading}
+                error={error}
+                onRetry={() => refetch()}
+                emptyMessage={
+                  search
+                    ? "No rules match your search."
+                    : "No rules created yet."
+                }
                 page={1}
                 perPage={filtered.length || 1}
                 columnOrder={COLUMN_ORDER}

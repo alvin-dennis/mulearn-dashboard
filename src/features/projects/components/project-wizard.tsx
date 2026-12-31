@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
   SelectContent,
@@ -393,8 +394,8 @@ export function ProjectWizard({
               {showSuccess ? (
                 /* ─── Success Screen ───────────────────────────────── */
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-                    <Sparkles className="h-8 w-8 text-green-600 dark:text-green-400" />
+                  <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
+                    <Sparkles className="h-8 w-8 text-success" />
                   </div>
                   <h2 className="text-xl font-semibold mb-2">
                     {isEditing
@@ -410,14 +411,14 @@ export function ProjectWizard({
                   </p>
 
                   {!isEditing && (
-                    <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-4 mb-6 max-w-md">
+                    <div className="rounded-xl border border-warning/20 bg-warning/10 p-4 mb-6 max-w-md">
                       <div className="flex items-start gap-3">
-                        <Users className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                        <Users className="h-5 w-5 text-warning mt-0.5 shrink-0" />
                         <div className="text-left">
-                          <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
+                          <p className="text-sm font-medium text-foreground">
                             Don&apos;t forget to add your team!
                           </p>
-                          <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                          <p className="text-xs text-muted-foreground mt-1">
                             Edit your project to add team members — search
                             µLearn users by name or MUID, or add external
                             contributors.
@@ -560,11 +561,12 @@ export function ProjectWizard({
                               key={img.image}
                               className="relative aspect-video rounded-lg overflow-hidden border bg-muted"
                             >
-                              {/* biome-ignore lint/performance/noImgElement: remote screenshot URL, not eligible for next/image domains config */}
-                              <img
+                              <RemoteImage
                                 src={`${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? ""}${img.image.startsWith("http") ? img.image.replace(/^https?:\/\/[^/]+/, "") : img.image}`}
                                 alt="Screenshot"
-                                className="h-full w-full object-cover"
+                                fill
+                                sizes="(min-width: 768px) 256px, 33vw"
+                                className="object-cover"
                               />
                             </div>
                           ))}

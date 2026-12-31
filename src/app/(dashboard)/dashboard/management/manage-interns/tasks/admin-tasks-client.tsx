@@ -178,7 +178,12 @@ export function AdminTasksPageClient() {
 
   const debouncedSearch = useDebounce(searchText, 300);
 
-  const { data: tasksData, isLoading } = useManageTasks({
+  const {
+    data: tasksData,
+    isLoading,
+    error: tasksError,
+    refetch: refetchTasks,
+  } = useManageTasks({
     page,
     perPage,
     search: debouncedSearch || undefined,
@@ -370,7 +375,7 @@ export function AdminTasksPageClient() {
               setReviewTarget(task);
               setReviewTaskId(task.id);
             }}
-            className="rounded-md text-muted-foreground hover:bg-muted hover:text-brand-blue size-8"
+            className="hover:text-brand-blue size-8"
             title="Review Task"
           >
             <MessageSquareDot className="w-3.5 h-3.5" />
@@ -379,7 +384,6 @@ export function AdminTasksPageClient() {
             size="icon-sm"
             variant="ghost"
             onClick={() => openEdit(task)}
-            className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             title="Edit Task"
           >
             <Edit className="w-3.5 h-3.5" />
@@ -389,7 +393,7 @@ export function AdminTasksPageClient() {
               size="icon-sm"
               variant="ghost"
               onClick={() => setDeleteTarget(task.id)}
-              className="rounded-md text-muted-foreground hover:bg-muted hover:text-destructive"
+              className="hover:text-destructive"
               title="Delete Task"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -594,6 +598,8 @@ export function AdminTasksPageClient() {
         <Table
           rows={tableRows}
           isLoading={isLoading}
+          error={tasksError}
+          onRetry={() => refetchTasks()}
           page={page}
           perPage={perPage}
           columnOrder={columnOrder}

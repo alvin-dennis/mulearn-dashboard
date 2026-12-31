@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Textarea } from "@/components/ui/textarea";
 import { useImpactProjectMutations } from "../../hooks/use-impact-project-mutations";
 import type { ImpactProject, ImpactProjectLink } from "../../schemas";
@@ -316,16 +317,16 @@ export function ImpactProjectFormDialog({
                     </p>
                     <div className="flex items-center gap-4">
                       <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/30">
-                        {imagePreview ? (
-                          // biome-ignore lint/performance/noImgElement: local blob preview / backend media host
-                          <img
-                            src={imagePreview}
-                            alt="Project preview"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <ImagePlus className="h-6 w-6 text-muted-foreground" />
-                        )}
+                        <RemoteImage
+                          src={imagePreview}
+                          alt="Project preview"
+                          width={80}
+                          height={80}
+                          className="h-full w-full object-cover"
+                          fallback={
+                            <ImagePlus className="h-6 w-6 text-muted-foreground" />
+                          }
+                        />
                       </div>
                       <div className="space-y-1">
                         <Button

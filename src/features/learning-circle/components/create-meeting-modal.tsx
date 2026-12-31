@@ -572,14 +572,14 @@ export function CreateMeetingModal({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="rounded-xl border-border/40 px-6 text-sm font-semibold"
+              className="border-border/40 px-6 text-sm font-semibold"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting || createMeeting.isPending}
-              className="rounded-xl px-6 text-sm font-semibold"
+              className="px-6 text-sm font-semibold"
             >
               {createMeeting.isPending ? "Creating..." : "Schedule Meeting"}
             </Button>

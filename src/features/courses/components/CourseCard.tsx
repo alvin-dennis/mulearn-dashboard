@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Spinner } from "@/components/ui/spinner";
 import { chipColor } from "@/lib/chip-colors";
 import type { UnifiedCourse } from "../schemas/courses.schemas";
@@ -66,34 +67,32 @@ export function CourseCard({
     <Card className="h-full flex flex-col overflow-hidden group hover:shadow-lg transition-all duration-300 border-border rounded-2xl hover:border-primary/30 bg-card">
       {/* Image / Placeholder */}
       <div className="relative aspect-video w-full overflow-hidden bg-muted shrink-0">
-        {showImage ? (
-          <>
-            {/* biome-ignore lint/performance/noImgElement: Dynamic images from sheet need <img> */}
-            <img
-              src={course.imageUrl}
-              alt={course.title}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          </>
-        ) : (
-          <div className="flex items-center justify-center h-full bg-linear-to-br from-primary/5 to-primary/10 text-primary/30">
-            <svg
-              role="img"
-              aria-label="Course"
-              className="w-16 h-16"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1}
-                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-              />
-            </svg>
-          </div>
-        )}
+        <RemoteImage
+          src={showImage ? course.imageUrl : null}
+          alt={course.title}
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          fallback={
+            <div className="flex items-center justify-center h-full bg-linear-to-br from-primary/5 to-primary/10 text-primary/30">
+              <svg
+                role="img"
+                aria-label="Course"
+                className="w-16 h-16"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1}
+                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                />
+              </svg>
+            </div>
+          }
+        />
         <div className="absolute top-2 right-2 flex gap-2">
           {typeof course.karma === "number" && course.karma > 0 && (
             <Badge
@@ -109,7 +108,7 @@ export function CourseCard({
 
       <CardHeader className="space-y-2 pb-2">
         <div className="flex justify-between items-start gap-2">
-          <Badge variant="outline" className="text-xs font-normal rounded-lg">
+          <Badge variant="outline" className="text-xs font-normal">
             {course.source === "wadhwani" ? "Wadhwani" : "OpenGrad"}
           </Badge>
           <div className="flex gap-2 text-xs text-muted-foreground">
@@ -164,7 +163,7 @@ export function CourseCard({
       <CardFooter className="pt-2 pb-6 grid grid-cols-2 gap-3 shrink-0">
         <Button
           variant="default"
-          className="w-full rounded-xl h-11 col-span-2"
+          className="w-full h-11 col-span-2"
           onClick={handleEnroll}
           disabled={isEnrolling}
         >
@@ -182,7 +181,7 @@ export function CourseCard({
         {course.source === "wadhwani" && (
           <Button
             variant="secondary"
-            className="w-full rounded-xl h-11 col-span-2 mt-[-6px]"
+            className="w-full h-11 col-span-2 mt-[-6px]"
             onClick={handleSubmit}
           >
             <ExternalLink className="w-4 h-4 mr-2" />

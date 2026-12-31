@@ -37,28 +37,28 @@ const STATUS_STYLES: Record<string, StatusStyle> = {
     hint: "You're an active intern",
     pill: "border-success/30 text-success bg-success/10",
     icon: Check,
-    badge: "bg-success text-white",
+    badge: "bg-success text-on-brand",
   },
   AT_RISK: {
     label: "At risk",
     hint: "Your lead has flagged you as at risk",
     pill: "border-warning/30 text-warning bg-warning/10",
     icon: TriangleAlert,
-    badge: "bg-warning text-white",
+    badge: "bg-warning text-on-brand",
   },
   ON_LEAVE: {
     label: "On leave",
     hint: "You're on approved leave",
     pill: "border-brand-blue/30 text-brand-blue bg-brand-blue/10",
     icon: Pause,
-    badge: "bg-brand-blue text-white",
+    badge: "bg-brand-blue text-on-brand",
   },
   INACTIVE: {
     label: "Inactive",
     hint: "Your internship is no longer active",
     pill: "border-border text-muted-foreground bg-muted/50",
     icon: Minus,
-    badge: "bg-muted-foreground text-white",
+    badge: "bg-muted-foreground text-background",
   },
 };
 
@@ -161,7 +161,7 @@ export function InternHeader() {
                   className="rounded-2xl object-cover"
                 />
               )}
-              <AvatarFallback className="rounded-2xl bg-linear-to-br from-brand-purple to-brand-blue text-xl font-semibold text-white">
+              <AvatarFallback className="rounded-2xl bg-linear-to-br from-brand-purple to-brand-blue text-xl font-semibold text-on-brand">
                 {initials}
               </AvatarFallback>
             </Avatar>

@@ -82,7 +82,7 @@ function AffiliationContent() {
     useState<AffiliationItem | null>(null);
 
   // ─── Data ─────────────────────────────────────────────────────────────────
-  const { data, isLoading } = useAffiliationsList({
+  const { data, isLoading, error, refetch } = useAffiliationsList({
     pageIndex: currentPage,
     perPage,
     search,
@@ -182,6 +182,9 @@ function AffiliationContent() {
               <Table
                 rows={rows}
                 isLoading={isLoading}
+                error={error}
+                onRetry={() => refetch()}
+                emptyMessage="No affiliations found."
                 page={currentPage}
                 perPage={perPage}
                 columnOrder={columnOrder}

@@ -53,7 +53,7 @@ export function TaskDetailDialog({
               {task.team && (
                 <Badge
                   variant="default"
-                  className="text-xs font-semibold rounded-md px-2 py-0.5"
+                  className="text-xs font-semibold px-2 py-0.5"
                 >
                   {task.team.name}
                 </Badge>
@@ -61,7 +61,7 @@ export function TaskDetailDialog({
               <TaskKarmaChip task={task} />
               <Badge
                 variant="default"
-                className="text-xs font-semibold rounded-md px-2 py-0.5"
+                className="text-xs font-semibold px-2 py-0.5"
               >
                 {task.category}
               </Badge>

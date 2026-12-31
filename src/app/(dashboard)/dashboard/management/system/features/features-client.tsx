@@ -16,7 +16,7 @@ export function FeaturesClient({ isAdmin }: FeaturesClientProps) {
     <div className="w-full space-y-6">
       <FeatureCategory
         icon={Gamepad2}
-        iconClassName="bg-purple-500/15 text-purple-600 dark:text-purple-400"
+        iconClassName="bg-brand-purple/15 text-brand-purple"
         title="Gamification"
         description="Features related to user levels, grit, activity tracking, and rewards."
       >

@@ -185,7 +185,7 @@ function OrganizationsContent() {
   const [editingOrg, setEditingOrg] = useState<OrgInfo | null>(null);
 
   // ─── Data ─────────────────────────────────────────────────────────────────
-  const { data, isLoading } = useOrgsList({
+  const { data, isLoading, error, refetch } = useOrgsList({
     pageIndex: currentPage,
     perPage,
     search,
@@ -292,7 +292,7 @@ function OrganizationsContent() {
                   }}
                   className={`inline-flex items-center gap-1.5 shrink-0 px-4 py-2.5 text-sm font-medium rounded-none border-b-2 transition-colors ${
                     activeTab === tab
-                      ? "border-primary text-primary"
+                      ? "border-brand-blue text-brand-blue"
                       : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -324,6 +324,9 @@ function OrganizationsContent() {
               <Table
                 rows={rows}
                 isLoading={isLoading}
+                error={error}
+                onRetry={() => refetch()}
+                emptyMessage="No organizations found."
                 page={currentPage}
                 perPage={perPage}
                 columnOrder={columnOrder}

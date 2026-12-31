@@ -493,7 +493,7 @@ export function SimulationPanel() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 rounded-lg shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted"
+                className="size-8 shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted"
                 onClick={() => {
                   setSelectedUser(null);
                   setActiveMuid("");
@@ -510,7 +510,7 @@ export function SimulationPanel() {
           <Button
             onClick={handleSimulate}
             disabled={!muid.trim() || isLoading || isFetching}
-            className="h-11 px-6 rounded-xl"
+            className="h-11 px-6"
             data-testid="simulation-run-btn"
           >
             {isLoading || isFetching ? "Running..." : "Simulate"}

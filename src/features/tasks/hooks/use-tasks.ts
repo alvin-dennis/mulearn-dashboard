@@ -33,7 +33,11 @@ export const useActiveTasks = (
     ...options,
   });
 
-  useTaskQueryErrorToast(query.error, "Failed to load tasks.");
+  // With no rows to show, the table displays the error itself.
+  useTaskQueryErrorToast(
+    query.data ? query.error : null,
+    "Failed to load tasks.",
+  );
   return query;
 };
 
@@ -48,7 +52,11 @@ export const useInactiveTasks = (
     ...options,
   });
 
-  useTaskQueryErrorToast(query.error, "Failed to load tasks.");
+  // With no rows to show, the table displays the error itself.
+  useTaskQueryErrorToast(
+    query.data ? query.error : null,
+    "Failed to load tasks.",
+  );
   return query;
 };
 

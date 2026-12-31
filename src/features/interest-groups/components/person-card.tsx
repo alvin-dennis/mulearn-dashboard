@@ -1,7 +1,7 @@
 import { Code2, FileText, Github, Linkedin, Mail } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { RemoteImage } from "@/components/ui/remote-image";
 
 type SocialsMap = {
   github?: string | null;
@@ -80,20 +80,21 @@ export function PersonCard({
   const socialLinks = buildSocialLinks(socials);
   const hasLinks = (email && true) || socialLinks.length > 0;
 
-  const avatar = profile_pic ? (
-    <Image
+  const avatar = (
+    <RemoteImage
       src={profile_pic}
       alt={displayName}
       width={48}
       height={48}
       className="h-12 w-12 shrink-0 rounded-full object-cover"
+      fallback={
+        <div
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-linear-to-br ${avatarBgClass} text-lg font-bold ${accentClass} shadow-sm`}
+        >
+          {initial}
+        </div>
+      }
     />
-  ) : (
-    <div
-      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-linear-to-br ${avatarBgClass} text-lg font-bold ${accentClass} shadow-sm`}
-    >
-      {initial}
-    </div>
   );
 
   return (
@@ -123,7 +124,7 @@ export function PersonCard({
             <Link
               href={`mailto:${email}`}
               title={email}
-              className="inline-flex items-center justify-center rounded-lg border border-border/60 bg-background p-2 text-muted-foreground transition-all hover:border-primary/40 hover:text-primary hover:shadow-sm"
+              className="inline-flex items-center justify-center rounded-full border border-border/60 bg-background p-2 text-muted-foreground transition-all hover:border-primary/40 hover:text-primary hover:shadow-sm"
             >
               <Mail className="h-4 w-4" />
             </Link>
@@ -135,7 +136,7 @@ export function PersonCard({
               target="_blank"
               rel="noopener noreferrer"
               title={s.label}
-              className="inline-flex items-center justify-center rounded-lg border border-border/60 bg-background p-2 text-muted-foreground transition-all hover:border-primary/40 hover:text-primary hover:shadow-sm"
+              className="inline-flex items-center justify-center rounded-full border border-border/60 bg-background p-2 text-muted-foreground transition-all hover:border-primary/40 hover:text-primary hover:shadow-sm"
             >
               {s.icon}
             </Link>

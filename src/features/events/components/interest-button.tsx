@@ -12,6 +12,8 @@ interface InterestButtonProps {
   status: ViewerInterestStatus | null;
   count: number;
   disabled?: boolean;
+  /** Set when the button sits on a photo, where blue text is unreadable. */
+  onPhoto?: boolean;
 }
 
 export function InterestButton({
@@ -19,6 +21,7 @@ export function InterestButton({
   status,
   count,
   disabled,
+  onPhoto,
 }: InterestButtonProps) {
   const router = useRouter();
   const mutation = useToggleInterest(eventId);
@@ -35,8 +38,8 @@ export function InterestButton({
 
   return (
     <Button
-      variant="outline"
-      className="w-full rounded-full"
+      variant={onPhoto ? "inverted" : "outline"}
+      className="w-full"
       disabled={disabled || mutation.isPending}
       onClick={handleClick}
     >

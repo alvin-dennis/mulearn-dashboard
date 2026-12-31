@@ -60,7 +60,7 @@ export function CompanyStatCards({ quickStats, isLoading, isVerified }: Props) {
             className={`relative h-full ${!isVerified ? "pointer-events-none opacity-70" : ""}`}
           >
             {!isVerified && (
-              <span className="absolute right-3 top-3 z-10 inline-flex items-center rounded-md bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="absolute right-3 top-3 z-10 inline-flex items-center rounded-full bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <Lock className="mr-1 size-3" />
                 Locked
               </span>

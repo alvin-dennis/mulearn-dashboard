@@ -19,9 +19,9 @@ import { cn } from "@/lib/utils";
 
 const TONES = {
   neutral: "text-foreground hover:bg-muted",
-  success:
-    "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950",
-  destructive: "text-destructive hover:bg-destructive/10",
+  success: "text-success hover:bg-success/10 hover:text-success",
+  destructive:
+    "text-destructive hover:bg-destructive/10 hover:text-destructive",
 } as const;
 
 export type RowActionTone = keyof typeof TONES;

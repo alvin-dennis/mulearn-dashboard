@@ -8,9 +8,11 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-brand-blue/20 bg-brand-blue/10 text-brand-blue",
+        default:
+          "border-transparent bg-brand-blue text-on-brand shadow hover:bg-brand-blue/80",
         secondary: "border-transparent bg-muted text-muted-foreground",
-        destructive: "border-destructive/20 bg-destructive/10 text-destructive",
+        destructive:
+          "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         success: "border-success/20 bg-success/10 text-success",
         warning: "border-warning/20 bg-warning/10 text-warning",
         purple: "border-brand-purple/20 bg-brand-purple/10 text-brand-purple",

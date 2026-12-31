@@ -8,10 +8,10 @@ import {
   MapPin,
   Radio,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FEATURED_SLIDE_INTERVAL } from "../constants";
 import { formatEventDate, useFeaturedEvents } from "../hooks";
@@ -90,7 +90,7 @@ export function FeaturedEventsCarousel() {
           }}
           aria-hidden={i !== activeIndex}
         >
-          <Image
+          <RemoteImage
             src={ev.cover_image ?? "/images/fallback.webp"}
             alt={ev.title}
             fill
@@ -103,7 +103,7 @@ export function FeaturedEventsCarousel() {
       ))}
 
       {/* Gradient overlay */}
-      <div className="absolute inset-0 z-10 bg-gradient-to-t from-foreground/90 via-foreground/50 to-transparent" />
+      <div className="absolute inset-0 z-10 bg-gradient-to-t from-overlay/90 via-overlay/50 to-transparent" />
 
       <Link
         aria-label={`Open ${event.title}`}
@@ -112,7 +112,7 @@ export function FeaturedEventsCarousel() {
       />
 
       {/* Content overlay */}
-      <div className="absolute inset-x-0 bottom-0 z-20 p-6 text-primary-foreground sm:p-8">
+      <div className="absolute inset-x-0 bottom-0 z-20 p-6 text-on-overlay sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-3">
             {/* Title */}
@@ -120,13 +120,13 @@ export function FeaturedEventsCarousel() {
               href={`/dashboard/events/${event.id}`}
               className="relative z-20"
             >
-              <h2 className="line-clamp-2 text-xl font-bold tracking-tight drop-shadow sm:text-2xl lg:text-3xl hover:underline underline-offset-2 text-primary-foreground">
+              <h2 className="line-clamp-2 text-xl font-bold tracking-tight drop-shadow sm:text-2xl lg:text-3xl hover:underline underline-offset-2 text-on-overlay">
                 {event.title}
               </h2>
             </Link>
 
             {/* Frosted glass info pill */}
-            <div className="inline-flex items-center gap-2 rounded-full bg-foreground/15 backdrop-blur-sm border border-foreground/20 px-4 py-2 text-sm text-primary-foreground/90">
+            <div className="inline-flex items-center gap-2 rounded-full bg-on-overlay/15 backdrop-blur-sm border border-on-overlay/20 px-4 py-2 text-sm text-on-overlay/90">
               <CalendarDays className="h-4 w-4" />
               <span>{formatEventDate(event.start_datetime)}</span>
               <span>|</span>
@@ -140,6 +140,7 @@ export function FeaturedEventsCarousel() {
               eventId={event.id}
               status={event.viewer_interest_status}
               count={event.interest_count}
+              onPhoto
             />
           </div>
         </div>
@@ -155,8 +156,8 @@ export function FeaturedEventsCarousel() {
                 onClick={() => goTo(i)}
                 className={`h-2 rounded-full transition-all duration-300 ${
                   i === activeIndex
-                    ? "w-8 bg-primary-foreground"
-                    : "w-2 bg-primary-foreground/40 hover:bg-primary-foreground/60"
+                    ? "w-8 bg-on-overlay"
+                    : "w-2 bg-on-overlay/40 hover:bg-on-overlay/60"
                 }`}
               />
             ))}

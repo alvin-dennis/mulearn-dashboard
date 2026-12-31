@@ -9,7 +9,6 @@
 "use client";
 
 import { Crown } from "lucide-react";
-import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Spinner } from "@/components/ui/spinner";
 import { useCircleMembers, useTransferLead } from "../hooks";
 
@@ -55,7 +55,7 @@ export function TransferLeadModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[440px] rounded-2xl border-border bg-card p-0 shadow-[0_20px_60px_rgba(0,0,0,0.12)]">
+      <DialogContent className="sm:max-w-[440px] rounded-2xl border-border bg-card p-0 shadow-[0_20px_60px] shadow-overlay/12">
         <div className="p-6 pb-0">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3">
@@ -95,18 +95,18 @@ export function TransferLeadModal({
                   }`}
               >
                 <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted">
-                  {member.profile_pic ? (
-                    <Image
-                      src={member.profile_pic}
-                      alt={member.full_name}
-                      fill
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[13px] font-semibold text-muted-foreground">
-                      {member.full_name.charAt(0)}
-                    </div>
-                  )}
+                  <RemoteImage
+                    src={member.profile_pic}
+                    alt={member.full_name}
+                    fill
+                    sizes="36px"
+                    className="object-cover"
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center text-[13px] font-semibold text-muted-foreground">
+                        {member.full_name.charAt(0)}
+                      </div>
+                    }
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="truncate text-[13px] font-semibold text-foreground">

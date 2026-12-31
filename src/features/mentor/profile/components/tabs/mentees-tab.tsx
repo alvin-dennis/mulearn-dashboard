@@ -51,7 +51,7 @@ const STATUS_VARIANTS: Record<
 };
 
 export function MenteesTab() {
-  const { data, isLoading } = useMentees();
+  const { data, isLoading, error, refetch } = useMentees();
   const mentees = data?.data ?? [];
 
   return (
@@ -69,7 +69,7 @@ export function MenteesTab() {
               <Skeleton key={i} className="h-16 w-full rounded-xl" />
             ))}
           </div>
-        ) : mentees.length === 0 ? (
+        ) : mentees.length === 0 && !error ? (
           <div className="flex min-h-[100px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-muted-foreground py-8">
             <Users className="h-8 w-8 opacity-30" />
             <p className="text-sm">No mentees yet.</p>
@@ -80,6 +80,8 @@ export function MenteesTab() {
               id: rowKey(m),
               session_count: m.session_count,
             }))}
+            error={error}
+            onRetry={() => refetch()}
             page={1}
             perPage={mentees.length}
             columnOrder={COLUMNS}

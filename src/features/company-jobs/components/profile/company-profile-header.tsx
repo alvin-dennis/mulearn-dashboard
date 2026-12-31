@@ -15,14 +15,15 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { RemoteImage } from "@/components/ui/remote-image";
 import type { CompanyProfile } from "../../types";
 
 type RemotePolicy = "Remote" | "Hybrid" | "In-office";
 
 const REMOTE_POLICY_STYLES: Record<RemotePolicy, string> = {
-  Remote: "bg-success/20 text-primary-foreground",
-  Hybrid: "bg-brand-blue/20 text-primary-foreground",
-  "In-office": "bg-background/20 text-primary-foreground",
+  Remote: "bg-success/20 text-on-overlay",
+  Hybrid: "bg-brand-blue/20 text-on-overlay",
+  "In-office": "bg-on-overlay/20 text-on-overlay",
 };
 
 interface CompanyProfileHeaderProps {
@@ -77,7 +78,7 @@ export function CompanyProfileHeader({
         />
 
         {/* Gradient overlay for text readability — same as other profile pages */}
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-black/80 via-black/55 to-black/40" />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-overlay/80 via-overlay/55 to-overlay/40" />
 
         {/* Content overlaid on banner */}
         <div className="absolute inset-0 flex items-end p-4 sm:items-center sm:px-6">
@@ -86,31 +87,30 @@ export function CompanyProfileHeader({
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
               {/* Logo */}
               <div className="shrink-0">
-                {profile.logo ? (
-                  <Image
-                    src={profile.logo}
-                    alt={profile.name}
-                    width={80}
-                    height={80}
-                    className="h-16 w-16 rounded-xl border-2 border-background/90 bg-card object-contain p-1 shadow-lg sm:h-20 sm:w-20 sm:rounded-2xl"
-                  />
-                ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-xl border-2 border-background/90 bg-primary shadow-lg sm:h-20 sm:w-20 sm:rounded-2xl">
-                    <span className="text-xl font-black text-primary-foreground sm:text-2xl">
-                      {initials}
-                    </span>
-                  </div>
-                )}
+                <RemoteImage
+                  src={profile.logo}
+                  alt={profile.name}
+                  width={80}
+                  height={80}
+                  className="h-16 w-16 rounded-xl border-2 border-background/90 bg-card object-contain p-1 shadow-lg sm:h-20 sm:w-20 sm:rounded-2xl"
+                  fallback={
+                    <div className="flex h-16 w-16 items-center justify-center rounded-xl border-2 border-background/90 bg-primary shadow-lg sm:h-20 sm:w-20 sm:rounded-2xl">
+                      <span className="text-xl font-black text-primary-foreground sm:text-2xl">
+                        {initials}
+                      </span>
+                    </div>
+                  }
+                />
               </div>
 
               {/* Name + meta */}
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <h1 className="truncate text-xl font-black text-white drop-shadow-lg sm:text-2xl md:text-3xl">
+                  <h1 className="truncate text-xl font-black text-on-overlay drop-shadow-lg sm:text-2xl md:text-3xl">
                     {profile.name}
                   </h1>
                   {isVerified && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/30 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:text-xs">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/30 px-2 py-0.5 text-[10px] font-semibold text-on-overlay backdrop-blur-sm sm:text-xs">
                       <CheckCircle2 className="size-3" />
                       Verified
                     </span>
@@ -120,38 +120,38 @@ export function CompanyProfileHeader({
                 {/* Meta chips */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   {profile.industry_sector && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-white/75 sm:text-xs">
+                    <span className="flex items-center gap-1 text-[11px] font-medium text-on-overlay/75 sm:text-xs">
                       <Building2 className="size-3 shrink-0" />
                       {profile.industry_sector}
                     </span>
                   )}
                   {profile.company_size && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-white/75 sm:text-xs">
+                    <span className="flex items-center gap-1 text-[11px] font-medium text-on-overlay/75 sm:text-xs">
                       <Users className="size-3 shrink-0" />
                       {profile.company_size}
                     </span>
                   )}
                   {profile.location && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-white/75 sm:text-xs">
+                    <span className="flex items-center gap-1 text-[11px] font-medium text-on-overlay/75 sm:text-xs">
                       <MapPin className="size-3 shrink-0" />
                       {profile.location}
                     </span>
                   )}
                   {foundedYear && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-white/75 sm:text-xs">
+                    <span className="flex items-center gap-1 text-[11px] font-medium text-on-overlay/75 sm:text-xs">
                       <CalendarDays className="size-3 shrink-0" />
                       Est. {foundedYear}
                     </span>
                   )}
                   {remotePolicy && (
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm sm:text-xs ${REMOTE_POLICY_STYLES[remotePolicy as RemotePolicy] ?? "bg-white/20 text-white"}`}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm sm:text-xs ${REMOTE_POLICY_STYLES[remotePolicy as RemotePolicy] ?? "bg-on-overlay/20 text-on-overlay"}`}
                     >
                       {remotePolicy}
                     </span>
                   )}
                   {memberSince && (
-                    <span className="text-[11px] text-white/50 sm:text-xs">
+                    <span className="text-[11px] text-on-overlay/50 sm:text-xs">
                       Member since {memberSince}
                     </span>
                   )}
@@ -167,7 +167,7 @@ export function CompanyProfileHeader({
                   href={profile.website_link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex size-8 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                  className="flex size-8 items-center justify-center rounded-full border border-on-overlay/30 bg-on-overlay/10 text-on-overlay backdrop-blur-sm transition-colors hover:bg-on-overlay/20"
                   title="Website"
                 >
                   <Globe className="size-3.5" />
@@ -178,7 +178,7 @@ export function CompanyProfileHeader({
                   href={profile.linkedin_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex size-8 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                  className="flex size-8 items-center justify-center rounded-full border border-on-overlay/30 bg-on-overlay/10 text-on-overlay backdrop-blur-sm transition-colors hover:bg-on-overlay/20"
                   title="LinkedIn"
                 >
                   <Linkedin className="size-3.5" />
@@ -192,7 +192,7 @@ export function CompanyProfileHeader({
                     size="sm"
                     asChild
                     aria-label="Edit Profile"
-                    className="gap-1 rounded-full border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white sm:gap-1.5 sm:text-sm"
+                    className="gap-1 rounded-full border-on-overlay/50 bg-transparent text-on-overlay hover:bg-on-overlay/10 hover:text-on-overlay sm:gap-1.5 sm:text-sm"
                   >
                     <Link href="/dashboard/company/profile/edit">
                       <Pencil className="size-3.5" />
@@ -231,7 +231,7 @@ export function CompanyProfileHeader({
                     aria-label="Share"
                     variant="outline"
                     size="sm"
-                    className="gap-1 rounded-full border-white/50 bg-transparent text-white text-xs hover:bg-white/10 hover:text-white sm:gap-1.5 sm:text-sm"
+                    className="gap-1 rounded-full border-on-overlay/50 bg-transparent text-on-overlay text-xs hover:bg-on-overlay/10 hover:text-on-overlay sm:gap-1.5 sm:text-sm"
                   >
                     <Share2 className="size-3.5" />
                     <span className="hidden sm:inline">Share</span>
@@ -249,7 +249,7 @@ export function CompanyProfileHeader({
                   >
                     View Open Roles
                     {activeJobsCount > 0 && (
-                      <span className="ml-0.5 flex size-4 items-center justify-center rounded-full bg-success text-[9px] font-bold text-white">
+                      <span className="ml-0.5 flex size-4 items-center justify-center rounded-full bg-success text-[9px] font-bold text-on-brand">
                         {activeJobsCount}
                       </span>
                     )}

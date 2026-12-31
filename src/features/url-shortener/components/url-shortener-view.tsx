@@ -39,7 +39,7 @@ export default function UrlShortenerView() {
   const router = useRouter();
   const deleteMutation = useDeleteShortUrl();
 
-  const { data, isLoading } = useShortUrlsList({
+  const { data, isLoading, error, refetch } = useShortUrlsList({
     pageIndex: currentPage,
     perPage,
     search,
@@ -150,6 +150,11 @@ export default function UrlShortenerView() {
           <Table
             rows={rows}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => refetch()}
+            emptyMessage={
+              search ? "No short URLs match your search." : "No short URLs yet."
+            }
             page={currentPage}
             perPage={perPage}
             columnOrder={[...COLUMNS]}

@@ -65,7 +65,11 @@ export function useIgTasks(
     ...options,
   });
 
-  useTaskQueryErrorToast(query.error, "Failed to load IG tasks.");
+  // With no rows to show, the table displays the error itself.
+  useTaskQueryErrorToast(
+    query.data ? query.error : null,
+    "Failed to load IG tasks.",
+  );
   return query;
 }
 

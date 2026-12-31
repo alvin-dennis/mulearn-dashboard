@@ -203,7 +203,7 @@ export function IGSelector({
                 >
                   {formatLevel(ig.level)}
                 </Badge> */}
-                <Badge variant="default" className="rounded-lg px-2 py-0.5">
+                <Badge variant="default" className="px-2 py-0.5">
                   {formatKarma(ig.karma)}
                 </Badge>
               </div>
@@ -235,7 +235,7 @@ export function IGSelector({
                 type="button"
                 variant="secondary"
                 onClick={() => handleAddIg(ig)}
-                className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
+                className="flex items-center gap-2 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
                 aria-label={`Add ${ig.name}`}
               >
                 <Plus className="h-3.5 w-3.5" />

@@ -987,7 +987,7 @@ export function EventCreateWizard({ open, onClose }: EventCreateWizardProps) {
                                   <Button
                                     type="button"
                                     variant="outline"
-                                    className="w-full justify-between rounded-xl"
+                                    className="w-full justify-between"
                                   >
                                     <span>
                                       {currentCluster?.label ??
@@ -1055,7 +1055,7 @@ export function EventCreateWizard({ open, onClose }: EventCreateWizardProps) {
                                   <Button
                                     type="button"
                                     variant="outline"
-                                    className="w-full justify-between rounded-xl"
+                                    className="w-full justify-between"
                                   >
                                     <span>
                                       {selectedType?.label ??
@@ -1181,7 +1181,7 @@ export function EventCreateWizard({ open, onClose }: EventCreateWizardProps) {
                 <section className="space-y-6">
                   {!organizerOptionsQuery.isLoading &&
                   organizerOptions.length === 0 ? (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                    <div className="flex items-start gap-2 rounded-lg border border-warning/20 bg-warning/10 p-3 text-sm text-warning">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                       <p>
                         You don&apos;t have permission to create events yet.
@@ -1254,7 +1254,7 @@ export function EventCreateWizard({ open, onClose }: EventCreateWizardProps) {
                                 <Button
                                   type="button"
                                   variant="outline"
-                                  className="w-full justify-between rounded-xl"
+                                  className="w-full justify-between"
                                   disabled={availableScopes.length <= 1}
                                 >
                                   <span>

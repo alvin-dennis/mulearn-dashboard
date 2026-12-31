@@ -11,7 +11,6 @@
 "use client";
 
 import { Award } from "lucide-react";
-import Image from "next/image";
 import type * as React from "react";
 import {
   Dialog,
@@ -21,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { resolveMediaUrl } from "@/lib/utils";
 
 interface AchievementDetailModalProps {
@@ -50,23 +50,20 @@ export function AchievementDetailModal({
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="items-center text-center">
           <div className="mb-1 h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-border/60 bg-muted shadow-sm">
-            {resolvedImageSrc ? (
-              <div className="relative h-full w-full">
-                <Image
-                  src={resolvedImageSrc}
-                  alt={name}
-                  fill
-                  className="object-contain"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-muted">
-                <Award className="h-10 w-10 text-muted-foreground/60" />
-              </div>
-            )}
+            <div className="relative h-full w-full">
+              <RemoteImage
+                src={resolvedImageSrc}
+                alt={name}
+                fill
+                sizes="96px"
+                className="object-contain"
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center bg-muted">
+                    <Award className="h-10 w-10 text-muted-foreground/60" />
+                  </div>
+                }
+              />
+            </div>
           </div>
           <DialogTitle className="text-xl">{name}</DialogTitle>
           <DialogDescription asChild>

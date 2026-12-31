@@ -65,14 +65,10 @@ export function WeeklyTwitchesViewer() {
       >
         <TabsList
           data-tour-id="page:weekly-twitches:tabs"
-          className="hidden w-auto justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1 sm:flex"
+          className="hidden w-auto justify-start sm:flex"
         >
           {TAB_OPTIONS.map((o) => (
-            <TabsTrigger
-              key={o.value}
-              value={o.value}
-              className="rounded-lg text-sm data-[state=active]:bg-background data-[state=active]:shadow-sm"
-            >
+            <TabsTrigger key={o.value} value={o.value}>
               {o.label}
             </TabsTrigger>
           ))}

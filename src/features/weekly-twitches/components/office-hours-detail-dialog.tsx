@@ -1,7 +1,6 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -9,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { formatTime } from "../lib/format-time";
 import type { OfficeHoursItem } from "../schemas";
 
@@ -53,10 +53,11 @@ export function OfficeHoursDetailDialog({ item, onClose }: Props) {
         <div className="flex flex-col gap-5 overflow-y-auto p-1 pb-4">
           {item.poster_thumbnail && (
             <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
-              <Image
+              <RemoteImage
                 src={item.poster_thumbnail}
                 alt={item.title}
                 fill
+                sizes="(min-width: 640px) 600px, 100vw"
                 className="object-cover"
               />
             </div>

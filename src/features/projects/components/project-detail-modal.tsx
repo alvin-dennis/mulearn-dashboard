@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
+import { RemoteImage } from "@/components/ui/remote-image";
 import { Textarea } from "@/components/ui/textarea";
 import { chipColor } from "@/lib/chip-colors";
 import { resolveMediaUrl } from "@/lib/utils";
@@ -45,9 +46,10 @@ function generateGradient(seed: string): string {
   for (let i = 0; i < seed.length; i++) {
     hash = seed.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const hue1 = Math.abs(hash) % 360;
-  const hue2 = (hue1 + 40) % 360;
-  return `linear-gradient(135deg, hsl(${hue1}, 70%, 60%), hsl(${hue2}, 80%, 50%))`;
+  // Darkened so the white initial stays readable on the lighter chart colours.
+  const start = (Math.abs(hash) % 5) + 1;
+  const end = (start % 5) + 1;
+  return `linear-gradient(135deg, color-mix(in srgb, var(--chart-${start}) 85%, var(--overlay)), color-mix(in srgb, var(--chart-${end}) 70%, var(--overlay)))`;
 }
 
 function generateHeroBg(seed: string): string {
@@ -55,8 +57,8 @@ function generateHeroBg(seed: string): string {
   for (let i = 0; i < seed.length; i++) {
     hash = seed.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const hue = Math.abs(hash) % 360;
-  return `linear-gradient(160deg, hsl(${hue}, 30%, 91%) 0%, hsl(${hue}, 20%, 96%) 100%)`;
+  const chart = (Math.abs(hash) % 5) + 1;
+  return `linear-gradient(160deg, color-mix(in srgb, var(--chart-${chart}) 18%, var(--background)) 0%, color-mix(in srgb, var(--chart-${chart}) 8%, var(--background)) 100%)`;
 }
 
 function timeAgo(dateStr: string): string {
@@ -101,20 +103,22 @@ export function ProjectDetailModal({
         <DialogHeader className="shrink-0 border-b bg-background px-6 py-4 md:px-8">
           <div className="flex items-center gap-4">
             {/* Logo */}
-            {resolveMediaUrl(project?.logo) ? (
-              // biome-ignore lint/performance/noImgElement: remote logo URL, not eligible for next/image domains config
-              <img
-                src={resolveMediaUrl(project?.logo) as string}
+            {project ? (
+              <RemoteImage
+                src={resolveMediaUrl(project.logo)}
                 alt=""
+                width={56}
+                height={56}
                 className="h-14 w-14 shrink-0 rounded-xl object-cover border shadow-sm"
+                fallback={
+                  <div
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl font-bold text-on-overlay shadow-inner"
+                    style={{ background: generateGradient(project.title) }}
+                  >
+                    {project.title.charAt(0).toUpperCase()}
+                  </div>
+                }
               />
-            ) : project ? (
-              <div
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl font-bold text-white shadow-inner"
-                style={{ background: generateGradient(project.title) }}
-              >
-                {project.title.charAt(0).toUpperCase()}
-              </div>
             ) : (
               <div className="h-14 w-14 shrink-0 rounded-xl bg-muted animate-pulse" />
             )}
@@ -167,7 +171,7 @@ export function ProjectDetailModal({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-9 rounded-xl gap-1.5 text-[13px] font-semibold hidden sm:flex"
+                  className="h-9 gap-1.5 text-[13px] font-semibold hidden sm:flex"
                   onClick={() => {
                     onOpenChange(false);
                     onEdit();
@@ -180,7 +184,7 @@ export function ProjectDetailModal({
               <Button
                 variant={userVote?.vote === "upvote" ? "default" : "outline"}
                 size="sm"
-                className="h-10 rounded-xl px-4 text-[14px] font-semibold"
+                className="h-10 px-4 text-[14px] font-semibold"
                 disabled={!currentUserId}
                 onClick={() => {
                   if (userVote?.vote === "upvote") {
@@ -244,11 +248,12 @@ export function ProjectDetailModal({
                             rel="noreferrer noopener"
                             className="group relative aspect-video rounded-xl overflow-hidden border bg-muted shadow-sm block"
                           >
-                            {/* biome-ignore lint/performance/noImgElement: remote screenshot URL, not eligible for next/image domains config */}
-                            <img
-                              src={resolveMediaUrl(img.image) as string}
+                            <RemoteImage
+                              src={resolveMediaUrl(img.image)}
                               alt={`${project.title} screenshot`}
-                              className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                              fill
+                              sizes="(min-width: 640px) 45vw, 92vw"
+                              className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                             />
                           </a>
                         ))}
@@ -305,7 +310,7 @@ export function ProjectDetailModal({
                             <div className="flex justify-end">
                               <Button
                                 size="sm"
-                                className="rounded-lg px-4 h-8 text-[12px]"
+                                className="px-4 h-8 text-[12px]"
                                 disabled={!text.trim() || comment.isPending}
                                 onClick={() => {
                                   if (text.trim()) {
@@ -357,7 +362,7 @@ export function ProjectDetailModal({
                               {currentUserId && c.user_id === currentUserId && (
                                 <Button
                                   size="icon"
-                                  variant="ghost"
+                                  variant="plain-destructive"
                                   className="h-7 w-7 shrink-0 opacity-0 group-hover/comment:opacity-100 transition-opacity"
                                   onClick={() => deleteComment.mutate(c.id)}
                                 >
@@ -378,7 +383,7 @@ export function ProjectDetailModal({
                   {canEdit && onEdit && (
                     <Button
                       variant="outline"
-                      className="w-full h-10 rounded-xl gap-2 text-[13px] font-semibold sm:hidden"
+                      className="w-full h-10 gap-2 text-[13px] font-semibold sm:hidden"
                       onClick={() => {
                         onOpenChange(false);
                         onEdit();
@@ -445,7 +450,7 @@ export function ProjectDetailModal({
                         {project.created_by && (
                           <div className="flex items-center gap-3">
                             <div
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white border"
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-on-overlay border"
                               style={{
                                 background: generateGradient(
                                   project.created_by,
@@ -479,18 +484,22 @@ export function ProjectDetailModal({
                         {/* Team members */}
                         {project.members.map((m) => (
                           <div key={m.id} className="flex items-center gap-3">
-                            {m.is_linked && m.profile_pic ? (
-                              // biome-ignore lint/performance/noImgElement: remote profile pic URL, not eligible for next/image domains config
-                              <img
-                                src={resolveMediaUrl(m.profile_pic) as string}
-                                alt={m.full_name}
-                                className="h-9 w-9 shrink-0 rounded-full object-cover border"
-                              />
-                            ) : (
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-[13px] font-bold text-muted-foreground border">
-                                {m.full_name.charAt(0).toUpperCase()}
-                              </div>
-                            )}
+                            <RemoteImage
+                              src={
+                                m.is_linked
+                                  ? resolveMediaUrl(m.profile_pic)
+                                  : null
+                              }
+                              alt={m.full_name}
+                              width={36}
+                              height={36}
+                              className="h-9 w-9 shrink-0 rounded-full object-cover border"
+                              fallback={
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-[13px] font-bold text-muted-foreground border">
+                                  {m.full_name.charAt(0).toUpperCase()}
+                                </div>
+                              }
+                            />
                             <div className="min-w-0">
                               {m.is_linked && m.muid ? (
                                 <a
