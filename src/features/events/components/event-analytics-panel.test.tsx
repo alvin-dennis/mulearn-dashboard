@@ -7,9 +7,6 @@ describe("EventAnalyticsPanel — engagement (release 1.91)", () => {
     render(
       <EventAnalyticsPanel
         interestCount={12}
-        venueName={null}
-        mapsUrl={null}
-        mapQuery=""
         analytics={{
           total_rsvps: 40,
           total_attendance: 30,
@@ -27,14 +24,7 @@ describe("EventAnalyticsPanel — engagement (release 1.91)", () => {
   });
 
   it("omits engagement until analytics load", () => {
-    render(
-      <EventAnalyticsPanel
-        interestCount={12}
-        venueName={null}
-        mapsUrl={null}
-        mapQuery=""
-      />,
-    );
+    render(<EventAnalyticsPanel interestCount={12} />);
     expect(screen.queryByText(/rsvps/i)).not.toBeInTheDocument();
   });
 });

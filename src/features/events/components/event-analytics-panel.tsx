@@ -1,113 +1,171 @@
-"use client";
+import { CalendarCheck, Repeat, Star, Ticket, Users } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatIcon, StatPanel } from "@/components/ui/stat-panel";
+import type { EventAnalyticsPanelProps, EventAnalyticsSummary } from "../types";
 
-import { ExternalLink, MapPin, Star, Users } from "lucide-react";
-import { buildGoogleMapEmbedUrl } from "../hooks";
-import type { EventAnalyticsPanelProps } from "../types";
-import { ExpandableMapDialog } from "./expandable-map-dialog";
-
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-foreground">
-        {value}
-      </dd>
-    </div>
-  );
-}
-
+/** The Analytics tab. Engagement stays out until it loads. */
 export function EventAnalyticsPanel({
   interestCount,
-  venueName,
-  mapsUrl,
-  mapQuery,
   analytics,
 }: EventAnalyticsPanelProps) {
   const satisfaction = analytics?.learner_satisfaction;
+
   return (
-    <div className="space-y-4">
-      <section className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm lc-fade-in">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
-          <Users className="size-5" />
-        </div>
-        <div className="flex min-w-0 flex-col justify-center">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            People Going
-          </p>
-          <p className="text-3xl font-bold leading-tight tabular-nums text-foreground">
-            {interestCount}
-          </p>
-        </div>
-      </section>
+    <StatPanel
+      label="Event analytics"
+      stats={[
+        {
+          label: "People Going",
+          value: interestCount.toLocaleString(),
+          visual: <StatIcon icon={Users} />,
+          detail: analytics && (
+            <>
+              <span>{analytics.total_rsvps ?? 0}</span> RSVPs
+            </>
+          ),
+        },
+        ...(analytics
+          ? [
+              {
+                label: "Attended",
+                value: analytics.total_attendance ?? 0,
+                visual: <StatIcon icon={CalendarCheck} />,
+                detail: (
+                  <>
+                    <span>{analytics.repeat_attendees ?? 0}</span> repeat
+                    attendees
+                  </>
+                ),
+              },
+              {
+                label: "Attendance rate",
+                value: analytics.attendance_rate ?? "-",
+                visual: <StatIcon icon={Repeat} />,
+              },
+              {
+                label: "Satisfaction",
+                value:
+                  satisfaction?.average_rating != null &&
+                  satisfaction.rating_count > 0
+                    ? `${satisfaction.average_rating.toFixed(1)} (${satisfaction.rating_count})`
+                    : "No ratings yet",
+                visual: <StatIcon icon={Star} />,
+              },
+            ]
+          : []),
+      ]}
+    />
+  );
+}
 
-      {analytics && (
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Engagement
-          </h3>
-          <dl className="grid grid-cols-2 gap-4">
-            <Stat label="RSVPs" value={analytics.total_rsvps ?? 0} />
-            <Stat label="Attended" value={analytics.total_attendance ?? 0} />
-            <Stat
-              label="Attendance rate"
-              value={analytics.attendance_rate ?? "—"}
-            />
-            <Stat
-              label="Repeat attendees"
-              value={analytics.repeat_attendees ?? 0}
-            />
-          </dl>
-          <p className="mt-4 flex items-center gap-1.5 border-t pt-3 text-sm">
-            <Star
-              className="size-4 fill-warning text-warning"
-              aria-hidden="true"
-            />
-            <span className="text-muted-foreground">Satisfaction</span>
-            <span className="ml-auto font-medium text-foreground">
-              {satisfaction?.average_rating != null &&
-              satisfaction.rating_count > 0
-                ? `${satisfaction.average_rating.toFixed(1)} (${satisfaction.rating_count})`
-                : "No ratings yet"}
-            </span>
-          </p>
-        </section>
-      )}
+const RING = 2 * Math.PI * 20;
 
-      {mapQuery ? (
-        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm">
-          <div className="overflow-hidden rounded-xl">
-            <iframe
-              title="Event location map"
-              src={buildGoogleMapEmbedUrl(mapQuery)}
-              className="h-48 w-full"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
+function RingRow({
+  percent,
+  label,
+  detail,
+}: {
+  percent: number;
+  label: string;
+  detail: string;
+}) {
+  const filled = (Math.min(Math.max(percent, 0), 100) / 100) * RING;
+  return (
+    <li className="flex items-center gap-3">
+      <span className="relative flex size-14 shrink-0 items-center justify-center">
+        <svg
+          viewBox="0 0 48 48"
+          className="absolute inset-0 -rotate-90"
+          aria-hidden="true"
+        >
+          <circle
+            cx="24"
+            cy="24"
+            r="20"
+            fill="none"
+            strokeWidth="4"
+            className="stroke-brand-blue/15"
+          />
+          <circle
+            cx="24"
+            cy="24"
+            r="20"
+            fill="none"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray={`${filled} ${RING}`}
+            className="stroke-brand-blue"
+          />
+        </svg>
+        <span className="text-xs font-bold text-foreground">
+          {Math.round(percent)}%
+        </span>
+      </span>
+      <span className="min-w-0 text-sm">
+        <span className="block font-semibold text-foreground">{label}</span>
+        <span className="block text-muted-foreground">{detail}</span>
+      </span>
+    </li>
+  );
+}
+
+interface EventAnalyticsCardProps {
+  analytics: EventAnalyticsSummary;
+  /** 0 means there is no limit. */
+  userLimit: number;
+}
+
+/** The short version, beside the form. */
+export function EventAnalyticsCard({
+  analytics,
+  userLimit,
+}: EventAnalyticsCardProps) {
+  const rsvps = analytics.total_rsvps ?? 0;
+  const attended = analytics.total_attendance ?? 0;
+  const repeat = analytics.repeat_attendees ?? 0;
+
+  return (
+    <Card className="gap-3 rounded-2xl shadow-none">
+      <CardHeader>
+        <CardTitle className="text-base">
+          <h2>Analytics</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="space-y-3">
+          {userLimit > 0 ? (
+            <RingRow
+              percent={(rsvps / userLimit) * 100}
+              label="RSVPs"
+              detail={`${rsvps} of ${userLimit} places`}
             />
-          </div>
-          <div className="space-y-2 pt-3">
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              <MapPin className="size-3.5" />
-              {venueName ?? "Venue not set"}
-            </p>
-            {mapsUrl ? (
-              <a
-                href={mapsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:underline"
-              >
-                Open in Maps
-                <ExternalLink className="size-3" />
-              </a>
-            ) : null}
-            <ExpandableMapDialog
-              mapQuery={mapQuery}
-              mapsUrl={mapsUrl}
-              venueName={venueName}
-            />
-          </div>
-        </section>
-      ) : null}
-    </div>
+          ) : (
+            <li className="flex items-center gap-3 text-sm">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
+                <Ticket className="size-5" aria-hidden="true" />
+              </span>
+              <span>
+                <span className="block font-semibold text-foreground">
+                  RSVPs
+                </span>
+                <span className="block text-muted-foreground">
+                  {rsvps}, no limit
+                </span>
+              </span>
+            </li>
+          )}
+          <RingRow
+            percent={Number.parseFloat(analytics.attendance_rate ?? "") || 0}
+            label="Attendance rate"
+            detail={`${attended} attended`}
+          />
+          <RingRow
+            percent={attended > 0 ? (repeat / attended) * 100 : 0}
+            label="Repeat attendees"
+            detail={`${repeat} came before`}
+          />
+        </ul>
+      </CardContent>
+    </Card>
   );
 }

@@ -28,7 +28,6 @@ import { VersionBadge } from "@/components/ui/version-badge";
 import { useCompanyAccess } from "@/features/company-jobs/hooks/use-company-access";
 import { useCompanyProfile } from "@/features/company-jobs/hooks/use-company-profile";
 import { useFilteredNav } from "@/hooks/use-filtered-nav";
-import { useLogout } from "@/hooks/use-logout";
 import {
   findActiveHref,
   isCompanyFeatureItem,
@@ -39,10 +38,11 @@ import {
   type NavSubgroupId,
 } from "@/lib/nav-config";
 import { cn } from "@/lib/utils";
+import { LogoutDialog } from "./logout-dialog";
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const handleLogout = useLogout();
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const { state, isMobile, setOpenMobile } = useSidebar();
   const { resolvedTheme } = useTheme();
   const {
@@ -293,7 +293,7 @@ export function AppSidebar() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Logout"
-                onClick={handleLogout}
+                onClick={() => setIsLogoutOpen(true)}
                 className="h-auto cursor-pointer gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
               >
                 <LogOut className="size-5 shrink-0" />
@@ -308,6 +308,7 @@ export function AppSidebar() {
             <span>© {new Date().getFullYear()} µLearn Foundation</span>
           </div>
         )}
+        <LogoutDialog open={isLogoutOpen} onOpenChange={setIsLogoutOpen} />
       </SidebarFooter>
     </Sidebar>
   );

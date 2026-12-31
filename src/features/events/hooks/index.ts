@@ -3,7 +3,6 @@ export {
   buildChangedPatchPayload,
   buildComparableInitialPayload,
   buildEventPatchPayload,
-  eventEditSectionClassName,
   toEventFormData,
 } from "./events.form.helpers";
 export type { PendingCollaboratorInvite } from "./events.hooks";

@@ -14,10 +14,6 @@ export type ComparablePatchPayload = Omit<
   event_scope: string | null;
 };
 
-export function eventEditSectionClassName(): string {
-  return "space-y-4 rounded-2xl border border-border bg-card p-6";
-}
-
 export function toEventFormData(
   payload: Record<string, unknown>,
   coverFile: File | null,

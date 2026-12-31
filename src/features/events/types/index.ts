@@ -35,7 +35,6 @@ export type {
   EventVenue,
   EventWriteBody,
   FailureResponse,
-  HistoryLogEntryProps,
   IGCluster,
   ISODate,
   ISODateTime,

@@ -135,6 +135,7 @@ export function usePendingCollaboratorInvites() {
     isLoading: invitesQuery.isLoading,
     isError: invitesQuery.isError,
     error: invitesQuery.error,
+    refetch: invitesQuery.refetch,
   };
 }
 

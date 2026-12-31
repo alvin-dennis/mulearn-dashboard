@@ -1,4 +1,3 @@
-export type { ManagePanelSectionValue } from "./events.constants";
 export {
   COLLABORATOR_INVITE_TYPE_MAP,
   COLLABORATOR_TYPE_OPTIONS,
@@ -19,5 +18,4 @@ export {
   EVENT_TYPE_SELECT_OPTIONS,
   FEATURED_SLIDE_INTERVAL,
   MANAGE_EVENT_STATUS_PILLS,
-  MANAGE_PANEL_SECTIONS,
 } from "./events.constants";

@@ -1,7 +1,35 @@
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import type { EventListItem } from "../types";
 import { EventCard } from "./event-card";
+
+const GRID_CLASS =
+  "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
+
+const SKELETON_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+/** Placeholder cards in the shape of the real ones. */
+export function EventsGridSkeleton() {
+  return (
+    <div className={GRID_CLASS}>
+      {SKELETON_KEYS.map((key) => (
+        <div
+          key={key}
+          className="overflow-hidden rounded-2xl border border-border bg-card"
+        >
+          <Skeleton className="aspect-4/5 w-full rounded-none" />
+          <div className="space-y-2 p-3 sm:p-4">
+            <Skeleton className="h-5 w-4/5" />
+            <Skeleton className="h-4 w-3/5" />
+            <Skeleton className="h-4 w-2/5" />
+            <Skeleton className="h-9 w-32 max-w-full rounded-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 interface EventsGridProps {
   events: EventListItem[];
@@ -9,8 +37,8 @@ interface EventsGridProps {
   /** Where the cards link to, without the event id: "/dashboard/events". */
   basePath: string;
   onCreateEvent?: () => void;
-  emptyTitle?: string;
-  emptyDescription?: string;
+  /** Set while a search or filter is on, so an empty list can offer a reset. */
+  onClearFilters?: () => void;
 }
 
 export function EventsGrid({
@@ -18,32 +46,30 @@ export function EventsGrid({
   isManageView,
   basePath,
   onCreateEvent,
-  emptyTitle,
-  emptyDescription,
+  onClearFilters,
 }: EventsGridProps) {
   if (events.length === 0) {
-    return (
+    return onClearFilters ? (
       <StateDisplay
-        variant={isManageView ? "no-events" : "no-results"}
-        className="rounded-2xl border border-border bg-card"
-        title={emptyTitle ?? (isManageView ? "No events yet" : undefined)}
-        description={
-          emptyDescription ??
-          (isManageView
-            ? "Create your first event to get your dashboard rolling."
-            : undefined)
-        }
+        variant="no-results"
         action={
-          isManageView && onCreateEvent ? (
-            <Button onClick={onCreateEvent}>Create Event</Button>
-          ) : null
+          <Button variant="outline" onClick={onClearFilters}>
+            Clear filters
+          </Button>
+        }
+      />
+    ) : (
+      <StateDisplay
+        variant="no-events"
+        action={
+          onCreateEvent && <Button onClick={onCreateEvent}>Create Event</Button>
         }
       />
     );
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+    <div className={GRID_CLASS}>
       {events.map((event) => (
         <EventCard
           key={event.id}

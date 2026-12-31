@@ -1,71 +1,28 @@
-"use client";
-
 import { ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatEventDateTime } from "../hooks";
+import { formatScopeLabel, getOrganizerName } from "../lib/event-display";
 import { isHttpUrl } from "../lib/events.url";
 import type { EventDetail } from "../types";
 
-interface EventDetailsCardProps {
-  event: EventDetail;
-}
-
-/**
- * Admin-facing metadata that has no other home in the manage view: the main
- * column (EventDetailView, layout="content-only") only renders description,
- * tasks, and collaborators — organiser, registration, and capacity fields
- * are shown here instead of duplicating what's already on the hero banner,
- * identity bar, and sidebar map.
- */
-export function EventDetailsCard({ event }: EventDetailsCardProps) {
-  const getOrganizerName = () => {
-    const type = event.organizer.type ?? event.organizer.organiser_type;
-
-    if (type === "global_ig") {
-      return (
-        event.organizer.ig?.name ??
-        event.organizer.organiser_ig?.name ??
-        "Global IG"
-      );
-    }
-    if (type === "campus_ig") {
-      const igName =
-        event.organizer.ig?.name ?? event.organizer.organiser_ig?.name;
-      const campusInfo =
-        event.organizer.campus ?? event.organizer.organiser_campus;
-      const campusName = campusInfo?.title ?? campusInfo?.name;
-      return igName && campusName ? `${igName} @ ${campusName}` : "Campus IG";
-    }
-    if (type === "campus") {
-      const campusInfo =
-        event.organizer.campus ?? event.organizer.organiser_campus;
-      return campusInfo?.title ?? campusInfo?.name ?? "Campus";
-    }
-    if (type === "company") {
-      const companyInfo =
-        event.organizer.company ?? event.organizer.organiser_company;
-      return companyInfo?.title ?? companyInfo?.name ?? "Company";
-    }
-    return "µLearn";
-  };
-
+/** The settings of a cancelled event, which can no longer be edited. */
+export function EventDetailsCard({ event }: { event: EventDetail }) {
   const details = [
-    { label: "Organizer", value: getOrganizerName() },
+    { label: "Organizer", value: getOrganizerName(event.organizer) },
     {
       label: "Scope",
       value:
         event.scope_ig?.name ||
         event.scope_org?.title ||
-        event.scope ||
-        "Not set",
+        (event.scope ? formatScopeLabel(event.scope) : "Not set"),
     },
     { label: "Category", value: event.category_name || "Not set" },
     { label: "Online Link", value: event.venue.online_link || "Not set" },
     { label: "Platform", value: event.venue.platform || "Not set" },
-    { label: "Min Karma", value: event.min_karma?.toString() || "0" },
+    { label: "Min Karma", value: event.min_karma?.toLocaleString() || "0" },
     {
       label: "User Limit",
-      value: event.user_limit ? event.user_limit.toString() : "Unlimited",
+      value: event.user_limit ? event.user_limit.toLocaleString() : "Unlimited",
     },
     { label: "Registration URL", value: event.registration_url || "Not set" },
     {
@@ -77,39 +34,38 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
   ];
 
   return (
-    <Card className="rounded-2xl border-border bg-card shadow-none">
+    <Card className="gap-4 rounded-2xl shadow-none">
       <CardHeader>
-        <CardTitle className="text-lg">Event Details</CardTitle>
+        <CardTitle className="text-base">
+          <h2>Event Details</h2>
+        </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-          {details.map((detail) => {
-            const isUrl = isHttpUrl(detail.value);
-
-            return (
-              <div key={detail.label} className="space-y-0.5">
-                <p className="text-xs font-medium text-muted-foreground">
-                  {detail.label}
-                </p>
-                {isUrl ? (
+        <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
+          {details.map(({ label, value }) => (
+            <div key={label} className="space-y-0.5">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="font-semibold text-foreground wrap-anywhere">
+                {isHttpUrl(value) ? (
                   <a
-                    href={detail.value}
+                    href={value}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary/80 break-all"
+                    className="inline-flex items-center gap-1 text-brand-blue underline underline-offset-2"
                   >
-                    <span>{detail.value}</span>
-                    <ExternalLink className="size-3.5 shrink-0" />
+                    {value}
+                    <ExternalLink
+                      className="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
                   </a>
                 ) : (
-                  <p className="text-sm font-semibold text-foreground wrap-break-word">
-                    {detail.value}
-                  </p>
+                  value
                 )}
-              </div>
-            );
-          })}
-        </div>
+              </dd>
+            </div>
+          ))}
+        </dl>
       </CardContent>
     </Card>
   );

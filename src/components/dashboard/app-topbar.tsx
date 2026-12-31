@@ -23,8 +23,8 @@ import { useCompanyProfile } from "@/features/company-jobs/hooks";
 import { PersonaSwitcher } from "@/features/mentor/components/persona-switcher";
 import { GameProgressBar } from "@/features/mujourney/components/GameProgressBar";
 import { NotificationPopover } from "@/features/notification";
-import { useLogout } from "@/hooks/use-logout";
 import { ROLES } from "@/lib/auth";
+import { LogoutDialog } from "./logout-dialog";
 
 function getInitials(name: string) {
   return name
@@ -44,7 +44,7 @@ export function AppTopbar() {
     setMounted(true);
   }, []);
 
-  const handleLogout = useLogout();
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
 
   // Company accounts: show the company profile (name + logo) in the topbar,
   // not the logged-in creator's personal details. Gated so the company
@@ -150,7 +150,7 @@ export function AppTopbar() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={handleLogout}>
+              <DropdownMenuItem onSelect={() => setIsLogoutOpen(true)}>
                 <LogOut className="mr-2 h-4 w-4" />
                 Logout
               </DropdownMenuItem>
@@ -173,6 +173,7 @@ export function AppTopbar() {
           </div>
         )}
       </div>
+      <LogoutDialog open={isLogoutOpen} onOpenChange={setIsLogoutOpen} />
     </header>
   );
 }

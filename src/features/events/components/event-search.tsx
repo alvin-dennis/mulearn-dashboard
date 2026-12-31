@@ -1,11 +1,12 @@
 "use client";
 
-import { Loader2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownEmpty } from "@/components/ui/dropdown-empty";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   COLLABORATOR_INVITE_TYPE_MAP,
   COLLABORATOR_TYPE_OPTIONS,
@@ -188,8 +189,10 @@ function SelectMode(props: EventSearchSelectProps) {
         {query.trim().length < 2 ? (
           <DropdownEmpty>Type at least 2 characters to search</DropdownEmpty>
         ) : isLoading ? (
-          <div className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading results...
+          <div className="space-y-2 p-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
           </div>
         ) : targets.length === 0 ? (
           <DropdownEmpty />
@@ -280,8 +283,10 @@ function InviteMode(props: EventSearchInviteProps) {
         {query.trim().length < 2 ? (
           <DropdownEmpty>Type at least 2 characters to search</DropdownEmpty>
         ) : isLoading ? (
-          <div className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading results...
+          <div className="space-y-2 p-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
           </div>
         ) : targets.length === 0 ? (
           <DropdownEmpty />

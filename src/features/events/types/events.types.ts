@@ -3,6 +3,8 @@
 // API Specification: `/api/v1/dashboard/events/` (Full API)
 // ============================================================================
 
+import type { ReactNode } from "react";
+
 // ─── PRIMITIVES ─────────────────────────────────────────────────────────────
 export type UUID = string;
 export type ISODateTime = string;
@@ -510,27 +512,15 @@ export interface EventAnalyticsSummary {
 
 export interface EventAnalyticsPanelProps {
   interestCount: number;
-  venueName: string | null;
-  mapsUrl: string | null;
-  mapQuery: string;
   analytics?: EventAnalyticsSummary | null;
 }
 
 export interface EventDetailViewProps {
   eventId: string;
-  showInterestButton?: boolean;
-  layout?: "full" | "content-only";
-  showVenue?: boolean;
-  initialEvent?: EventDetail;
 }
 
 export interface ManageEventDetailViewProps {
   eventId: string;
-  onBack?: () => void;
-}
-
-export interface HistoryLogEntryProps {
-  entry: EventLog;
 }
 
 export interface EventInlineEditFormProps {
@@ -538,10 +528,13 @@ export interface EventInlineEditFormProps {
   onSave: () => void;
   onDiscard: () => void;
   onDirtyChange: (isDirty: boolean) => void;
+  /** Replaces the form's own Featured switch. Admins' saves right away. */
+  featureSwitch?: ReactNode;
+  /** Adds more cards around Settings, beside the form. */
+  renderAside?: (settings: ReactNode) => ReactNode;
 }
 
 export interface EventCreateWizardProps {
-  open: boolean;
   onClose: () => void;
 }
 

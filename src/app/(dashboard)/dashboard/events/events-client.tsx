@@ -2,12 +2,13 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import type { EventListItem } from "@/features/events";
 import {
   EVENT_SORT_DEFAULT,
   EventsFilters,
   EventsGrid,
+  EventsGridSkeleton,
   EventsPagination,
   FeaturedEventsCarousel,
   resolveEventTypeValue,
@@ -28,6 +29,7 @@ function toSlug(s?: string | null) {
 
 export function EventsPageClient() {
   const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(12);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
   const [selectedCluster, setSelectedCluster] = useState<string>("all");
@@ -89,12 +91,12 @@ export function EventsPageClient() {
 
   // ── Data fetch ────────────────────────────────────────────────────────────
 
-  const { data, isLoading } = useEventsList({
+  const { data, isLoading, isError, error, refetch } = useEventsList({
     pageIndex: currentPage,
     search: debouncedSearch || undefined,
     status: "published",
     sortBy,
-    perPage: 12,
+    perPage,
   });
 
   const events = data?.data ?? [];
@@ -183,52 +185,79 @@ export function EventsPageClient() {
     setSelectedEventType(value);
     setCurrentPage(1);
   };
+  const handlePerPageChange = (value: number) => {
+    setPerPage(value);
+    setCurrentPage(1);
+  };
+  const handleClearFilters = () => {
+    setSearch("");
+    setSelectedCluster("all");
+    setSelectedEventType("all");
+    setCurrentPage(1);
+  };
+
+  const isPageFiltered =
+    selectedCluster !== "all" || selectedEventType !== "all";
+  const hasFilters = isPageFiltered || search !== "";
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="Events"
+        title={
+          <>
+            µLearn <span className="text-brand-blue">Events</span>
+          </>
+        }
         description="Workshops, jams and meetups across µLearn"
       />
 
       <FeaturedEventsCarousel />
 
       <EventsFilters
+        search={search}
         onSearch={handleSearch}
         selectedCluster={selectedCluster}
         onClusterChange={handleClusterChange}
         selectedEventType={selectedEventType}
         onEventTypeChange={handleEventTypeChange}
-        clusters={clusterList}
-        isLoadingClusters={isLoadingTypeScope}
-        eventTypes={eventTypeOptions}
-        isLoadingEventTypes={isLoadingTypeScope}
+        clusters={clusterList.filter((option) => option.value !== "all")}
+        eventTypes={eventTypeOptions.filter((option) => option.value !== "all")}
+        isLoadingOptions={isLoadingTypeScope}
         sortBy={sortBy}
         onSortChange={handleSortChange}
       />
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          <Skeleton className="h-96 rounded-2xl" />
-          <Skeleton className="h-96 rounded-2xl" />
-          <Skeleton className="h-96 rounded-2xl" />
-          <Skeleton className="h-96 rounded-2xl" />
-        </div>
+        <EventsGridSkeleton />
+      ) : isError ? (
+        <QueryErrorState
+          title="We couldn't load events"
+          error={error}
+          onRetry={() => refetch()}
+        />
       ) : (
-        <EventsGrid
-          events={filteredAndSortedEvents}
-          basePath="/dashboard/events"
-        />
-      )}
-
-      {pagination && (
-        <EventsPagination
-          pagination={pagination}
-          currentPage={currentPage}
-          onPageChange={handlePageChange}
-          currentCount={filteredAndSortedEvents.length}
-        />
+        <>
+          <EventsGrid
+            events={filteredAndSortedEvents}
+            basePath="/dashboard/events"
+            onClearFilters={hasFilters ? handleClearFilters : undefined}
+          />
+          {/* Cluster and type are matched here, one page at a time. */}
+          {isPageFiltered && (pagination?.totalPages ?? 0) > 1 && (
+            <p className="text-sm text-muted-foreground">
+              Cluster and type filter one page at a time. Check the other pages
+              for more matches.
+            </p>
+          )}
+          <EventsPagination
+            pagination={pagination}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+            perPage={perPage}
+            onPerPageChange={handlePerPageChange}
+          />
+        </>
       )}
     </div>
   );

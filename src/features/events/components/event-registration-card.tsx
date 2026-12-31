@@ -1,108 +1,92 @@
-import { CalendarDays, Check, Zap } from "lucide-react";
+import { Check } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatShortDate } from "@/lib/datetime";
-import { cn } from "@/lib/utils";
 import { isHttpUrl } from "../lib/events.url";
 import type { EventDetail } from "../types";
 import { InterestButton } from "./interest-button";
 
-interface EventRegistrationCardProps {
-  event: EventDetail;
-  showInterestButton?: boolean;
-}
+const DAY_MS = 1000 * 60 * 60 * 24;
 
-export function EventRegistrationCard({
-  event,
-  showInterestButton = true,
-}: EventRegistrationCardProps) {
-  const now = Date.now();
-  const startTs = new Date(event.start_datetime).getTime();
-  const endTs = new Date(event.end_datetime).getTime();
-  const deadlineTs = event.registration_deadline
-    ? new Date(event.registration_deadline).getTime()
-    : null;
+function Deadline({ event }: { event: EventDetail }) {
+  if (!event.registration_deadline) return null;
+  const deadline = new Date(event.registration_deadline).getTime();
+  const timeLeft = deadline - Date.now();
+  const date = formatShortDate(event.registration_deadline);
 
-  const isUpcoming = startTs > now;
-  const isEnded = endTs < now;
-  const isLive = !isUpcoming && !isEnded;
-  const isCancelled = event.status === "cancelled";
-
-  const registrationClosed = deadlineTs ? deadlineTs <= now : false;
-
-  let daysLeft = 0;
-  let pct = 0;
-  if (deadlineTs && !registrationClosed) {
-    const totalDuration = startTs - new Date(event.created_at).getTime();
-    const timeLeft = deadlineTs - now;
-    daysLeft = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
-    pct = Math.max(0, Math.min(100, 100 - (timeLeft / totalDuration) * 100));
+  if (timeLeft <= 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Registration closed on {date}
+      </p>
+    );
   }
 
-  const minKarma = event.min_karma ?? 0;
-  const eligible = event.viewer_can_access_registration || minKarma === 0;
+  const duration =
+    new Date(event.start_datetime).getTime() -
+    new Date(event.created_at).getTime();
+  const elapsed = Math.max(0, Math.min(100, 100 - (timeLeft / duration) * 100));
+  const daysLeft = Math.floor(timeLeft / DAY_MS);
 
-  // Status pill component
-  const statusPill = isCancelled ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/15 px-3 py-1 text-xs font-semibold text-destructive">
-      Cancelled
-    </span>
-  ) : isUpcoming ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-blue/15 px-3 py-1 text-xs font-semibold text-brand-blue">
-      <CalendarDays className="size-3" /> Upcoming
-    </span>
-  ) : isLive ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3 py-1 text-xs font-semibold text-success">
-      <span className="size-1.5 animate-pulse rounded-full bg-success" />
-      Happening Now
-    </span>
-  ) : (
-    <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
-      Event Ended
-    </span>
+  return (
+    <div className="space-y-2 text-sm">
+      <p>
+        {daysLeft === 0 ? (
+          <strong>Closes today</strong>
+        ) : (
+          <>
+            Closes in{" "}
+            <strong>
+              {daysLeft} {daysLeft === 1 ? "day" : "days"}
+            </strong>
+          </>
+        )}{" "}
+        · {date}
+      </p>
+      <div
+        aria-hidden="true"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+      >
+        <div
+          className="h-full rounded-full bg-warning"
+          style={{ width: `${elapsed}%` }}
+        />
+      </div>
+    </div>
   );
+}
 
-  // Registration CTA
-  const registrationCTA = (() => {
-    if (!isHttpUrl(event.registration_url)) {
-      return (
-        <Button disabled className="w-full rounded-full">
-          Registration Unavailable
-        </Button>
-      );
-    }
+/** True when the viewer can follow the register link right now. */
+export function canRegister(event: EventDetail): boolean {
+  const deadline = event.registration_deadline;
+  const isClosed = deadline
+    ? new Date(deadline).getTime() <= Date.now()
+    : false;
+  return (
+    isHttpUrl(event.registration_url) &&
+    !isClosed &&
+    event.viewer_can_access_registration
+  );
+}
 
-    if (registrationClosed) {
-      return (
-        <div className="space-y-1">
-          <Button disabled className="w-full rounded-full">
-            Registration Closed
-          </Button>
-          {event.registration_deadline && (
-            <p className="text-center text-xs text-muted-foreground">
-              Closed on {formatShortDate(event.registration_deadline)}
-            </p>
-          )}
-        </div>
-      );
-    }
+// The server closes registration for these whatever the viewer's karma.
+const CLOSED_STATUSES = ["cancelled", "completed", "draft"];
 
-    if (!event.viewer_can_access_registration) {
-      return (
-        <div className="space-y-1">
-          <Button disabled className="w-full rounded-full">
-            Karma Requirement Not Met
-          </Button>
-          {event.viewer_access_blocked_reason && (
-            <p className="text-center text-xs text-muted-foreground">
-              {event.viewer_access_blocked_reason}
-            </p>
-          )}
-        </div>
-      );
-    }
+/** True when the viewer is blocked by karma, not by the event's status. */
+function needsMoreKarma(event: EventDetail): boolean {
+  return (
+    (event.min_karma ?? 0) > 0 &&
+    !event.viewer_can_access_registration &&
+    !CLOSED_STATUSES.includes(event.status)
+  );
+}
 
+function RegisterButton({ event }: { event: EventDetail }) {
+  if (canRegister(event) && event.registration_url) {
     return (
-      <Button asChild className="w-full rounded-full">
+      // On phones the bar at the bottom of the screen has this button.
+      <Button asChild className="max-md:hidden">
         <a
           href={event.registration_url}
           target="_blank"
@@ -112,72 +96,68 @@ export function EventRegistrationCard({
         </a>
       </Button>
     );
-  })();
+  }
+
+  const deadline = event.registration_deadline;
+  if (!isHttpUrl(event.registration_url)) {
+    return <Button disabled>Registration Unavailable</Button>;
+  }
+  if (deadline && new Date(deadline).getTime() <= Date.now()) {
+    return <Button disabled>Registration Closed</Button>;
+  }
+  return (
+    <Button disabled>
+      {needsMoreKarma(event)
+        ? "Karma Requirement Not Met"
+        : "Registration Unavailable"}
+    </Button>
+  );
+}
+
+export function EventRegistrationCard({ event }: { event: EventDetail }) {
+  const minKarma = event.min_karma ?? 0;
 
   return (
-    <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
-      {statusPill}
+    <Card className="gap-3 rounded-2xl shadow-none">
+      <CardHeader>
+        <CardTitle className="text-base">
+          <h2>Registration</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Deadline event={event} />
 
-      {/* Deadline countdown */}
-      {deadlineTs && !registrationClosed && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">
-              Registration closes
-            </span>
-            <span className="text-xs font-semibold text-warning">
-              {daysLeft === 0 ? "Today" : `${daysLeft}d left`}
-            </span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-warning transition-all"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {registrationCTA}
-
-      {showInterestButton && (
-        <InterestButton
-          eventId={event.id}
-          status={event.viewer_interest_status}
-          count={event.interest_count}
-        />
-      )}
-
-      {/* Karma gate */}
-      {minKarma > 0 && (
-        <div className="space-y-2 border-t border-border pt-4">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Zap className="size-3.5 text-warning" />
-              Requires {minKarma.toLocaleString()} karma
-            </span>
-            {eligible ? (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-                <Check className="size-3.5" aria-hidden />
-                Eligible
-              </span>
+        {minKarma > 0 && (
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            {event.viewer_can_access_registration ? (
+              <Badge variant="success" className="gap-1">
+                <Check className="size-3" aria-hidden="true" /> Eligible
+              </Badge>
             ) : (
-              <span className="text-xs font-semibold text-destructive">
-                Need more karma
-              </span>
+              needsMoreKarma(event) && (
+                <Badge variant="warning">Need more karma</Badge>
+              )
             )}
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className={cn(
-                "h-full rounded-full transition-all",
-                eligible ? "bg-success" : "bg-destructive",
-              )}
-              style={{ width: `${Math.min(eligible ? 100 : 0, 100)}%` }}
-            />
-          </div>
+            Needs {minKarma.toLocaleString()} karma
+          </p>
+        )}
+
+        {!event.viewer_can_access_registration &&
+          event.viewer_access_blocked_reason && (
+            <p className="text-sm text-muted-foreground">
+              {event.viewer_access_blocked_reason}
+            </p>
+          )}
+
+        <div className="flex flex-wrap gap-2">
+          <RegisterButton event={event} />
+          <InterestButton
+            eventId={event.id}
+            status={event.viewer_interest_status}
+            count={event.interest_count}
+          />
         </div>
-      )}
-    </div>
+      </CardContent>
+    </Card>
   );
 }

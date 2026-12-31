@@ -1,8 +1,9 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Sheet,
   SheetContent,
@@ -10,13 +11,19 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
+import { CardPager, useCardPages } from "@/features/shared";
 import {
   formatEventDateTime,
   type PendingCollaboratorInvite,
   useAcceptCollaboratorInvite,
   useRejectCollaboratorInvite,
 } from "../hooks";
-import type { EventCollaborator } from "../types";
+import { formatScopeLabel } from "../lib/event-display";
+import { toPartner } from "./event-people-cards";
+
+const GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3";
 
 interface CollaboratorInvitesSheetProps {
   open: boolean;
@@ -24,36 +31,9 @@ interface CollaboratorInvitesSheetProps {
   invites: PendingCollaboratorInvite[];
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
+  onRetry: () => void;
   onOpenEvent: (eventId: string) => void;
-}
-
-function getCollaboratorName(collab: EventCollaborator): string {
-  const entityName =
-    collab.entity_detail && typeof collab.entity_detail === "object"
-      ? "name" in collab.entity_detail &&
-        typeof collab.entity_detail.name === "string"
-        ? collab.entity_detail.name
-        : "title" in collab.entity_detail &&
-            typeof collab.entity_detail.title === "string"
-          ? collab.entity_detail.title
-          : null
-      : null;
-
-  return (
-    entityName ??
-    collab.ig?.name ??
-    collab.campus?.title ??
-    collab.campus?.name ??
-    collab.campus_ig?.name ??
-    collab.company?.title ??
-    collab.company?.name ??
-    "Collaborator"
-  );
-}
-
-function formatEntityType(entityType: string | undefined): string {
-  if (!entityType) return "Collaborator";
-  return entityType.replace("collab_", "").replace(/_/g, " ");
 }
 
 export function CollaboratorInvitesSheet({
@@ -62,114 +42,134 @@ export function CollaboratorInvitesSheet({
   invites,
   isLoading,
   isError,
+  error,
+  onRetry,
   onOpenEvent,
 }: CollaboratorInvitesSheetProps) {
   const acceptInvite = useAcceptCollaboratorInvite();
   const rejectInvite = useRejectCollaboratorInvite();
   const [activeInviteId, setActiveInviteId] = useState<string | null>(null);
+  const { visible, pager } = useCardPages(invites, 6);
 
-  const pendingLabel = useMemo(() => {
-    if (invites.length === 1) return "1 pending request";
-    return `${invites.length} pending requests`;
-  }, [invites.length]);
+  const respond = (
+    mutation: typeof acceptInvite | typeof rejectInvite,
+    invite: PendingCollaboratorInvite,
+  ) => {
+    setActiveInviteId(invite.collaborator.id);
+    mutation.mutate({
+      eventId: invite.eventId,
+      collabId: invite.collaborator.id,
+    });
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto p-0 sm:max-w-xl">
+      <SheetContent className="w-full overflow-y-auto p-0 sm:max-w-2xl">
         <SheetHeader className="border-b">
           <SheetTitle>Collaboration Invites</SheetTitle>
-          <SheetDescription>{pendingLabel}</SheetDescription>
+          <SheetDescription>
+            {invites.length} pending{" "}
+            {invites.length === 1 ? "request" : "requests"}
+          </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-3 p-4">
+        <div className="space-y-4 p-4">
           {isLoading ? (
-            <div className="flex items-center gap-2 rounded-md border p-4 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading invites...
+            <div className={GRID_CLASS}>
+              {["a", "b", "c", "d", "e", "f"].map((key) => (
+                <Skeleton key={key} className="h-80 rounded-2xl" />
+              ))}
             </div>
           ) : isError ? (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-              Failed to load collaborator invites.
-            </div>
+            <QueryErrorState
+              title="We couldn't load your invites"
+              error={error}
+              onRetry={onRetry}
+            />
           ) : invites.length === 0 ? (
-            <div className="rounded-md border p-4 text-sm text-muted-foreground">
-              No pending collaborator invites right now.
-            </div>
+            <StateDisplay
+              variant="no-results"
+              title="No pending invites"
+              description="New invites will appear here."
+            />
           ) : (
-            invites.map((invite) => {
-              const collaborator = invite.collaborator;
-              const itemBusy =
-                activeInviteId === collaborator.id &&
-                (acceptInvite.isPending || rejectInvite.isPending);
+            <>
+              <ul className={GRID_CLASS}>
+                {visible.map((invite) => {
+                  const { collaborator, eventTitle } = invite;
+                  const isBusy =
+                    activeInviteId === collaborator.id &&
+                    (acceptInvite.isPending || rejectInvite.isPending);
 
-              return (
-                <div
-                  key={collaborator.id}
-                  className="space-y-3 rounded-lg border p-3"
-                >
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {getCollaboratorName(collaborator)}
-                    </p>
-                    <p className="text-xs capitalize text-muted-foreground">
-                      {formatEntityType(collaborator.entity_type)}
-                    </p>
-                    {collaborator.role_label ? (
-                      <p className="text-xs text-muted-foreground">
-                        Role: {collaborator.role_label}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="rounded-md bg-muted/40 p-2 text-xs">
-                    <p className="font-medium">{invite.eventTitle}</p>
-                    <p className="text-muted-foreground">
-                      Starts: {formatEventDateTime(invite.eventStartDatetime)}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      size="sm"
-                      aria-label={`Accept invite to ${invite.eventTitle}`}
-                      onClick={() => {
-                        setActiveInviteId(collaborator.id);
-                        acceptInvite.mutate({
-                          eventId: invite.eventId,
-                          collabId: collaborator.id,
-                        });
-                      }}
-                      disabled={itemBusy}
+                  return (
+                    <li
+                      key={collaborator.id}
+                      className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card"
                     >
-                      Accept
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      aria-label={`Reject invite to ${invite.eventTitle}`}
-                      onClick={() => {
-                        setActiveInviteId(collaborator.id);
-                        rejectInvite.mutate({
-                          eventId: invite.eventId,
-                          collabId: collaborator.id,
-                        });
-                      }}
-                      disabled={itemBusy}
-                    >
-                      Reject
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => onOpenEvent(invite.eventId)}
-                      disabled={itemBusy}
-                    >
-                      Open Event
-                    </Button>
-                  </div>
-                </div>
-              );
-            })
+                      <div className="relative aspect-4/5 w-full shrink-0 bg-muted">
+                        <RemoteImage
+                          src={
+                            invite.eventCoverImage ?? "/images/fallback.webp"
+                          }
+                          alt=""
+                          fill
+                          sizes="(min-width: 640px) 210px, 50vw"
+                          quality={90}
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="flex flex-1 flex-col gap-2 p-3">
+                        <h3 className="text-sm font-semibold text-foreground wrap-anywhere">
+                          {eventTitle}
+                        </h3>
+                        <div className="text-xs text-muted-foreground wrap-anywhere">
+                          <p>{toPartner(collaborator).name}</p>
+                          <p>
+                            {formatScopeLabel(
+                              collaborator.entity_type.replace("collab_", ""),
+                            )}
+                            {collaborator.role_label &&
+                              ` · ${collaborator.role_label}`}
+                          </p>
+                          <p>
+                            {formatEventDateTime(invite.eventStartDatetime)}
+                          </p>
+                        </div>
+                        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-label={`Reject invite to ${eventTitle}`}
+                            disabled={isBusy}
+                            onClick={() => respond(rejectInvite, invite)}
+                          >
+                            Reject
+                          </Button>
+                          <Button
+                            size="sm"
+                            aria-label={`Accept invite to ${eventTitle}`}
+                            disabled={isBusy}
+                            onClick={() => respond(acceptInvite, invite)}
+                          >
+                            Accept
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="plain"
+                            disabled={isBusy}
+                            onClick={() => onOpenEvent(invite.eventId)}
+                          >
+                            Open Event
+                            <span className="sr-only">: {eventTitle}</span>
+                          </Button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <CardPager label="invites" {...pager} />
+            </>
           )}
         </div>
       </SheetContent>

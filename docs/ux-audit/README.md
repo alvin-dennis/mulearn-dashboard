@@ -35,9 +35,8 @@
 1. **Stop images from crashing pages.** Some interest groups, and any company with a logo on another site, get an error page. See [Images](shared/images.md).
 2. **Tell people when loading failed.** 52 of the 59 files that use the shared table show a failure as an empty list. See [Tables](shared/tables.md) and [States](shared/states.md).
 3. **Fix button and label colours.** Button labels are hard to read in light mode and turn black in dark mode. A few colour tokens fix every page. See [Buttons and colour](shared/buttons-and-colour.md) and [Design direction](shared/design-direction.md).
-4. **Repair registration.** One failure shows nothing at all, and another leaves a half-made account. See [Register](auth/register.md).
-5. **Rebuild µJourney as a list.** It is the core of the product and the hardest page to scan. **Done.**
-6. **Name what is being deleted.** Admin confirmations say "this user". See [Modals](shared/modals.md).
+4. **Rebuild µJourney as a list.** It is the core of the product and the hardest page to scan. **Done.**
+5. **Name what is being deleted.** Admin confirmations say "this user". See [Modals](shared/modals.md).
 
 ## Rules every proposed design follows
 
@@ -50,9 +49,6 @@
 
 | Page | Issue |
 |---|---|
-| [Create account](auth/register.md) | If the role list has not loaded, submitting throws an error that an empty `catch` swallows. The button appears to do nothing. |
-| [Create account](auth/register.md) | The account is created first and the college or company afterwards. If the second call fails, a retry reports that the email already exists. |
-| [Google sign-in return](auth/callback.md) | A cancelled or broken Google return leaves people on "Authenticating…" with no message or link. |
 | [Buttons, colour and dark mode](shared/buttons-and-colour.md) | Destructive buttons show black text on red in light mode. |
 | [Remote images that crash a page](shared/images.md) | `media-dev.mulearn.org` is not in the allowed hosts, so an interest group using it cannot be opened. |
 | [Remote images that crash a page](shared/images.md) | Companies can type any logo URL, and any unlisted host crashes their own Profile and Analytics. |
@@ -86,23 +82,6 @@
 | [What's New and guided tours](shared/tours.md) | first sign-in, then most pages | 3 | browser and code | 0 / 2 / 5 |
 | [Words and names](shared/voice-and-naming.md) | every page | 4 | browser and code | 0 / 1 / 5 |
 | [Not found, error and loading pages](shared/error-pages.md) | unknown addresses and crashes | 6 | browser and code | 0 / 1 / 4 |
-
-## Sign in and sign up
-
-| Doc | Route | Score | Checked in | Critical / High / all |
-|---|---|---|---|---|
-| [Sign in](auth/login.md) | `/login` | 6 | browser and code | 0 / 2 / 11 |
-| [Create account](auth/register.md) | `/register` | 4 | browser and code | 2 / 5 / 17 |
-| [Forgot password](auth/forgot-password.md) | `/forgot-password` | 7 | browser and code | 0 / 0 / 6 |
-| [Reset password](auth/reset-password.md) | `/reset-password` | 7 | browser and code | 0 / 0 / 5 |
-| [Google sign-in return](auth/callback.md) | `/callback` | 3 | browser and code | 1 / 1 / 5 |
-
-## Onboarding
-
-| Doc | Route | Score | Checked in | Critical / High / all |
-|---|---|---|---|---|
-| [Choose interests](onboarding/interests.md) | `/onboarding/interests` | 5 | code, drawn with sample data | 0 / 2 / 11 |
-| [Choose organisation](onboarding/organization.md) | `/onboarding/organization` | 4 | browser and code | 0 / 2 / 7 |
 
 ## Learner
 
@@ -155,9 +134,9 @@
 
 | Doc | Route | Score | Checked in | Critical / High / all |
 |---|---|---|---|---|
-| [Settings](settings/hub.md) | `/dashboard/settings` | 5 | browser and code | 0 / 0 / 8 |
-| [Change password](settings/account.md) | `/dashboard/settings/account` | 4 | browser and code | 0 / 3 / 10 |
-| [Change organization](settings/organization.md) | `/dashboard/settings/organization` | 4 | browser and code | 0 / 3 / 10 |
+| Settings (done) | `/dashboard/settings` | 5 | browser and code | 0 / 0 / 8 |
+| Change password (done) | `/dashboard/settings/account` | 4 | browser and code | 0 / 3 / 10 |
+| Change organization (done) | `/dashboard/settings/organization` | 4 | browser and code | 0 / 3 / 10 |
 
 ## Campus
 

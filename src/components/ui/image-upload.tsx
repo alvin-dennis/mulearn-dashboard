@@ -23,6 +23,8 @@ interface ImageUploadProps {
   outputMaxDimension?: number;
   /** Extra line under the dropzone, e.g. the recommended source dimensions. */
   hint?: string;
+  /** Shows one row (thumbnail, this title, Replace) instead of a dropzone. */
+  title?: string;
 }
 
 export function ImageUpload({
@@ -36,6 +38,7 @@ export function ImageUpload({
   previewAspect,
   outputMaxDimension,
   hint,
+  title,
 }: ImageUploadProps) {
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(
     currentUrl ?? null,
@@ -113,7 +116,48 @@ export function ImageUpload({
         data-testid="image-upload-input"
       />
 
-      {previewUrl ? (
+      {title ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: dropping a file is extra; the button does the same
+        <div
+          className={`flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-brand-blue p-3 ${
+            isDragging ? "bg-brand-blue/20" : "bg-brand-blue/5"
+          }`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+        >
+          <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-blue/10 text-brand-blue">
+            {previewUrl ? (
+              <Image
+                src={previewUrl}
+                alt=""
+                fill
+                sizes="56px"
+                className="object-cover"
+              />
+            ) : (
+              <ImageIcon className="size-5" aria-hidden="true" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-foreground">{title}</p>
+            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => inputRef.current?.click()}
+          >
+            {previewUrl ? "Replace" : "Upload"}
+            <span className="sr-only"> {title}</span>
+          </Button>
+        </div>
+      ) : previewUrl ? (
         <div
           className={`group relative overflow-hidden rounded-lg border bg-muted ${
             aspectRatio ? "w-full max-w-[280px]" : "h-32 w-32"

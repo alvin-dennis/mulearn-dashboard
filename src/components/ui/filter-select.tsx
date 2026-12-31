@@ -42,7 +42,13 @@ export function FilterSelect({
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      {/* Always opens down; a long list scrolls instead of flipping up. */}
+      <SelectContent
+        side="bottom"
+        align="start"
+        avoidCollisions={false}
+        className="max-h-[min(20rem,var(--radix-select-content-available-height))]"
+      >
         <SelectItem value={ALL}>{allLabel}</SelectItem>
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value}>

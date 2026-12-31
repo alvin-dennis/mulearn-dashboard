@@ -1,20 +1,28 @@
+import { BackLink } from "@/components/ui/back-link";
+import { PageHeader } from "@/components/ui/page-header";
 import { ChangePasswordForm } from "./change-password-form";
+import { SigningInCard } from "./signing-in-card";
 
 export const metadata = { title: "Change Password" };
 
 export default function ChangePasswordPage() {
   return (
-    <section className="flex justify-center">
-      <div className="flex w-full max-w-xl flex-col items-center gap-y-8 rounded-2xl border bg-card px-6 py-10 shadow-sm">
-        <div className="flex flex-col items-center gap-y-4 text-center">
-          <h1 className="text-3xl font-semibold">Change Password</h1>
-          <p className="text-muted-foreground max-w-md">
-            Enter your current password, then a new password, and confirm it to
-            change.
-          </p>
-        </div>
-        <ChangePasswordForm />
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <BackLink href="/dashboard/settings">Settings</BackLink>
+        <PageHeader
+          title={
+            <>
+              Change <span className="text-brand-blue">Password</span>
+            </>
+          }
+          description="Enter your current password, then a new password, and confirm it to change."
+        />
       </div>
-    </section>
+      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+        <ChangePasswordForm />
+        <SigningInCard />
+      </div>
+    </div>
   );
 }

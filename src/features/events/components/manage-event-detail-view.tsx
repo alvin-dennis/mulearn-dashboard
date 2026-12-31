@@ -1,31 +1,22 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Pencil, Trash2 } from "lucide-react";
+import { Star } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { apiClient, endpoints } from "@/api";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CardPager, useCardPages } from "@/features/shared";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { ROLES } from "@/lib/auth/roles";
-import type { ManagePanelSectionValue } from "../constants";
-import { MANAGE_PANEL_SECTIONS } from "../constants";
 import {
-  formatEventDate,
-  formatEventTime,
-  historyAction,
-  historyTarget,
   historyTimestamp,
   useAdminFeature,
   useDeleteEvent,
@@ -34,134 +25,121 @@ import {
   useOrganizerOptions,
 } from "../hooks";
 import { approvalContextFor, canApproveStatus } from "../lib/events.policy";
-import type {
-  HistoryLogEntryProps,
-  ManageEventDetailViewProps,
-} from "../types";
-import { CoOwnersPanel } from "./co-owners-panel";
-import { CollaboratorsPanel } from "./collaborators-panel";
-import { EventAnalyticsPanel } from "./event-analytics-panel";
-import { EventDetailView } from "./event-detail-view";
+import type { EventDetailManage, ManageEventDetailViewProps } from "../types";
+import { EventAboutSection } from "./event-about-section";
+import {
+  EventAnalyticsCard,
+  EventAnalyticsPanel,
+} from "./event-analytics-panel";
+import { ApprovalActions, ApprovalSteps } from "./event-approval";
+import { EventDetailSkeleton } from "./event-detail-skeleton";
 import { EventDetailsCard } from "./event-details-card";
+import { SwitchRow } from "./event-form-fields";
+import { EventHeader } from "./event-header";
+import { EventHistory } from "./event-history";
 import { EventInlineEditForm } from "./event-inline-edit-form";
-import { PublishFlowPanel } from "./publish-flow-panel";
+import {
+  EventPeopleCard,
+  PersonImage,
+  toCoOwner,
+  toPartner,
+} from "./event-people-cards";
+import {
+  CollaboratorsPanel,
+  CoOwnersPanel,
+  ManagePeopleCard,
+} from "./event-people-panels";
+import { EventStatusBadge } from "./event-status-badge";
+import { EventTasksSection } from "./event-tasks-section";
+import { EventLocationCard } from "./event-venue-section";
 
-function HistoryLogEntry({ entry }: HistoryLogEntryProps) {
-  const actor = entry.performed_by ?? entry.actor ?? entry.edited_by;
+const BACK_HREF = "/dashboard/manage-events";
+const SHORT_HISTORY = 3;
+const SHORT_PEOPLE = 4;
 
-  const changesEntries = entry.changes ? Object.entries(entry.changes) : [];
-
-  const changedFieldsLegacy = Array.isArray(entry.changed_fields)
-    ? entry.changed_fields
-    : entry.changed_fields && typeof entry.changed_fields === "object"
-      ? Object.keys(entry.changed_fields)
-      : [];
-
-  const hasChanges =
-    changesEntries.length > 0 || changedFieldsLegacy.length > 0;
-
+function AsideCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">
-            {actor ? `${actor.full_name} (${actor.muid})` : "System"}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {entry.summary ?? historyAction(entry)}
-            {historyTarget(entry) && !entry.summary
-              ? ` · ${historyTarget(entry)}`
-              : ""}
-          </p>
-        </div>
-        <p className="shrink-0 text-right text-xs text-muted-foreground">
-          {formatEventDate(historyTimestamp(entry))}
-          <br />
-          {formatEventTime(historyTimestamp(entry))}
-        </p>
-      </div>
-
-      {hasChanges ? (
-        <div className="mt-2 space-y-2">
-          {changesEntries.length > 0 ? (
-            <div className="grid gap-2">
-              {changesEntries.map(([field, details]) => (
-                <div
-                  key={field}
-                  className="overflow-hidden rounded-md border text-xs"
-                >
-                  <div className="bg-muted px-2 py-1 font-medium">
-                    {field.replace(/_/g, " ")}
-                  </div>
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 bg-background p-2">
-                    <span
-                      className="truncate text-muted-foreground line-through"
-                      title={String(details.from ?? "None")}
-                    >
-                      {String(details.from ?? "None")}
-                    </span>
-                    <ArrowRight
-                      className="size-3.5 text-muted-foreground"
-                      role="img"
-                      aria-label="changed to"
-                    />
-                    <span
-                      className="truncate font-medium text-foreground"
-                      title={String(details.to ?? "None")}
-                    >
-                      {String(details.to ?? "None")}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-1">
-              {changedFieldsLegacy.map((field) => (
-                <span
-                  key={field}
-                  className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
-                >
-                  {field.replace(/_/g, " ")}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : null}
-    </div>
+    <Card className="gap-3 rounded-2xl shadow-none">
+      <CardHeader>
+        <CardTitle className="text-base">
+          <h2>{title}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">{children}</CardContent>
+    </Card>
   );
 }
 
-export function ManageEventDetailView({
-  eventId,
-  onBack,
-}: ManageEventDetailViewProps) {
-  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
-  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [peoplePanelOpen, setPeoplePanelOpen] = useState(false);
-  const [peopleTab, setPeopleTab] = useState<"co-owners" | "collaborators">(
-    "co-owners",
-  );
-  const [activeTab, setActiveTab] =
-    useState<ManagePanelSectionValue>("publishing");
-  const [isEditing, setIsEditing] = useState(false);
-  const [isEditSaveArmed, setIsEditSaveArmed] = useState(false);
-  const [formIsDirty, setFormIsDirty] = useState(false);
-  const [pendingBackAfterConfirm, setPendingBackAfterConfirm] = useState(false);
-  const [inlineFormKey, setInlineFormKey] = useState(0);
-  const router = useRouter();
+/** Who can edit the event: its owner, co-owners and partners. */
+function PeopleAccessCard({
+  event,
+  onManage,
+}: {
+  event: EventDetailManage;
+  onManage: () => void;
+}) {
+  const owner = event.created_by;
+  const people = [
+    ...(owner
+      ? [
+          {
+            id: owner.id,
+            name: owner.full_name,
+            detail: "Owner",
+            image: owner.profile_pic,
+            isPartner: false,
+          },
+        ]
+      : []),
+    ...event.co_owners.map(toCoOwner),
+    ...event.collaborators.map(toPartner),
+  ];
 
-  useNavigationGuard(
-    isEditing && formIsDirty,
-    "You have unsaved changes. Are you sure you want to leave?",
+  return (
+    <AsideCard title="People Access">
+      <ul className="divide-y divide-border rounded-2xl border border-border px-3">
+        {people.slice(0, SHORT_PEOPLE).map((person) => (
+          <li key={person.id} className="flex items-center gap-3 py-3">
+            <PersonImage person={person} />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground wrap-anywhere">
+                {person.name}
+              </p>
+              <p className="text-xs text-muted-foreground wrap-anywhere">
+                {person.detail}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <Button type="button" variant="outline" size="sm" onClick={onManage}>
+        Manage people
+        {people.length > SHORT_PEOPLE && ` (${people.length})`}
+      </Button>
+    </AsideCard>
   );
+}
+
+export function ManageEventDetailView({ eventId }: ManageEventDetailViewProps) {
+  const router = useRouter();
+  const [tab, setTab] = useState("details");
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [isDiscardOpen, setIsDiscardOpen] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  // A new key starts the form again from the saved event.
+  const [formKey, setFormKey] = useState(0);
+
+  useNavigationGuard(isDirty);
 
   const {
     data: event,
     isLoading,
-    isError,
     error,
     refetch,
   } = useManageEventDetail(eventId);
@@ -172,7 +150,6 @@ export function ManageEventDetailView({
     queryKey: ["user", "info", "events-manage"],
     queryFn: () => apiClient.get<Record<string, unknown>>(endpoints.user.info),
   });
-
   const viewerRoles = Array.isArray(userInfo?.roles)
     ? (userInfo.roles as string[])
     : [];
@@ -189,444 +166,251 @@ export function ManageEventDetailView({
     [organizerOptions],
   );
 
-  // Can the viewer act at THIS event's current approval stage?
-  const canApprove = event
-    ? canApproveStatus(
-        event.status,
-        viewerRoles,
-        isStaff,
-        approvalContextFor(event.organizer, manageableCompanyOrgIds),
-      )
-    : false;
-  const canAdmin = isAdmin;
-  // Company events always go to review in 1.91 (owner → admin approval,
-  // company mentor → owner approval first), so only admins publish directly.
-  const canSelfPublish = isAdmin;
-
   const deleteEvent = useDeleteEvent(eventId);
   const adminFeature = useAdminFeature(eventId);
 
-  const sortedHistory = useMemo(() => {
-    if (!event) return [];
-    return [...event.edit_history].sort(
-      (a, b) =>
-        new Date(historyTimestamp(b)).getTime() -
-        new Date(historyTimestamp(a)).getTime(),
-    );
-  }, [event]);
+  const history = useMemo(
+    () =>
+      [...(event?.edit_history ?? [])].sort(
+        (a, b) =>
+          new Date(historyTimestamp(b)).getTime() -
+          new Date(historyTimestamp(a)).getTime(),
+      ),
+    [event],
+  );
+  const { visible: visibleHistory, pager } = useCardPages(history, 10);
 
-  useEffect(() => {
-    if (!isEditing) return;
-    const timer = window.setTimeout(() => {
-      setIsEditSaveArmed(true);
-    }, 450);
+  const backLink = <BackLink href={BACK_HREF}>Edit Events</BackLink>;
 
-    return () => window.clearTimeout(timer);
-  }, [isEditing]);
+  if (isLoading) return <EventDetailSkeleton />;
 
-  if (isLoading) {
-    return <Skeleton className="h-48 w-full" />;
-  }
-
-  if (isError || !event) {
+  if (!event) {
     return (
-      <p className="text-sm text-destructive">
-        {process.env.NODE_ENV === "development" && error instanceof Error
-          ? error.message
-          : "Failed to load event"}
-      </p>
-    );
-  }
-
-  const mapQuery = [event.venue.address, event.venue.city]
-    .filter(Boolean)
-    .join(", ");
-  const mapsUrl = event.venue.maps_url;
-  const venueName = event.venue.address ?? event.venue.city ?? null;
-
-  const requestBack = () => {
-    if (isEditing && formIsDirty) {
-      setPendingBackAfterConfirm(true);
-      setConfirmDiscardOpen(true);
-      return;
-    }
-
-    if (onBack) {
-      onBack();
-      return;
-    }
-    router.push("/dashboard/manage-events");
-  };
-
-  const handleDiscard = () => {
-    if (formIsDirty) {
-      setPendingBackAfterConfirm(false);
-      setConfirmDiscardOpen(true);
-      return;
-    }
-    setIsEditing(false);
-    setIsEditSaveArmed(false);
-    setFormIsDirty(false);
-    setInlineFormKey((value) => value + 1);
-  };
-
-  const enterEditMode = () => {
-    setIsEditing(true);
-    setIsEditSaveArmed(false);
-  };
-
-  const renderPanelSection = (panel: ManagePanelSectionValue) => {
-    if (panel === "publishing") {
-      return (
-        <div className="space-y-3 pt-3">
-          <PublishFlowPanel
-            event={event}
-            canApprove={canApprove}
-            canSelfPublish={canSelfPublish}
-          />
-          {canAdmin ? (
-            <Card className="rounded-2xl border-border bg-card shadow-none">
-              <CardHeader>
-                <CardTitle className="text-base">Feature on homepage</CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">
-                  Toggle featured visibility
-                </p>
-                <Switch
-                  checked={event.is_featured}
-                  onCheckedChange={(checked) => adminFeature.mutate(checked)}
-                  disabled={adminFeature.isPending}
-                />
-              </CardContent>
-            </Card>
-          ) : null}
-        </div>
-      );
-    }
-
-    return (
-      <div className="pt-3">
-        <Card className="rounded-2xl border-border bg-card shadow-none">
-          <CardHeader>
-            <CardTitle className="text-base">Edit History</CardTitle>
-          </CardHeader>
-          <CardContent className="max-h-[280px] space-y-3 overflow-y-auto pr-1 sm:max-h-[360px] lg:max-h-[420px]">
-            {sortedHistory.length > 0 ? (
-              sortedHistory.map((entry) => (
-                <HistoryLogEntry key={entry.id} entry={entry} />
-              ))
-            ) : (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                No edit history yet
-              </p>
-            )}
-          </CardContent>
-        </Card>
+      <div className="w-full space-y-6">
+        {backLink}
+        <QueryErrorState
+          title="We couldn't load this event"
+          error={error}
+          onRetry={() => refetch()}
+        />
       </div>
     );
+  }
+
+  // Can the viewer act at THIS event's current approval stage?
+  const canApprove = canApproveStatus(
+    event.status,
+    viewerRoles,
+    isStaff,
+    approvalContextFor(event.organizer, manageableCompanyOrgIds),
+  );
+  const isCancelled = event.status === "cancelled";
+  const peopleCount = event.co_owners.length + event.collaborators.length;
+
+  const restartForm = () => {
+    setIsDirty(false);
+    setFormKey((key) => key + 1);
   };
 
-  return (
-    <div className="w-full space-y-6 pb-24 sm:pb-0 lc-fade-in">
-      <div className="rounded-2xl border border-border bg-card p-3 shadow-none">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button variant="ghost" onClick={requestBack}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back
-          </Button>
+  const analyticsCard = analytics && (
+    <EventAnalyticsCard analytics={analytics} userLimit={event.user_limit} />
+  );
+  const historyCard = (
+    <AsideCard title="Edit History">
+      {history.length === 0 ? (
+        <StateDisplay
+          variant="no-results"
+          size="sm"
+          title="No edit history yet"
+          description="Changes to this event will appear here."
+        />
+      ) : (
+        <>
+          <EventHistory entries={history.slice(0, SHORT_HISTORY)} isShort />
+          {history.length > SHORT_HISTORY && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setTab("activity")}
+            >
+              See all {history.length}
+            </Button>
+          )}
+        </>
+      )}
+    </AsideCard>
+  );
 
-          {event.status !== "cancelled" && (
-            <div className="hidden flex-wrap gap-2 sm:flex">
-              {!isEditing ? (
+  return (
+    <div className="w-full space-y-6">
+      {backLink}
+
+      <EventHeader
+        event={event}
+        status={<EventStatusBadge status={event.status} />}
+        action={
+          <>
+            <Button variant="outline" asChild>
+              <Link href={`/dashboard/events/${event.id}`}>
+                View public page
+              </Link>
+            </Button>
+            <ApprovalActions
+              event={event}
+              canApprove={canApprove}
+              // Company events always go to review first, so only admins
+              // publish directly.
+              canSelfPublish={isAdmin}
+            />
+          </>
+        }
+      />
+
+      <ApprovalSteps event={event} canApprove={canApprove} />
+
+      <Tabs value={tab} onValueChange={setTab} className="gap-5">
+        <TabsList className="justify-start overflow-x-auto">
+          <TabsTrigger value="details">Details</TabsTrigger>
+          {!isCancelled && (
+            <TabsTrigger value="people">People {peopleCount}</TabsTrigger>
+          )}
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="activity">Activity {history.length}</TabsTrigger>
+        </TabsList>
+
+        {/* Stays on the page, so unsaved changes survive a look at another tab. */}
+        <TabsContent
+          value="details"
+          forceMount
+          className="space-y-5 data-[state=inactive]:hidden"
+        >
+          {isCancelled ? (
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="min-w-0 space-y-5">
+                <EventAboutSection description={event.description} />
+                <EventDetailsCard event={event} />
+              </div>
+              <aside className="min-w-0 space-y-5">
+                {analyticsCard}
+                <EventPeopleCard event={event} />
+                {historyCard}
+              </aside>
+            </div>
+          ) : (
+            <EventInlineEditForm
+              key={formKey}
+              event={event}
+              onSave={async () => {
+                await refetch();
+                restartForm();
+              }}
+              onDiscard={() => setIsDiscardOpen(true)}
+              onDirtyChange={setIsDirty}
+              featureSwitch={
+                isAdmin ? (
+                  <SwitchRow
+                    icon={Star}
+                    title="Feature on homepage"
+                    description="Shown in the events banner. Saves right away."
+                    checked={event.is_featured}
+                    onCheckedChange={(checked) => adminFeature.mutate(checked)}
+                    disabled={adminFeature.isPending}
+                  />
+                ) : undefined
+              }
+              renderAside={(settings) => (
                 <>
+                  {analyticsCard}
+                  {settings}
+                  <PeopleAccessCard
+                    event={event}
+                    onManage={() => setTab("people")}
+                  />
+                  {historyCard}
                   <Button
-                    variant="outline"
-                    onClick={() => setPeoplePanelOpen((value) => !value)}
-                  >
-                    {peoplePanelOpen ? "Hide Collaborators" : "Collaborators"}
-                  </Button>
-                  <Button variant="outline" onClick={enterEditMode}>
-                    <Pencil className="mr-2 h-4 w-4" /> Edit
-                  </Button>
-                  <Button
+                    type="button"
                     variant="destructive"
-                    onClick={() => setConfirmCancelOpen(true)}
+                    onClick={() => setIsCancelOpen(true)}
                   >
-                    <Trash2 className="mr-2 h-4 w-4" /> Cancel Event
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    type="submit"
-                    form={`event-inline-edit-form-${event.id}`}
-                    disabled={!isEditSaveArmed}
-                  >
-                    Save Changes
-                  </Button>
-                  <Button variant="outline" onClick={handleDiscard}>
-                    Discard
+                    Cancel Event
                   </Button>
                 </>
               )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {peoplePanelOpen ? (
-        <Card className="rounded-2xl border border-border bg-card shadow-none">
-          <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
-            <CardTitle className="text-lg leading-none">
-              People Access
-            </CardTitle>
-            <Button
-              variant="link"
-              className="underline-offset-0"
-              onClick={() => setPeoplePanelOpen(false)}
-            >
-              Close
-            </Button>
-          </CardHeader>
-
-          <CardContent className="pt-0">
-            <Tabs
-              value={peopleTab}
-              onValueChange={(value) =>
-                setPeopleTab(value as "co-owners" | "collaborators")
-              }
-            >
-              <TabsList className="grid h-auto w-full max-w-md grid-cols-2">
-                <TabsTrigger value="co-owners">Co-owners</TabsTrigger>
-                <TabsTrigger value="collaborators">Collaborators</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="co-owners" className="mt-4">
-                <CoOwnersPanel eventId={eventId} />
-              </TabsContent>
-
-              <TabsContent value="collaborators" className="mt-4">
-                <CollaboratorsPanel eventId={eventId} isManageView />
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          {isEditing ? (
-            <EventInlineEditForm
-              key={inlineFormKey}
-              event={event}
-              onSave={() => {
-                setIsEditing(false);
-                setIsEditSaveArmed(false);
-                setFormIsDirty(false);
-                refetch();
-              }}
-              onDiscard={() => {
-                setIsEditing(false);
-                setIsEditSaveArmed(false);
-                setFormIsDirty(false);
-              }}
-              onDirtyChange={setFormIsDirty}
             />
-          ) : (
-            <>
-              <EventDetailView
-                eventId={eventId}
-                initialEvent={event}
-                showInterestButton={false}
-                layout="content-only"
-                showVenue={false}
-              />
-              <EventDetailsCard event={event} />
-            </>
           )}
-        </div>
 
-        <div
-          className="hidden space-y-4 lg:col-span-1 lg:sticky lg:top-23 lg:block lg:self-start lc-slide-up"
-          style={{ animationDelay: "100ms" }}
-        >
+          <EventTasksSection tasks={event.linked_tasks} />
+          {!isCancelled && <ManagePeopleCard event={event} />}
+          <EventLocationCard venue={event.venue} />
+        </TabsContent>
+
+        <TabsContent value="people">
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <CoOwnersPanel eventId={eventId} />
+            <CollaboratorsPanel eventId={eventId} />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="analytics">
           <EventAnalyticsPanel
             interestCount={event.interest_count}
-            venueName={venueName}
-            mapsUrl={mapsUrl}
-            mapQuery={mapQuery}
             analytics={analytics}
           />
+        </TabsContent>
 
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-none">
-            <Tabs
-              value={activeTab}
-              onValueChange={(value) =>
-                setActiveTab(value as ManagePanelSectionValue)
-              }
-            >
-              <TabsList
-                variant="line"
-                className="grid w-full grid-cols-2 border-b border-border bg-muted"
-              >
-                {MANAGE_PANEL_SECTIONS.map((panel) => (
-                  <TabsTrigger
-                    key={panel.value}
-                    value={panel.value}
-                    className="rounded-none text-muted-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0"
-                  >
-                    {panel.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              {MANAGE_PANEL_SECTIONS.map((panel) => (
-                <TabsContent
-                  key={panel.value}
-                  value={panel.value}
-                  className="m-0 p-4"
-                >
-                  {renderPanelSection(panel.value)}
-                </TabsContent>
-              ))}
-            </Tabs>
-          </div>
-        </div>
-      </div>
-
-      {event.status !== "cancelled" && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur sm:hidden">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-2">
-            {!isEditing ? (
-              <Button variant="outline" onClick={enterEditMode}>
-                <Pencil className="mr-2 h-4 w-4" /> Edit
-              </Button>
+        <TabsContent value="activity">
+          <AsideCard title="Edit History">
+            {history.length === 0 ? (
+              <StateDisplay
+                variant="no-results"
+                title="No edit history yet"
+                description="Changes to this event will appear here."
+              />
             ) : (
               <>
-                <Button
-                  type="submit"
-                  form={`event-inline-edit-form-${event.id}`}
-                  disabled={!isEditSaveArmed}
-                >
-                  Save Changes
-                </Button>
-                <Button variant="outline" onClick={handleDiscard}>
-                  Discard
-                </Button>
+                <EventHistory entries={visibleHistory} />
+                <CardPager label="history" {...pager} />
               </>
             )}
-            <Button
-              variant="outline"
-              onClick={() => setPeoplePanelOpen((value) => !value)}
-            >
-              {peoplePanelOpen ? "Hide People" : "People"}
-            </Button>
-            <Button variant="outline" onClick={() => setPanelOpen(true)}>
-              Panels
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => setConfirmCancelOpen(true)}
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <Sheet open={panelOpen} onOpenChange={setPanelOpen}>
-        <SheetContent
-          side="bottom"
-          className="h-[85vh] overflow-y-auto rounded-t-2xl sm:hidden"
-        >
-          <SheetHeader>
-            <SheetTitle>Manage Panels</SheetTitle>
-          </SheetHeader>
-
-          <div className="mt-4 space-y-4">
-            <EventAnalyticsPanel
-              interestCount={event.interest_count}
-              venueName={venueName}
-              mapsUrl={mapsUrl}
-              mapQuery={mapQuery}
-              analytics={analytics}
-            />
-
-            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-none">
-              <Tabs
-                value={activeTab}
-                onValueChange={(value) =>
-                  setActiveTab(value as ManagePanelSectionValue)
-                }
-              >
-                <TabsList
-                  variant="line"
-                  className="grid w-full grid-cols-2 border-b border-border bg-muted"
-                >
-                  {MANAGE_PANEL_SECTIONS.map((panel) => (
-                    <TabsTrigger
-                      key={panel.value}
-                      value={panel.value}
-                      className="rounded-none text-muted-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0"
-                    >
-                      {panel.label}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-                {MANAGE_PANEL_SECTIONS.map((panel) => (
-                  <TabsContent
-                    key={panel.value}
-                    value={panel.value}
-                    className="m-0 p-4"
-                  >
-                    {renderPanelSection(panel.value)}
-                  </TabsContent>
-                ))}
-              </Tabs>
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
+          </AsideCard>
+        </TabsContent>
+      </Tabs>
 
       <ConfirmDialog
-        open={confirmCancelOpen}
-        onOpenChange={setConfirmCancelOpen}
+        open={isCancelOpen}
+        onOpenChange={setIsCancelOpen}
         variant="destructive"
         title={`Cancel "${event.title}"?`}
-        description="The event will be marked as cancelled."
+        description={
+          event.interest_count > 0
+            ? `${event.interest_count.toLocaleString()} interested people will see it as cancelled. This can't be undone.`
+            : "This can't be undone."
+        }
+        cancelLabel="Keep event"
+        confirmLabel="Cancel event"
+        isPending={deleteEvent.isPending}
         onConfirm={() =>
           deleteEvent.mutate(undefined, {
             onSuccess: () => {
-              setConfirmCancelOpen(false);
-              router.push("/dashboard/manage-events");
+              setIsCancelOpen(false);
+              router.push(BACK_HREF);
             },
           })
         }
-        isPending={deleteEvent.isPending}
-        confirmLabel="Cancel Event"
       />
 
       <ConfirmDialog
-        open={confirmDiscardOpen}
-        onOpenChange={setConfirmDiscardOpen}
-        variant="warning"
-        title={`Discard changes to "${event.title}"?`}
+        open={isDiscardOpen}
+        onOpenChange={setIsDiscardOpen}
+        variant="destructive"
+        title="Discard changes?"
         description="Your unsaved changes will be lost."
+        cancelLabel="Keep editing"
         confirmLabel="Discard"
         onConfirm={() => {
-          setConfirmDiscardOpen(false);
-          setIsEditing(false);
-          setIsEditSaveArmed(false);
-          setFormIsDirty(false);
-          setInlineFormKey((value) => value + 1);
-
-          if (pendingBackAfterConfirm) {
-            setPendingBackAfterConfirm(false);
-            if (onBack) {
-              onBack();
-            } else {
-              router.push("/dashboard/manage-events");
-            }
-          }
+          setIsDiscardOpen(false);
+          restartForm();
         }}
       />
     </div>

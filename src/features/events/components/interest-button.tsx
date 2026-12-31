@@ -1,9 +1,10 @@
 "use client";
 
-import { Heart, Loader2 } from "lucide-react";
+import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { authStore } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { useToggleInterest } from "../hooks";
 import type { ViewerInterestStatus } from "../types";
 
@@ -14,8 +15,8 @@ interface InterestButtonProps {
   status: ViewerInterestStatus | null;
   count: number;
   disabled?: boolean;
-  /** Set when the button sits on a photo, where blue text is unreadable. */
-  onPhoto?: boolean;
+  /** Set when the button sits on the blue board. */
+  onBrand?: boolean;
 }
 
 export function InterestButton({
@@ -24,7 +25,7 @@ export function InterestButton({
   status,
   count,
   disabled,
-  onPhoto,
+  onBrand,
 }: InterestButtonProps) {
   const router = useRouter();
   const mutation = useToggleInterest(eventId);
@@ -39,22 +40,26 @@ export function InterestButton({
     mutation.mutate(status);
   };
 
+  const pressedVariant = onBrand ? "inverted" : "default";
+
   return (
     <Button
-      variant={onPhoto ? "inverted" : "outline"}
-      className="w-full"
+      variant={isInterested ? pressedVariant : "outline"}
+      className={cn(
+        onBrand &&
+          !isInterested &&
+          "border-on-brand text-on-brand hover:bg-on-brand hover:text-ring",
+      )}
+      aria-pressed={isInterested}
       disabled={disabled || mutation.isPending}
       onClick={handleClick}
     >
-      {mutation.isPending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <Heart
-          className="size-4"
-          fill={isInterested ? "currentColor" : "none"}
-        />
-      )}
-      {isInterested ? `Going · ${count}` : `I'm Going · ${count}`}
+      <Heart
+        className="size-4"
+        fill={isInterested ? "currentColor" : "none"}
+        aria-hidden="true"
+      />
+      I'm Going · {count.toLocaleString()}
       {eventTitle && <span className="sr-only">, {eventTitle}</span>}
     </Button>
   );

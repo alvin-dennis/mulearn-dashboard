@@ -1,36 +1,23 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Lock, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Star, Users } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ImageUpload } from "@/components/ui/image-upload";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  EVENT_BANNER_IMAGE_ASPECT,
-  EVENT_BANNER_IMAGE_MAX_DIMENSION,
-  EVENT_BANNER_IMAGE_MOBILE_PREVIEW_ASPECT,
-  EVENT_COVER_IMAGE_ASPECT,
-  EVENT_COVER_IMAGE_MAX_DIMENSION,
   EVENT_FORM_DEFAULT_VALUES,
   EVENT_SCOPE_OPTIONS,
 } from "../constants/events.constants";
 import {
   buildChangedPatchPayload,
   buildEventPatchPayload,
-  eventEditSectionClassName,
   toDatetimeLocal,
   toEventFormData,
   useEventCategories,
@@ -38,92 +25,110 @@ import {
   useIGClusters,
   usePatchEvent,
 } from "../hooks";
+import { findEventCategory } from "../lib/event-category";
+import { getOrganizerName } from "../lib/event-display";
 import { type CreateEventSchema, updateEventSchema } from "../schemas";
 import type { EventInlineEditFormProps, EventWriteBody } from "../types";
-import { EventSearch } from "./event-search";
+import {
+  EventMediaFields,
+  FormField,
+  OptionSelect,
+  ScopeTargetField,
+  SwitchRow,
+  TagsField,
+  type TargetNames,
+} from "./event-form-fields";
 import { VenueSection } from "./venue-section";
+
+function FormCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card className="gap-4 rounded-2xl shadow-none">
+      <CardHeader>
+        <CardTitle className="text-base">
+          <h2>{title}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  );
+}
+
+const SCOPES = EVENT_SCOPE_OPTIONS.map(({ value }) => value as string);
 
 export function EventInlineEditForm({
   event,
   onSave,
   onDiscard,
   onDirtyChange,
+  featureSwitch,
+  renderAside,
 }: EventInlineEditFormProps) {
   const patchEvent = usePatchEvent(event.id);
-  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
-  const [bannerImageFile, setBannerImageFile] = useState<File | null>(null);
-  const [selectedCampusName, setSelectedCampusName] = useState("");
-  const [selectedIgName, setSelectedIgName] = useState("");
-  const [selectedCampusIgName, setSelectedCampusIgName] = useState("");
-  const [tagInput, setTagInput] = useState("");
+  const [cover, setCover] = useState<File | null>(null);
+  const [banner, setBanner] = useState<File | null>(null);
+  const [names, setNames] = useState<TargetNames>({
+    campus: "",
+    ig: "",
+    campus_ig: "",
+  });
 
-  const { data: clusterOptions, isLoading: clustersLoading } = useIGClusters();
-  const { data: categoryOptions, isLoading: categoriesLoading } =
+  const { data: clusterOptions, isLoading: isLoadingClusters } =
+    useIGClusters();
+  const { data: categoryOptions, isLoading: isLoadingCategories } =
     useEventCategories();
-  const { data: typeScopeData, isLoading: typeScopeLoading } =
+  const { data: typeScopeData, isLoading: isLoadingTypes } =
     useEventTypeScope();
-
-  const eventTypeSelectOptions = useMemo(
-    () => typeScopeData?.event_type ?? [],
-    [typeScopeData],
-  );
+  const typeOptions = typeScopeData?.event_type ?? [];
 
   const {
     control,
     register,
     reset,
+    resetField,
     handleSubmit,
     watch,
     setValue,
     setError,
     clearErrors,
-    formState: { errors, isDirty },
+    formState: { errors, dirtyFields },
   } = useForm<CreateEventSchema>({
     resolver: zodResolver(updateEventSchema) as Resolver<CreateEventSchema>,
     defaultValues: EVENT_FORM_DEFAULT_VALUES,
   });
 
-  useEffect(() => {
-    onDirtyChange(isDirty);
-  }, [isDirty, onDirtyChange]);
+  const changeCount =
+    Object.keys(dirtyFields).length + (cover ? 1 : 0) + (banner ? 1 : 0);
+  const hasChanges = changeCount > 0;
+  const hasChangesRef = useRef(false);
 
   useEffect(() => {
-    const validScopes: Array<"global" | "campus" | "ig" | "campus_ig"> = [
-      "global",
-      "campus",
-      "ig",
-      "campus_ig",
-    ];
-    const scope = (
-      event.scope && (validScopes as string[]).includes(event.scope)
-        ? event.scope
-        : "global"
-    ) as "global" | "campus" | "ig" | "campus_ig";
+    hasChangesRef.current = hasChanges;
+    onDirtyChange(hasChanges);
+  }, [hasChanges, onDirtyChange]);
+
+  useEffect(() => {
+    // The event is fetched again after things like adding a co-owner. That
+    // must not wipe what someone is typing.
+    if (hasChangesRef.current) return;
 
     // category_id/event_scope/event_type come straight off the API response.
     // No inference/fuzzy-matching fallback.
-    const resolvedCategory =
-      event.category_id &&
-      categoryOptions?.some((c) => c.id === event.category_id)
-        ? event.category_id
-        : "";
-
-    const resolvedEventScope =
-      event.event_scope &&
-      clusterOptions?.some(
-        (item) => item.value.toLowerCase() === event.event_scope?.toLowerCase(),
-      )
-        ? event.event_scope.toLowerCase()
-        : "";
-
+    const cluster = event.event_scope?.toLowerCase() ?? "";
     reset({
       ...EVENT_FORM_DEFAULT_VALUES,
       title: event.title ?? "",
       description: event.description ?? "",
-      scope,
-      category: resolvedCategory,
+      scope: (SCOPES.includes(event.scope)
+        ? event.scope
+        : "global") as CreateEventSchema["scope"],
+      category:
+        categoryOptions?.find(({ id }) => id === event.category_id)?.id ?? "",
       event_type: event.event_type ?? "",
-      event_scope: resolvedEventScope,
+      event_scope: clusterOptions?.some(
+        ({ value }) => value.toLowerCase() === cluster,
+      )
+        ? cluster
+        : "",
       start_datetime: toDatetimeLocal(event.start_datetime),
       end_datetime: toDatetimeLocal(event.end_datetime),
       venue_type: event.venue?.type ?? "online",
@@ -149,711 +154,378 @@ export function EventInlineEditForm({
       is_collaboration: event.is_collaboration ?? false,
       is_featured: event.is_featured ?? false,
     });
-
-    setCoverImageFile(null);
-    setBannerImageFile(null);
-    setSelectedCampusName(
-      event.scope_org?.title ?? event.target_campus?.name ?? "",
-    );
-    setSelectedIgName(event.scope_ig?.name ?? event.target_ig?.name ?? "");
-    setSelectedCampusIgName(event.target_campus_ig?.name ?? "");
+    setNames({
+      campus: event.scope_org?.title ?? event.target_campus?.name ?? "",
+      ig: event.scope_ig?.name ?? event.target_ig?.name ?? "",
+      campus_ig: event.target_campus_ig?.name ?? "",
+    });
   }, [event, reset, categoryOptions, clusterOptions]);
 
-  const scope = watch("scope");
-  const startDatetimeValue = watch("start_datetime");
-  const minEndDatetime = startDatetimeValue || undefined;
+  // Admins feature an event straight away, outside this form. Follow it, or
+  // the next save would undo it.
+  const isAdminFeatured = featureSwitch ? event.is_featured : undefined;
+  useEffect(() => {
+    if (isAdminFeatured === undefined) return;
+    resetField("is_featured", { defaultValue: isAdminFeatured });
+  }, [isAdminFeatured, resetField]);
 
-  const organizerName = useMemo(() => {
-    if (event.organizer.type === "global_ig")
-      return event.organizer.ig?.name ?? "Global IG";
-    if (event.organizer.type === "campus_ig")
-      return event.organizer.campus_ig?.name ?? "Campus IG";
-    if (event.organizer.type === "campus")
-      return (
-        event.organizer.campus?.title ??
-        event.organizer.campus?.name ??
-        "Campus"
-      );
-    if (event.organizer.type === "company")
-      return (
-        event.organizer.company?.title ??
-        event.organizer.company?.name ??
-        "Company"
-      );
-    return "µLearn";
-  }, [event.organizer]);
+  const startsAt = watch("start_datetime");
 
   const handleValidSubmit = async (values: CreateEventSchema) => {
     let hasRequiredError = false;
+    const fail = (field: keyof CreateEventSchema, message: string) => {
+      setError(field, { type: "manual", message });
+      hasRequiredError = true;
+    };
 
-    if (!values.title?.trim()) {
-      setError("title", { type: "manual", message: "Title is required" });
-      hasRequiredError = true;
-    }
+    if (!values.title?.trim()) fail("title", "Title is required");
     if (!values.description?.trim()) {
-      setError("description", {
-        type: "manual",
-        message: "Description is required",
-      });
-      hasRequiredError = true;
+      fail("description", "Description is required");
     }
-    if (!values.event_scope) {
-      setError("event_scope", {
-        type: "manual",
-        message: "Please select a cluster",
-      });
-      hasRequiredError = true;
-    }
+    if (!values.event_scope) fail("event_scope", "Please select a cluster");
     // event_type is the required field; category is a nullable FK the API
     // declares optional, and its lookup table has no event rows.
-    if (!values.event_type) {
-      setError("event_type", {
-        type: "manual",
-        message: "Please select an event type",
-      });
-      hasRequiredError = true;
-    }
+    if (!values.event_type) fail("event_type", "Please select an event type");
     if (!values.start_datetime) {
-      setError("start_datetime", {
-        type: "manual",
-        message: "Start datetime is required",
-      });
-      hasRequiredError = true;
+      fail("start_datetime", "Start datetime is required");
     }
-    if (!values.end_datetime) {
-      setError("end_datetime", {
-        type: "manual",
-        message: "End datetime is required",
-      });
-      hasRequiredError = true;
-    }
-    if (!values.venue_type) {
-      setError("venue_type", {
-        type: "manual",
-        message: "Venue type is required",
-      });
-      hasRequiredError = true;
-    }
+    if (!values.end_datetime) fail("end_datetime", "End datetime is required");
+    if (!values.venue_type) fail("venue_type", "Venue type is required");
 
-    if (values.start_datetime && values.end_datetime) {
-      const start = new Date(values.start_datetime).getTime();
-      const end = new Date(values.end_datetime).getTime();
-      if (end <= start) {
-        setError("end_datetime", {
-          type: "manual",
-          message: "End datetime must be after start datetime",
-        });
-        hasRequiredError = true;
-      }
+    if (
+      values.start_datetime &&
+      values.end_datetime &&
+      new Date(values.end_datetime).getTime() <=
+        new Date(values.start_datetime).getTime()
+    ) {
+      fail("end_datetime", "End datetime must be after start datetime");
     }
 
     if (hasRequiredError) return;
 
     const { start, end, patchPayload } = buildEventPatchPayload(values);
-
-    if (!start || !end) {
-      if (!start) {
-        setError("start_datetime", {
-          type: "manual",
-          message: "Invalid date format",
-        });
-      }
-      if (!end) {
-        setError("end_datetime", {
-          type: "manual",
-          message: "Invalid date format",
-        });
-      }
-      return;
-    }
+    if (!start) fail("start_datetime", "Invalid date format");
+    if (!end) fail("end_datetime", "Invalid date format");
+    if (!start || !end) return;
 
     const changedPayload = buildChangedPatchPayload(patchPayload, event);
-    const hasImageChange = Boolean(coverImageFile || bannerImageFile);
-    if (Object.keys(changedPayload).length === 0 && !hasImageChange) {
+    if (Object.keys(changedPayload).length === 0 && !cover && !banner) {
       toast.info("No changes to save");
       return;
     }
 
-    const fd = toEventFormData(
+    const formData = toEventFormData(
       changedPayload as Record<string, unknown>,
-      coverImageFile,
-      bannerImageFile,
+      cover,
+      banner,
     );
-
-    await patchEvent.mutateAsync(fd as unknown as EventWriteBody);
+    try {
+      await patchEvent.mutateAsync(formData as unknown as EventWriteBody);
+    } catch {
+      // usePatchEvent has already shown the error. Keep the changes.
+      return;
+    }
     onSave();
   };
+
+  if (isLoadingClusters || isLoadingCategories || isLoadingTypes) {
+    return (
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Skeleton className="h-128 rounded-2xl" />
+        <Skeleton className="h-96 rounded-2xl" />
+      </div>
+    );
+  }
+
+  const settings = (
+    <Card className="gap-3 rounded-2xl shadow-none">
+      <CardHeader>
+        <CardTitle className="text-base">
+          <h2>Settings</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="divide-y divide-border rounded-2xl border border-border">
+          {featureSwitch ?? (
+            <SwitchRow
+              icon={Star}
+              title="Featured event"
+              description="Shown in the events banner"
+              checked={Boolean(watch("is_featured"))}
+              onCheckedChange={(checked) =>
+                setValue("is_featured", checked, { shouldDirty: true })
+              }
+            />
+          )}
+          <SwitchRow
+            icon={Users}
+            title="Allow collaboration"
+            description="Others can ask to co-host"
+            checked={Boolean(watch("is_collaboration"))}
+            onCheckedChange={(checked) =>
+              setValue("is_collaboration", checked, { shouldDirty: true })
+            }
+          />
+        </div>
+      </CardContent>
+    </Card>
+  );
 
   return (
     <form
       id={`event-inline-edit-form-${event.id}`}
-      className="space-y-4"
+      className="space-y-5"
       onSubmit={handleSubmit(handleValidSubmit)}
     >
-      <section className={eventEditSectionClassName()}>
-        <h3 className="mb-4 text-base font-semibold tracking-tight text-foreground">
-          Basic Info
-        </h3>
-        <div className="space-y-1">
-          <label
-            htmlFor="inline_title"
-            className="text-sm font-medium text-foreground"
-          >
-            Title <span className="text-destructive">*</span>
-          </label>
-          <Input
-            id="inline_title"
-            className="rounded-xl border-border bg-background text-foreground"
-            {...register("title")}
-          />
-          {errors.title?.message ? (
-            <p className="mt-1 text-xs text-destructive">
-              {errors.title.message}
-            </p>
-          ) : null}
-        </div>
-        <div className="space-y-1">
-          <label
-            htmlFor="inline_description"
-            className="text-sm font-medium text-foreground"
-          >
-            Description <span className="text-destructive">*</span>
-          </label>
-          <Textarea
-            id="inline_description"
-            maxLength={5000}
-            className="rounded-xl border-border bg-background text-foreground"
-            {...register("description")}
-          />
-          {errors.description?.message ? (
-            <p className="mt-1 text-xs text-destructive">
-              {errors.description.message}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">
-              Event Cluster / Category{" "}
-              <span className="text-destructive">*</span>
-            </p>
-            <Controller
-              control={control}
-              name="event_scope"
-              render={({ field }) => {
-                const currentCluster = (clusterOptions ?? []).find(
-                  (item) => item.value === field.value,
-                );
-
-                return (
-                  <div className="w-full">
-                    {clustersLoading ? (
-                      <div className="h-10 w-full animate-pulse rounded-xl bg-muted" />
-                    ) : (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full justify-between"
-                          >
-                            <span>
-                              {currentCluster?.label ?? "Select cluster"}
-                            </span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-full max-w-sm p-1">
-                          {(clusterOptions ?? [])
-                            .filter((item) => item.value !== "all")
-                            .map((item) => {
-                              const isSelected = field.value === item.value;
-                              return (
-                                <DropdownMenuItem
-                                  key={item.value}
-                                  onSelect={() => field.onChange(item.value)}
-                                  className="flex items-center justify-between rounded-md px-3 py-2"
-                                >
-                                  <span>{item.label}</span>
-                                  {isSelected ? (
-                                    <Check className="h-4 w-4 text-primary" />
-                                  ) : null}
-                                </DropdownMenuItem>
-                              );
-                            })}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-                );
-              }}
-            />
-            {errors.event_scope?.message ? (
-              <p className="text-xs text-destructive">
-                {errors.event_scope.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">
-              Event Type <span className="text-destructive">*</span>
-            </p>
-            <Controller
-              control={control}
-              name="category"
-              render={() => {
-                const eventTypeValue = watch("event_type");
-                const selectedType =
-                  eventTypeSelectOptions.find(
-                    (item) => item.value === eventTypeValue,
-                  ) ??
-                  eventTypeSelectOptions.find(
-                    (item) => item.value === "others",
-                  );
-
-                const isLoadingOptions = categoriesLoading || typeScopeLoading;
-
-                return (
-                  <div className="w-full">
-                    {isLoadingOptions ? (
-                      <div className="h-10 w-full animate-pulse rounded-xl bg-muted" />
-                    ) : (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full justify-between animate-fade-in"
-                          >
-                            <span>
-                              {selectedType?.label ?? "Select event type"}
-                            </span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-full max-w-sm p-1">
-                          {eventTypeSelectOptions.map((item) => {
-                            const isSelected =
-                              selectedType?.value === item.value;
-                            return (
-                              <DropdownMenuItem
-                                key={item.value}
-                                onSelect={() => {
-                                  const matchingCat =
-                                    (categoryOptions ?? []).find((c) => {
-                                      if (typeof c.name !== "string")
-                                        return false;
-                                      const catSlug = c.name
-                                        .trim()
-                                        .toLowerCase()
-                                        .replace(/\s+/g, "_");
-                                      return catSlug === item.value;
-                                    }) ||
-                                    (categoryOptions ?? []).find((c) => {
-                                      if (typeof c.name !== "string")
-                                        return false;
-                                      const catSlug = c.name
-                                        .trim()
-                                        .toLowerCase()
-                                        .replace(/\s+/g, "_");
-                                      return (
-                                        catSlug === "others" ||
-                                        catSlug === "other"
-                                      );
-                                    }) ||
-                                    categoryOptions?.[0];
-
-                                  if (matchingCat) {
-                                    setValue("category", matchingCat.id, {
-                                      shouldValidate: true,
-                                    });
-                                  } else {
-                                    clearErrors("category");
-                                  }
-                                  setValue("event_type", item.value, {
-                                    shouldDirty: true,
-                                    shouldValidate: true,
-                                  });
-                                }}
-                                className="flex items-center justify-between rounded-md px-3 py-2"
-                              >
-                                <span>{item.label}</span>
-                                {isSelected ? (
-                                  <Check className="h-4 w-4 text-primary" />
-                                ) : null}
-                              </DropdownMenuItem>
-                            );
-                          })}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-                );
-              }}
-            />
-            {errors.category?.message ? (
-              <p className="text-xs text-destructive">
-                {errors.category.message}
-              </p>
-            ) : null}
-            {errors.event_type?.message ? (
-              <p className="text-xs text-destructive">
-                {errors.event_type.message}
-              </p>
-            ) : null}
-          </div>
-        </div>
-      </section>
-
-      <section className={eventEditSectionClassName()}>
-        <h3 className="mb-4 text-base font-semibold tracking-tight text-foreground">
-          Type & Scope
-        </h3>
-
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">Scope</p>
-          <Controller
-            control={control}
-            name="scope"
-            render={({ field }) => (
-              <div className="flex flex-wrap gap-2">
-                {EVENT_SCOPE_OPTIONS.map((item) => {
-                  const active = field.value === item.value;
-                  return (
-                    <Button
-                      key={item.value}
-                      type="button"
-                      variant={active ? "default" : "outline"}
-                      onClick={() => field.onChange(item.value)}
-                    >
-                      {item.label}
-                    </Button>
-                  );
-                })}
-              </div>
-            )}
-          />
-        </div>
-
-        <div className="rounded-xl border border-border bg-muted px-3 py-2 text-sm text-foreground">
-          <span className="inline-flex items-center gap-2">
-            <Lock className="h-4 w-4 text-muted-foreground" />
-            Organiser: {organizerName}
-          </span>
-        </div>
-
-        {scope === "campus" ? (
-          <EventSearch
-            mode="select"
-            type="campus"
-            value={watch("target_campus_id") ?? null}
-            selectedName={selectedCampusName}
-            placeholder="Search campus"
-            onChange={(id, name) => {
-              setValue("target_campus_id", id || null, {
-                shouldValidate: true,
-              });
-              setSelectedCampusName(name);
-            }}
-          />
-        ) : null}
-
-        {scope === "ig" ? (
-          <EventSearch
-            mode="select"
-            type="ig"
-            value={watch("target_ig_id") ?? null}
-            selectedName={selectedIgName}
-            placeholder="Search IG"
-            onChange={(id, name) => {
-              setValue("target_ig_id", id || null, { shouldValidate: true });
-              setSelectedIgName(name);
-            }}
-          />
-        ) : null}
-
-        {scope === "campus_ig" ? (
-          <EventSearch
-            mode="select"
-            type="campus_ig"
-            value={watch("target_campus_ig_id") ?? null}
-            selectedName={selectedCampusIgName}
-            placeholder="Search campus IG"
-            campusId={event.scope_org?.id ?? null}
-            onChange={(id, name) => {
-              setValue("target_campus_ig_id", id || null, {
-                shouldValidate: true,
-              });
-              setSelectedCampusIgName(name);
-            }}
-          />
-        ) : null}
-
-        {/* The schema raises the missing-target issue against these paths.
-            Without them the form refuses to save and says nothing. */}
-        {errors.target_campus_id?.message ? (
-          <p className="text-xs text-destructive">
-            {errors.target_campus_id.message}
-          </p>
-        ) : null}
-        {errors.target_ig_id?.message ? (
-          <p className="text-xs text-destructive">
-            {errors.target_ig_id.message}
-          </p>
-        ) : null}
-        {errors.target_campus_ig_id?.message ? (
-          <p className="text-xs text-destructive">
-            {errors.target_campus_ig_id.message}
-          </p>
-        ) : null}
-      </section>
-
-      <section className={eventEditSectionClassName()}>
-        <h3 className="mb-4 text-base font-semibold tracking-tight text-foreground">
-          Date & Time
-        </h3>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">
-              Start datetime <span className="text-destructive">*</span>
-            </p>
-
-            <Controller
-              control={control}
-              name="start_datetime"
-              render={({ field }) => (
-                <CustomDateTimePicker
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-
-            {errors.start_datetime?.message && (
-              <p className="mt-1 text-xs text-destructive">
-                {errors.start_datetime.message}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">
-              End datetime <span className="text-destructive">*</span>
-            </p>
-
-            <Controller
-              control={control}
-              name="end_datetime"
-              render={({ field }) => (
-                <CustomDateTimePicker
-                  value={field.value}
-                  onChange={field.onChange}
-                  minDate={
-                    minEndDatetime ? new Date(minEndDatetime) : undefined
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
+          <FormCard title="Basic Info">
+            <div className="grid gap-4 md:grid-cols-2">
+              <FormField
+                label="Title"
+                htmlFor="inline_title"
+                isRequired
+                error={errors.title?.message}
+              >
+                <Input id="inline_title" {...register("title")} />
+              </FormField>
+              <FormField
+                label="Event Type"
+                isRequired
+                error={errors.event_type?.message ?? errors.category?.message}
+              >
+                <OptionSelect
+                  label="Event Type"
+                  value={
+                    typeOptions.some(
+                      ({ value }) => value === watch("event_type"),
+                    )
+                      ? watch("event_type")
+                      : "others"
                   }
+                  options={typeOptions}
+                  placeholder="Select event type"
+                  onChange={(value) => {
+                    const category = findEventCategory(categoryOptions, value);
+                    if (category) {
+                      setValue("category", category.id, {
+                        shouldValidate: true,
+                      });
+                    } else {
+                      clearErrors("category");
+                    }
+                    setValue("event_type", value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                  }}
                 />
+              </FormField>
+              <FormField
+                label="Start datetime"
+                isRequired
+                error={errors.start_datetime?.message}
+              >
+                <Controller
+                  control={control}
+                  name="start_datetime"
+                  render={({ field }) => (
+                    <CustomDateTimePicker
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+              </FormField>
+              <FormField
+                label="End datetime"
+                isRequired
+                error={errors.end_datetime?.message}
+              >
+                <Controller
+                  control={control}
+                  name="end_datetime"
+                  render={({ field }) => (
+                    <CustomDateTimePicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      minDate={startsAt ? new Date(startsAt) : undefined}
+                    />
+                  )}
+                />
+              </FormField>
+            </div>
+
+            <VenueSection control={control} watch={watch} errors={errors} />
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <FormField label="Registration deadline">
+                <Controller
+                  control={control}
+                  name="registration_deadline"
+                  render={({ field }) => (
+                    <CustomDateTimePicker
+                      value={field.value ?? undefined}
+                      onChange={field.onChange}
+                      clearable
+                      aria-label="Registration deadline"
+                    />
+                  )}
+                />
+              </FormField>
+              <FormField
+                label="Minimum karma"
+                htmlFor="inline_min_karma"
+                error={errors.min_karma?.message}
+              >
+                <Controller
+                  control={control}
+                  name="min_karma"
+                  render={({ field }) => (
+                    <Input
+                      id="inline_min_karma"
+                      type="number"
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(
+                          e.target.value === "" ? null : Number(e.target.value),
+                        )
+                      }
+                    />
+                  )}
+                />
+              </FormField>
+            </div>
+
+            <FormField
+              label="Description"
+              htmlFor="inline_description"
+              isRequired
+              error={errors.description?.message}
+            >
+              <Textarea
+                id="inline_description"
+                rows={5}
+                maxLength={5000}
+                {...register("description")}
+              />
+            </FormField>
+          </FormCard>
+
+          <FormCard title="Media">
+            <EventMediaFields
+              cover={cover}
+              onCoverChange={setCover}
+              coverUrl={event.cover_image}
+              banner={banner}
+              onBannerChange={setBanner}
+              bannerUrl={event.banner_image}
+            />
+          </FormCard>
+        </div>
+
+        <aside className="min-w-0 space-y-5">
+          {renderAside ? renderAside(settings) : settings}
+        </aside>
+      </div>
+
+      <FormCard title="Type & Scope">
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormField
+            label="Event Cluster / Category"
+            isRequired
+            error={errors.event_scope?.message}
+          >
+            <OptionSelect
+              label="Event Cluster / Category"
+              value={watch("event_scope")}
+              options={(clusterOptions ?? []).filter(
+                ({ value }) => value !== "all",
               )}
+              placeholder="Select cluster"
+              onChange={(value) =>
+                setValue("event_scope", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
             />
-
-            {errors.end_datetime?.message && (
-              <p className="mt-1 text-xs text-destructive">
-                {errors.end_datetime.message}
-              </p>
-            )}
-          </div>
+          </FormField>
+          <FormField label="Scope" error={errors.scope?.message}>
+            <OptionSelect
+              label="Scope"
+              value={watch("scope")}
+              options={EVENT_SCOPE_OPTIONS}
+              placeholder="Select scope"
+              onChange={(value) =>
+                setValue("scope", value as CreateEventSchema["scope"], {
+                  shouldDirty: true,
+                })
+              }
+            />
+          </FormField>
         </div>
-      </section>
 
-      <VenueSection control={control} watch={watch} errors={errors} />
+        <ScopeTargetField
+          watch={watch}
+          setValue={setValue}
+          errors={errors}
+          names={names}
+          onNameChange={(scope, name) =>
+            setNames((current) => ({ ...current, [scope]: name }))
+          }
+          campusId={event.scope_org?.id}
+        />
 
-      <section className={eventEditSectionClassName()}>
-        <h3 className="mb-4 text-base font-semibold tracking-tight text-foreground">
-          Media
-        </h3>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">Cover image</p>
-            <ImageUpload
-              value={coverImageFile}
-              onChange={setCoverImageFile}
-              currentUrl={event.cover_image}
-              aspectRatio={EVENT_COVER_IMAGE_ASPECT}
-              outputMaxDimension={EVENT_COVER_IMAGE_MAX_DIMENSION}
-              hint="Instagram post size — 1080x1350 (4:5)"
-            />
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">Banner image</p>
-            <ImageUpload
-              value={bannerImageFile}
-              onChange={setBannerImageFile}
-              currentUrl={event.banner_image}
-              aspectRatio={EVENT_BANNER_IMAGE_ASPECT}
-              outputMaxDimension={EVENT_BANNER_IMAGE_MAX_DIMENSION}
-              previewAspect={EVENT_BANNER_IMAGE_MOBILE_PREVIEW_ASPECT}
-              hint="LinkedIn banner size — 1584x396 (4:1)"
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className={eventEditSectionClassName()}>
-        <h3 className="mb-4 text-base font-semibold tracking-tight text-foreground">
-          Registration & Settings
-        </h3>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-1 md:col-span-2">
-            <p className="text-sm font-medium text-foreground">
-              Registration URL
-            </p>
+          <FormField
+            label="Registration URL"
+            htmlFor="inline_registration_url"
+            error={errors.registration_url?.message}
+            hint="Include https:// at the start, or the link will not open."
+          >
             <Input
-              className="rounded-xl border-border bg-background text-foreground"
+              id="inline_registration_url"
               placeholder="https://example.com/register"
               {...register("registration_url")}
             />
-            {errors.registration_url?.message ? (
-              <p className="text-xs text-destructive">
-                {errors.registration_url.message}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Include https:// at the start, or the link will not open.
-              </p>
-            )}
-          </div>
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">
-              Registration deadline
+          </FormField>
+          <TagsField
+            tags={watch("tags") ?? []}
+            onChange={(tags) => setValue("tags", tags, { shouldDirty: true })}
+            hyphenate
+          />
+        </div>
+
+        <p className="text-sm text-muted-foreground">
+          <strong className="text-foreground">Organizer</strong>{" "}
+          {getOrganizerName(event.organizer)} ·{" "}
+          <strong className="text-foreground">User limit</strong>{" "}
+          {event.user_limit ? event.user_limit.toLocaleString() : "Unlimited"}
+        </p>
+      </FormCard>
+
+      {hasChanges && (
+        <div
+          role="status"
+          className="sticky bottom-3 z-30 rounded-2xl bg-card shadow-lg"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-blue/10 p-3 sm:px-4">
+            <p className="text-sm font-semibold text-brand-blue">
+              You have {changeCount} unsaved{" "}
+              {changeCount === 1 ? "change" : "changes"}
             </p>
-            <Controller
-              control={control}
-              name="registration_deadline"
-              render={({ field }) => (
-                <CustomDateTimePicker
-                  value={field.value ?? undefined}
-                  onChange={field.onChange}
-                  clearable
-                  aria-label="Registration deadline"
-                />
-              )}
-            />
-          </div>
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">Minimum karma</p>
-            <Controller
-              control={control}
-              name="min_karma"
-              render={({ field }) => (
-                <Input
-                  type="number"
-                  className="rounded-xl border-border bg-background text-foreground"
-                  value={field.value ?? ""}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    field.onChange(raw === "" ? null : Number(raw));
-                  }}
-                />
-              )}
-            />
-          </div>
-          <div className="flex items-center justify-between rounded-xl border border-border p-3">
-            <p className="text-sm text-foreground">Allow collaboration</p>
-            <Controller
-              control={control}
-              name="is_collaboration"
-              render={({ field }) => (
-                <Switch
-                  checked={Boolean(field.value)}
-                  onCheckedChange={field.onChange}
-                />
-              )}
-            />
-          </div>
-          <div className="flex items-center justify-between rounded-xl border border-border p-3">
-            <p className="text-sm text-foreground">Featured event</p>
-            <Controller
-              control={control}
-              name="is_featured"
-              render={({ field }) => (
-                <Switch
-                  checked={Boolean(field.value)}
-                  onCheckedChange={field.onChange}
-                />
-              )}
-            />
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onDiscard}>
+                Discard
+              </Button>
+              <Button type="submit" disabled={patchEvent.isPending}>
+                Save Changes
+              </Button>
+            </div>
           </div>
         </div>
-      </section>
-
-      <section className={eventEditSectionClassName()}>
-        <h3 className="mb-4 text-base font-semibold tracking-tight text-foreground">
-          Tags
-        </h3>
-
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">Tags</p>
-          <div className="flex gap-2">
-            <Input
-              className="rounded-xl border-border bg-background text-foreground"
-              value={tagInput}
-              placeholder="Add a tag"
-              maxLength={30}
-              onChange={(e) => setTagInput(e.target.value)}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                const normalized = tagInput
-                  .trim()
-                  .toLowerCase()
-                  .replace(/\s+/g, "-");
-                if (!normalized) return;
-                const current = watch("tags") ?? [];
-                if (current.includes(normalized)) {
-                  setTagInput("");
-                  return;
-                }
-                setValue("tags", [...current, normalized], {
-                  shouldDirty: true,
-                });
-                setTagInput("");
-              }}
-            >
-              <Plus className="mr-1 h-4 w-4" /> Add
-            </Button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(watch("tags") ?? []).map((tag) => (
-              <Badge key={tag} variant="outline" className="gap-1">
-                {tag}
-                <Button
-                  variant="ghost"
-                  className="h-5 w-5 text-foreground hover:text-destructive"
-                  aria-label={`Remove tag ${tag}`}
-                  size="icon"
-                  type="button"
-                  onClick={() => {
-                    const next = (watch("tags") ?? []).filter(
-                      (item) => item !== tag,
-                    );
-                    setValue("tags", next, { shouldDirty: true });
-                  }}
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              </Badge>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="hidden">
-        <Button type="submit">Save</Button>
-        <Button variant="ghost" type="button" onClick={onDiscard}>
-          Discard
-        </Button>
-      </div>
+      )}
     </form>
   );
 }

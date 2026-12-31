@@ -9,45 +9,77 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CreateEventSchema } from "../schemas";
+import { FormField } from "./event-form-fields";
+
+const VENUE_TYPES = [
+  { label: "Physical", value: "physical" },
+  { label: "Online", value: "online" },
+  { label: "Hybrid", value: "hybrid" },
+];
 
 interface VenueSectionProps {
   control: Control<CreateEventSchema>;
   watch: UseFormWatch<CreateEventSchema>;
   errors?: FieldErrors<CreateEventSchema>;
-  variant?: "default" | "plain";
+  /** New events need a map link; events being edited don't. */
+  isMapRequired?: boolean;
 }
 
 export function VenueSection({
   control,
   watch,
   errors,
-  variant = "default",
+  isMapRequired,
 }: VenueSectionProps) {
   const venueType = watch("venue_type");
 
-  const content = (
-    <>
+  const renderInput = (
+    name: "maps_url" | "address" | "city" | "online_link" | "platform",
+    label: string,
+    placeholder: string,
+    isRequired = true,
+  ) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormField
+          label={isRequired ? label : `${label} (optional)`}
+          htmlFor={`venue_${name}`}
+          isRequired={isRequired}
+          error={errors?.[name]?.message}
+        >
+          <Input
+            id={`venue_${name}`}
+            {...field}
+            value={field.value ?? ""}
+            placeholder={placeholder}
+          />
+        </FormField>
+      )}
+    />
+  );
+
+  return (
+    <div className="space-y-4">
       <Controller
         control={control}
         name="venue_type"
         render={({ field }) => (
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">
-              Venue type <span className="text-destructive">*</span>
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: "Physical", value: "physical" },
-                { label: "Online", value: "online" },
-                { label: "Hybrid", value: "hybrid" },
-              ].map((item) => {
-                const active = field.value === item.value;
+          <FormField
+            label="Venue type"
+            isRequired
+            error={errors?.venue_type?.message}
+          >
+            <div className="grid grid-cols-3 gap-2">
+              {VENUE_TYPES.map((item) => {
+                const isActive = field.value === item.value;
                 return (
                   <Button
                     key={item.value}
                     type="button"
-                    size="sm"
-                    variant={active ? "default" : "outline"}
+                    variant={isActive ? "default" : "outline"}
+                    aria-pressed={isActive}
                     onClick={() => field.onChange(item.value)}
                   >
                     {item.label}
@@ -55,159 +87,35 @@ export function VenueSection({
                 );
               })}
             </div>
-          </div>
+          </FormField>
         )}
       />
-      {errors?.venue_type?.message ? (
-        <p className="text-xs text-destructive">{errors.venue_type.message}</p>
-      ) : null}
 
-      {(venueType === "physical" || venueType === "hybrid") && (
-        <Controller
-          control={control}
-          name="maps_url"
-          render={({ field }) => (
-            <div className="space-y-1">
-              <label
-                htmlFor="venue_maps_url"
-                className="text-sm font-medium text-foreground"
-              >
-                Maps URL{" "}
-                <span className="text-xs text-muted-foreground">
-                  (optional)
-                </span>
-              </label>
-              <Input
-                id="venue_maps_url"
-                {...field}
-                value={field.value ?? ""}
-                placeholder="https://maps.google.com/..."
-              />
-            </div>
+      {venueType !== "online" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {renderInput("address", "Address", "Seminar Hall 2, main block")}
+          {renderInput("city", "City", "Kochi")}
+          <div className="md:col-span-2">
+            {renderInput(
+              "maps_url",
+              "Maps URL",
+              "https://maps.google.com/...",
+              isMapRequired,
+            )}
+          </div>
+        </div>
+      )}
+
+      {venueType !== "physical" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {renderInput(
+            "online_link",
+            "Online link",
+            "https://meet.google.com/abc-defg-hij",
           )}
-        />
-      )}
-
-      {errors?.maps_url?.message ? (
-        <p className="text-xs text-destructive">{errors.maps_url.message}</p>
-      ) : null}
-
-      {(venueType === "physical" || venueType === "hybrid") && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Controller
-            control={control}
-            name="address"
-            render={({ field }) => (
-              <div className="space-y-1">
-                <label
-                  htmlFor="venue_address"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Address <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  id="venue_address"
-                  {...field}
-                  value={field.value ?? ""}
-                  placeholder="Address"
-                />
-              </div>
-            )}
-          />
-          <Controller
-            control={control}
-            name="city"
-            render={({ field }) => (
-              <div className="space-y-1">
-                <label
-                  htmlFor="venue_city"
-                  className="text-sm font-medium text-foreground"
-                >
-                  City <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  id="venue_city"
-                  {...field}
-                  value={field.value ?? ""}
-                  placeholder="City"
-                />
-              </div>
-            )}
-          />
+          {renderInput("platform", "Platform", "Google Meet")}
         </div>
       )}
-
-      {(venueType === "online" || venueType === "hybrid") && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Controller
-            control={control}
-            name="online_link"
-            render={({ field }) => (
-              <div className="space-y-1">
-                <label
-                  htmlFor="venue_online_link"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Online link <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  id="venue_online_link"
-                  {...field}
-                  value={field.value ?? ""}
-                  placeholder="https://meet.google.com/abc-defg-hij"
-                />
-              </div>
-            )}
-          />
-          <Controller
-            control={control}
-            name="platform"
-            render={({ field }) => (
-              <div className="space-y-1">
-                <label
-                  htmlFor="venue_platform"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Platform <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  id="venue_platform"
-                  {...field}
-                  value={field.value ?? ""}
-                  placeholder="Platform"
-                />
-              </div>
-            )}
-          />
-        </div>
-      )}
-
-      {errors?.address?.message ? (
-        <p className="text-xs text-destructive">{errors.address.message}</p>
-      ) : null}
-      {errors?.city?.message ? (
-        <p className="text-xs text-destructive">{errors.city.message}</p>
-      ) : null}
-      {errors?.maps_url?.message ? (
-        <p className="text-xs text-destructive">{errors.maps_url.message}</p>
-      ) : null}
-      {errors?.online_link?.message ? (
-        <p className="text-xs text-destructive">{errors.online_link.message}</p>
-      ) : null}
-      {errors?.platform?.message ? (
-        <p className="text-xs text-destructive">{errors.platform.message}</p>
-      ) : null}
-    </>
-  );
-
-  if (variant === "plain") {
-    return <div className="space-y-3">{content}</div>;
-  }
-
-  return (
-    <section className="space-y-3 rounded-lg border p-4">
-      <h3 className="mb-3 text-sm font-semibold text-foreground">Venue</h3>
-      {content}
-    </section>
+    </div>
   );
 }

@@ -22,12 +22,19 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { RemoteImage } from "@/components/ui/remote-image";
 import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
 import { formatShortDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { resolveEventTypeValue } from "../hooks";
-import type { EventListItem, OrganizerInfo } from "../types";
+import {
+  formatTypeLabel,
+  getEventCluster,
+  getEventPhase,
+  getOrganizerName,
+} from "../lib/event-display";
+import type { EventListItem } from "../types";
 import { EventStatusBadge } from "./event-status-badge";
 import { InterestButton } from "./interest-button";
 
@@ -50,50 +57,11 @@ const EVENT_TYPE_ICONS: Record<string, LucideIcon> = {
   others: Compass,
 };
 
-/** Some events only carry the slug: "tech_talk" becomes "Tech talk". */
-function formatTypeLabel(label: string): string {
-  const text = label.replace(/_/g, " ").trim();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 interface EventCardProps {
   event: EventListItem;
   isManageView?: boolean;
   /** The event's page. The whole card opens it. */
   href?: string;
-}
-
-function getOrganizerName(organizer: OrganizerInfo): string {
-  if (!organizer) return "µLearn";
-
-  const type = organizer.type ?? organizer.organiser_type;
-
-  if (type === "global_ig") {
-    const igName = organizer.ig?.name ?? organizer.organiser_ig?.name;
-    return igName ?? "Global IG";
-  }
-  if (type === "campus_ig") {
-    const igName = organizer.ig?.name ?? organizer.organiser_ig?.name;
-    const campusInfo = organizer.campus ?? organizer.organiser_campus;
-    const campusName = campusInfo?.title ?? campusInfo?.name;
-
-    if (igName && campusName) {
-      return `${igName} @ ${campusName}`;
-    }
-    return organizer.campus_ig?.name ?? "Campus IG";
-  }
-  if (type === "campus") {
-    const campusInfo = organizer.campus ?? organizer.organiser_campus;
-    return campusInfo?.title ?? campusInfo?.name ?? "Campus";
-  }
-  if (type === "company") {
-    const companyInfo = organizer.company ?? organizer.organiser_company;
-    return companyInfo?.title ?? companyInfo?.name ?? "Company";
-  }
-  if (type === "admin") {
-    return "µLearn";
-  }
-  return "µLearn";
 }
 
 export function EventCard({ event, isManageView, href }: EventCardProps) {
@@ -105,19 +73,9 @@ export function EventCard({ event, isManageView, href }: EventCardProps) {
         ? "Hybrid"
         : event.venue.city || "In person";
 
-  const isEnded = new Date(event.end_datetime).getTime() < Date.now();
-
-  // ── Cluster / event_scope ────────────────────────────────────────────────
-  // Priority: event.event_scope (direct API field) → organiser_ig cluster →
-  // organiser_ig category (older fallback).
-  const rawCluster =
-    event.event_scope ||
-    event.organizer?.ig?.cluster ||
-    event.organizer?.organiser_ig?.cluster ||
-    event.organizer?.ig?.category ||
-    event.organizer?.organiser_ig?.category;
-
-  const cluster = getClusterStyle(rawCluster);
+  const phase = getEventPhase(event);
+  const isEnded = phase === "ended";
+  const cluster = getClusterStyle(getEventCluster(event));
 
   // ── Event type ────────────────────────────────────────────────────────────
   // category_name is the human-readable label (e.g. "Sprint", "Workshop").
@@ -148,14 +106,21 @@ export function EventCard({ event, isManageView, href }: EventCardProps) {
         {isManageView ? (
           <EventStatusBadge
             status={event.status}
-            className="absolute right-3 top-3"
+            className="absolute bottom-3 right-3 max-w-[calc(100%-1.5rem)]"
           />
+        ) : phase === "live" ? (
+          <Badge variant="warning" className="absolute right-3 top-3">
+            Happening Now
+          </Badge>
         ) : null}
 
         {event.min_karma && !isEnded ? (
           <Badge
             variant="secondary"
-            className="absolute bottom-3 right-3 gap-1 text-foreground"
+            className={cn(
+              "absolute right-3 gap-1 text-foreground",
+              isManageView ? "top-3" : "bottom-3",
+            )}
           >
             <Lock className="size-3" aria-hidden="true" />
             {event.min_karma.toLocaleString()} karma
@@ -187,6 +152,9 @@ export function EventCard({ event, isManageView, href }: EventCardProps) {
           <div className="wrap-anywhere">
             By {getOrganizerName(event.organizer)}
           </div>
+          {isManageView && (
+            <div>{event.interest_count.toLocaleString()} interested</div>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -215,11 +183,22 @@ export function EventCard({ event, isManageView, href }: EventCardProps) {
 
         <div className="mt-auto pt-1">
           {isManageView ? (
-            <span className="text-sm text-muted-foreground">
-              {event.interest_count} interested
-            </span>
+            <div className="relative z-10 flex w-fit flex-wrap gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/dashboard/events/${event.id}`}>
+                  Open<span className="sr-only"> {event.title}</span>
+                </Link>
+              </Button>
+              {href && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={href}>
+                    Edit<span className="sr-only"> {event.title}</span>
+                  </Link>
+                </Button>
+              )}
+            </div>
           ) : isEnded ? (
-            <Badge variant="secondary">Event ended</Badge>
+            <Badge variant="secondary">Event Ended</Badge>
           ) : (
             <div className="relative z-10 w-fit max-w-full">
               <InterestButton
