@@ -60,7 +60,12 @@ export function DynamicRoleTable() {
     [filtered, perPage],
   );
   const pageSlice = useMemo(
-    () => filtered.slice((page - 1) * perPage, page * perPage),
+    () =>
+      filtered.slice((page - 1) * perPage, page * perPage).map((row) => ({
+        ...row,
+        // Names the row in the delete dialog and in button labels.
+        title: `${row.role} (${row.type})`,
+      })),
     [filtered, page, perPage],
   );
 
@@ -103,22 +108,12 @@ export function DynamicRoleTable() {
 
   return (
     <>
-      {/* Search + per-page + CSV — reusable TableTop */}
       <TableTop
         onSearchText={(text) => {
           setSearch(text);
           setPage(1);
         }}
-        onPerPageNumber={(n) => {
-          setPerPage(n);
-          setPage(1);
-        }}
-        CSV="dynamic-role-mappings.csv"
-        perPage={perPage}
-        perPageOptions={[10, 25, 50, 100]}
-        searchPlaceholder="Search by type or role…"
-        searchSize="sm"
-        searchPosition="right"
+        searchPlaceholder="Search by type or role"
         onCsvDownload={downloadCSV}
       />
 
@@ -139,8 +134,8 @@ export function DynamicRoleTable() {
         id={["id"]}
         onEditClick={handleEdit}
         onDeleteClick={handleDelete}
-        modalDeleteHeading="Delete Role Mapping"
-        modalDeleteContent="Are you sure you want to delete this role mapping? This action cannot be undone."
+        modalDeleteHeading="Delete this role mapping?"
+        modalDeleteContent="The role will no longer belong to this type. This can't be undone."
       >
         <THead columnOrder={COLUMN_ORDER} onIconClick={() => {}} action />
         <div>
@@ -148,10 +143,12 @@ export function DynamicRoleTable() {
             <Pagination
               currentPage={page}
               totalPages={totalPages}
-              handleNextClick={() =>
-                setPage((p) => Math.min(p + 1, totalPages || 1))
-              }
-              handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
+              onPageChange={setPage}
+              onPerPageChange={(n) => {
+                setPerPage(n);
+                setPage(1);
+              }}
+              perPageOptions={[10, 25, 50, 100]}
               perPage={perPage}
               totalCount={filtered.length}
             />

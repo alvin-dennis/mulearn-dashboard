@@ -31,7 +31,7 @@ function visit(
   });
 }
 
-const NO_COMPANY = "You're not part of a company on muLearn";
+const NO_COMPANY = "You're not part of a company on µLearn";
 const FORBIDDEN = "You don't have access to this page";
 
 describe("CompanyAccessGate", () => {

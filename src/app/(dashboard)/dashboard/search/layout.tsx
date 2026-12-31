@@ -15,12 +15,12 @@ interface SearchLayoutProps {
 
 export default function SearchLayout({ children }: SearchLayoutProps) {
   return (
-    <div className="mx-auto w-full max-w-7xl">
+    <div className="w-full">
       {/* Header */}
       <PageHeader
-        title="Find & Connect"
+        title="Search"
         description="Browse and connect with members across our global community to share knowledge and grow together."
-        className="mb-10"
+        className="mb-6"
       />
 
       {/* Page Content */}

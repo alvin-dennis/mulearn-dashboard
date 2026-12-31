@@ -230,8 +230,8 @@ export function IgChapterEditDialog({
         open={deleteConfirmOpen}
         onOpenChange={setDeleteConfirmOpen}
         title={`Delete ${chapter.name}?`}
-        description="This will permanently remove the chapter. This action cannot be undone."
-        confirmLabel={isDeleting ? "Deleting..." : "Delete"}
+        description="The chapter will be removed from your campus for good. This can't be undone."
+        confirmLabel="Delete"
         onConfirm={handleDelete}
         isPending={isDeleting}
         variant="destructive"

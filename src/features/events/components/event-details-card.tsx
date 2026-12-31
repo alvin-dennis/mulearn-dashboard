@@ -2,6 +2,7 @@
 
 import { ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatEventDateTime } from "../hooks";
 import { isHttpUrl } from "../lib/events.url";
 import type { EventDetail } from "../types";
 
@@ -17,15 +18,6 @@ interface EventDetailsCardProps {
  * identity bar, and sidebar map.
  */
 export function EventDetailsCard({ event }: EventDetailsCardProps) {
-  const formatDate = (dateString: string) =>
-    new Date(dateString).toLocaleDateString(undefined, {
-      month: "2-digit",
-      day: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
   const getOrganizerName = () => {
     const type = event.organizer.type ?? event.organizer.organiser_type;
 
@@ -78,16 +70,14 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
     { label: "Registration URL", value: event.registration_url || "Not set" },
     {
       label: "Registration Deadline",
-      value: event.registration_deadline
-        ? formatDate(event.registration_deadline)
-        : "Not set",
+      value: formatEventDateTime(event.registration_deadline),
     },
     { label: "Collaboration", value: event.is_collaboration ? "Yes" : "No" },
     { label: "Featured", value: event.is_featured ? "Yes" : "No" },
   ];
 
   return (
-    <Card className="rounded-2xl border-border bg-card lc-card-shadow">
+    <Card className="rounded-2xl border-border bg-card shadow-none">
       <CardHeader>
         <CardTitle className="text-lg">Event Details</CardTitle>
       </CardHeader>

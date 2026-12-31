@@ -20,6 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
 import { FileUpload } from "@/components/ui/file-upload";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import { Separator } from "@/components/ui/separator";
 import { getApiResponseError } from "@/hooks/use-get-error";
 import { cn } from "@/lib/utils";
@@ -30,14 +31,17 @@ import { AchievementIcon } from "./achievement-icon";
 
 const FAILED_ROWS_COLUMNS = [
   { column: "row", Label: "Row", isSortable: false },
-  { column: "muid", Label: "MuID", isSortable: false },
+  { column: "muid", Label: "muid", isSortable: false },
   { column: "reason", Label: "Reason", isSortable: false },
 ];
 
 export function BulkIssuePanel() {
   const bulkIssueMutation = useBulkIssue();
-  const { data: achievements = [], isLoading: isAchievementsLoading } =
-    useAchievements();
+  const {
+    data: achievements = [],
+    isLoading: isAchievementsLoading,
+    error: achievementsError,
+  } = useAchievements();
 
   const [csvFile, setCsvFile] = React.useState<File | null>(null);
   const [isDownloading, setIsDownloading] = React.useState(false);
@@ -124,13 +128,11 @@ export function BulkIssuePanel() {
 
   const customCellRender = (column: string, row: Data) => {
     if (column === "row") {
-      return <span className="font-mono text-xs">{row.row}</span>;
+      return <span className="text-xs">{row.row}</span>;
     }
     if (column === "muid") {
       return (
-        <span className="font-mono text-xs font-medium text-foreground">
-          {row.muid}
-        </span>
+        <span className="text-xs font-medium text-foreground">{row.muid}</span>
       );
     }
     if (column === "reason") {
@@ -142,14 +144,10 @@ export function BulkIssuePanel() {
   return (
     <div className="space-y-6" data-testid="bulk-issue-panel">
       {/* Header */}
-      <div className="space-y-1">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
-          Bulk Issue
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Issue achievements to multiple users in bulk via Excel spreadsheet.
-        </p>
-      </div>
+      <PageHeader
+        title="Bulk issue"
+        description="Issue achievements to many people at once from an Excel file."
+      />
 
       <Separator />
 
@@ -172,8 +170,14 @@ export function BulkIssuePanel() {
               value={selectedAchievementId}
               onValueChange={setSelectedAchievementId}
               placeholder="Search achievements..."
+              aria-label="Achievement"
               loading={isAchievementsLoading}
-              className="h-10 rounded-xl bg-background border-border text-sm"
+              emptyText={
+                achievementsError
+                  ? "We couldn't load the achievements. Refresh to try again."
+                  : undefined
+              }
+              className="h-10 rounded-full bg-background border-border text-sm"
             />
           </div>
 
@@ -190,7 +194,7 @@ export function BulkIssuePanel() {
                 <span className="truncate max-w-[180px] sm:max-w-[240px]">
                   {selectedAchievement.name}
                 </span>
-                <span className="font-mono text-muted-foreground text-[11px] truncate max-w-[140px] sm:max-w-none">
+                <span className="text-muted-foreground text-xs truncate max-w-[140px] sm:max-w-none">
                   (ID: {selectedAchievement.id})
                 </span>
               </div>

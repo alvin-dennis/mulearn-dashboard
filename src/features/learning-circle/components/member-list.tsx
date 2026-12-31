@@ -3,8 +3,7 @@
  *
  * 📍 src/features/learning-circle/components/member-list.tsx
  *
- * "Project Roles"-style member grid with karma tier badges,
- * colored avatar placeholders, and hover-reveal actions.
+ * The circle's members with their karma, plus invite and remove for leads.
  */
 
 "use client";
@@ -30,53 +29,6 @@ import {
   useRemoveMember,
 } from "../hooks";
 import type { CircleMember } from "../schemas";
-
-const AVATAR_BG = [
-  "from-brand-blue/80 to-brand-blue",
-  "from-success/80 to-success",
-  "from-warning to-destructive",
-  "from-chart-5/80 to-chart-5",
-  "from-brand-purple/80 to-brand-purple",
-  "from-chart-3 to-chart-2",
-  "from-chart-4/80 to-chart-4",
-  "from-destructive/80 to-destructive",
-];
-
-function getAvatarGradient(name: string) {
-  const hash = name.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  return AVATAR_BG[hash % AVATAR_BG.length];
-}
-
-/* ─── Karma tier system ─── */
-function _getKarmaTier(karma: number) {
-  if (karma >= 1000)
-    return {
-      label: "Elite",
-      bg: "bg-brand-purple",
-      text: "text-on-brand",
-      dot: "bg-brand-purple",
-    };
-  if (karma >= 500)
-    return {
-      label: "Pro",
-      bg: "bg-warning",
-      text: "text-primary-foreground",
-      dot: "bg-warning",
-    };
-  if (karma >= 100)
-    return {
-      label: "Active",
-      bg: "bg-success",
-      text: "text-primary-foreground",
-      dot: "bg-success",
-    };
-  return {
-    label: "New",
-    bg: "bg-muted",
-    text: "text-muted-foreground",
-    dot: "bg-muted-foreground/40",
-  };
-}
 
 interface MemberListProps {
   circleId: string;
@@ -132,25 +84,16 @@ export function MemberList({
     <div className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-1">
       {/* Invite Member Button acts as first list item */}
       {permissions.canSendInvites && (
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onInviteClick}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-3 border-dashed border-border text-muted-foreground hover:border-primary hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
-            title="Invite Member"
-          >
-            <Plus className="h-5 w-5" />
-          </button>
-          <div className="flex-1">
-            <button
-              type="button"
-              className="text-[14px] font-semibold text-foreground cursor-pointer hover:text-primary bg-transparent border-none p-0"
-              onClick={onInviteClick}
-            >
-              Invite Member
-            </button>
-          </div>
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          onClick={onInviteClick}
+        >
+          <Plus />
+          Invite member
+        </Button>
       )}
 
       {members.map((member, index) => {
@@ -168,9 +111,7 @@ export function MemberList({
                 sizes="40px"
                 className="rounded-full object-cover ring-2 ring-card"
                 fallback={
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br ${getAvatarGradient(member.full_name)} text-[14px] font-bold text-on-brand ring-2 ring-card`}
-                  >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
                     {member.full_name.charAt(0)}
                   </div>
                 }
@@ -222,14 +163,16 @@ export function MemberList({
               <div className="flex-1 min-w-0">{cardContent}</div>
             )}
             {canKick && (
-              <button
+              <Button
                 type="button"
+                variant="plain-destructive"
+                size="icon-sm"
                 onClick={() => setMemberToKick(member)}
-                className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 cursor-pointer"
+                aria-label={`Remove ${member.full_name}`}
                 title="Remove member"
               >
-                <UserMinus className="h-4 w-4" />
-              </button>
+                <UserMinus />
+              </Button>
             )}
           </div>
         );
@@ -241,13 +184,9 @@ export function MemberList({
       >
         <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle>Remove member</DialogTitle>
+            <DialogTitle>Remove {memberToKick?.full_name}?</DialogTitle>
             <DialogDescription>
-              Are you sure you want to remove{" "}
-              <span className="font-bold text-foreground">
-                {memberToKick?.full_name}
-              </span>{" "}
-              from this circle? They will need to request to join again.
+              They will leave this circle and need to ask to join again.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

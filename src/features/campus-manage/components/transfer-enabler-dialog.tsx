@@ -95,7 +95,7 @@ export function TransferEnablerDialog({ trigger }: TransferEnablerDialogProps) {
               selectedUser={selectedUser}
               onClear={handleClear}
               keepOpen
-              placeholder="Search by name or MUID..."
+              placeholder="Search by name or muid..."
               disabled={isPending}
               searchOptions={{
                 endpoint: endpoints.campusManage.execomSearch,
@@ -126,12 +126,12 @@ export function TransferEnablerDialog({ trigger }: TransferEnablerDialogProps) {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Are you absolutely sure?"
-        description="This will transfer the Lead Enabler role to the selected member. The current Lead Enabler will lose that role immediately."
-        confirmLabel={isPending ? "Transferring..." : "Yes, transfer"}
+        title={`Make ${selectedUser?.name ?? "this member"} the Lead Enabler?`}
+        description="The current Lead Enabler will lose the role right away."
+        confirmLabel="Transfer role"
         onConfirm={handleConfirm}
         isPending={isPending}
-        variant="destructive"
+        variant="warning"
       />
     </>
   );

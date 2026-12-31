@@ -42,7 +42,7 @@ export function ProblemStatementOnBehalfOf({
       <span className="break-words font-medium text-foreground">
         {user.full_name}
       </span>
-      <span className="break-all font-mono text-xs">({user.muid})</span>
+      <span className="break-all text-xs">({user.muid})</span>
     </span>
   );
 }

@@ -56,8 +56,8 @@ export type CreateChannelInput = z.infer<typeof CreateChannelSchema>;
 // ─── Update Inputs ───────────────────────────────────────────────────────────
 
 export const UpdateChannelSchema = CreateChannelSchema.extend({
-  name: z.string(),
-  discord_id: z.string(),
+  /** The channel's own id, not its Discord ID. */
+  id: z.string(),
 });
 
 export type UpdateChannelInput = z.infer<typeof UpdateChannelSchema>;

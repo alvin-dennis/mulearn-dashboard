@@ -24,6 +24,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
+import { formatDateTime } from "@/lib/datetime";
 import { getJobTypeFieldModel } from "../../constants";
 import type { JobFormValues } from "../../schemas";
 import type { JobRule } from "../../types";
@@ -159,10 +160,7 @@ export function StepReview({
             label="Application Deadline"
             value={
               values.expires_at
-                ? new Date(values.expires_at).toLocaleString("en-IN", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })
+                ? formatDateTime(values.expires_at)
                 : "No deadline"
             }
           />

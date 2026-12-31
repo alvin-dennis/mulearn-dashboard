@@ -29,13 +29,13 @@ export function IgLearningCircles({ igId }: { igId: string }) {
   const total = data?.pagination.count ?? 0;
 
   return (
-    <section className="rounded-3xl border border-border/50 bg-card p-5 sm:p-8 shadow-sm transition-all hover:shadow-md hover:border-primary/20">
-      <div className="mb-4 sm:mb-6 flex items-center gap-3">
-        <div className="p-2 sm:p-2.5 rounded-xl bg-primary/10 text-primary">
-          <Users className="h-5 w-5 sm:h-6 sm:w-6" />
+    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="rounded-xl bg-brand-blue/10 p-2 text-brand-blue">
+          <Users className="size-5" />
         </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-          Learning Circles
+        <h2 className="text-lg font-semibold text-foreground">
+          Learning circles
         </h2>
         {total > circles.length && (
           <Button variant="outline" size="sm" className="ml-auto" asChild>
@@ -49,8 +49,8 @@ export function IgLearningCircles({ igId }: { igId: string }) {
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Skeleton className="h-44 rounded-[22px]" />
-          <Skeleton className="h-44 rounded-[22px]" />
+          <Skeleton className="h-52 rounded-2xl" />
+          <Skeleton className="h-52 rounded-2xl" />
         </div>
       ) : isError ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -68,9 +68,7 @@ export function IgLearningCircles({ igId }: { igId: string }) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {circles.map((circle) => (
-            <div key={circle.id} className="min-w-0">
-              <CircleCard circle={circle} />
-            </div>
+            <CircleCard key={circle.id} circle={circle} />
           ))}
         </div>
       )}

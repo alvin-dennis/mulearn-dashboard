@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
   CompanyStatusGuard,
   JOB_SORT_DEFAULT,
@@ -29,7 +29,7 @@ export function CompanyJobsPageClient() {
   const [sortBy, setSortBy] = useState<JobSortValue>(JOB_SORT_DEFAULT);
   const debouncedSearch = useDebounce(search, 300);
 
-  const { data, isLoading, isError, error } = useJobs({
+  const { data, isLoading, isError, error, refetch } = useJobs({
     pageIndex: page,
     perPage: JOBS_DEFAULT_PAGE_SIZE,
     search: debouncedSearch || undefined,
@@ -59,7 +59,7 @@ export function CompanyJobsPageClient() {
 
   return (
     <CompanyStatusGuard>
-      <div className="space-y-6 p-1">
+      <div className="space-y-6">
         <JobsPageHeader
           searchValue={search}
           onSearchChange={handleSearchChange}
@@ -77,16 +77,11 @@ export function CompanyJobsPageClient() {
 
         {/* Error */}
         {isError && !isLoading && (
-          <div className="flex min-h-[300px] flex-col items-center justify-center gap-4 rounded-xl border border-border bg-card/50 p-8">
-            <div className="rounded-full bg-destructive/10 p-3">
-              <AlertTriangle className="h-6 w-6 text-destructive" />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {process.env.NODE_ENV === "development" && error instanceof Error
-                ? error.message
-                : "Failed to load jobs. Please try again."}
-            </p>
-          </div>
+          <QueryErrorState
+            title="Couldn't load your jobs"
+            error={error}
+            onRetry={() => refetch()}
+          />
         )}
 
         {/* Empty state */}

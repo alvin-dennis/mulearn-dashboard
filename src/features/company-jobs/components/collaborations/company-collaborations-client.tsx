@@ -140,8 +140,7 @@ function PageControls({
       totalPages={totalPages}
       perPage={PAGE_SIZE}
       totalCount={data?.pagination.count}
-      handlePreviousClick={() => onPage(Math.max(1, page - 1))}
-      handleNextClick={() => onPage(Math.min(totalPages, page + 1))}
+      onPageChange={onPage}
     />
   );
 }
@@ -169,30 +168,24 @@ export function CompanyCollaborationsPageClient() {
 
   return (
     <div className="space-y-6">
-      <div data-tour-id="page:company-collaborations:header">
-        <PageHeader
-          title="Collaborations"
-          description="Partner with campuses and interest groups on events, sponsorships, campus programmes and mentoring."
-          action={
-            <Button className="shrink-0" onClick={openCreate}>
-              <Plus aria-hidden="true" />
-              New collaboration
-            </Button>
-          }
-        />
-      </div>
+      <PageHeader
+        title="Collaborations"
+        description="Partner with campuses and interest groups on events, sponsorships, campus programmes and mentoring."
+        action={
+          <Button className="shrink-0" onClick={openCreate}>
+            <Plus aria-hidden="true" />
+            New collaboration
+          </Button>
+        }
+      />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as "mine" | "open")}>
-        <TabsList data-tour-id="page:company-collaborations:tabs">
+        <TabsList>
           <TabsTrigger value="mine">Your posts</TabsTrigger>
           <TabsTrigger value="open">Open posts</TabsTrigger>
         </TabsList>
 
-        <TabsContent
-          value="mine"
-          className="mt-4"
-          data-tour-id="page:company-collaborations:mine"
-        >
+        <TabsContent value="mine" className="mt-4">
           <Card>
             <CardHeader>
               <CardTitle>Your posts</CardTitle>
@@ -211,7 +204,7 @@ export function CompanyCollaborationsPageClient() {
                     size="sm"
                     className="rounded-2xl border border-dashed"
                     title="No collaborations yet"
-                    description="Post your first collaboration to reach campuses and interest groups on muLearn."
+                    description="Post your first collaboration to reach campuses and interest groups on µLearn."
                     action={
                       <Button variant="outline" onClick={openCreate}>
                         <Plus aria-hidden="true" />
@@ -378,11 +371,11 @@ export function CompanyCollaborationsPageClient() {
           if (!open) setWithdrawing(null);
         }}
         variant="destructive"
-        title="Withdraw this collaboration?"
+        title={`Withdraw ${withdrawing?.title ?? "this collaboration"}?`}
         description={
           withdrawing?.status === "PENDING"
-            ? `"${withdrawing.title}" will be withdrawn and the invited campus or IG can no longer respond.`
-            : `"${withdrawing?.title ?? ""}" will be removed from the open posts campuses and IGs can see.`
+            ? "The campus or interest group you invited can no longer respond."
+            : "Campuses and interest groups will no longer see it in open posts."
         }
         confirmLabel="Withdraw"
         isPending={withdraw.isPending}

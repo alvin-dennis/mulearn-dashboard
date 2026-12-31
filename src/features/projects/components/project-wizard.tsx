@@ -296,7 +296,14 @@ export function ProjectWizard({
         open={open}
         onOpenChange={(next) => (!next ? requestClose() : null)}
       >
-        <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none border-0 sm:h-[92dvh] sm:w-[94vw] sm:max-w-[900px] sm:rounded-2xl sm:border">
+        <DialogContent
+          // Start in the first field, not on the "Details" step.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            form.setFocus("title");
+          }}
+          className="flex h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none border-0 sm:h-[92dvh] sm:w-[94vw] sm:max-w-[900px] sm:rounded-2xl sm:border"
+        >
           <DialogHeader className="pb-2">
             <DialogTitle>
               {showSuccess
@@ -327,17 +334,13 @@ export function ProjectWizard({
                         onClick={() => setCurrentStep(stepIndex)}
                         className="group flex cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant={
-                            isActive || isCompleted ? "default" : "secondary"
-                          }
+                        <span
                           className={cn(
-                            "pointer-events-none",
-                            isActive
-                              ? "ring-2 ring-brand-blue ring-offset-2"
-                              : undefined,
+                            "flex size-8 shrink-0 items-center justify-center rounded-full",
+                            isActive || isCompleted
+                              ? "bg-brand-blue text-on-brand"
+                              : "bg-muted text-muted-foreground",
+                            isActive && "ring-2 ring-brand-blue ring-offset-2",
                           )}
                         >
                           {isCompleted ? (
@@ -345,7 +348,7 @@ export function ProjectWizard({
                           ) : (
                             <Icon className="h-3.5 w-3.5" />
                           )}
-                        </Button>
+                        </span>
                         <div className="min-w-0 pt-1">
                           <p
                             className={cn(
@@ -420,7 +423,7 @@ export function ProjectWizard({
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
                             Edit your project to add team members — search
-                            µLearn users by name or MUID, or add external
+                            µLearn users by name or muid, or add external
                             contributors.
                           </p>
                         </div>
@@ -442,29 +445,33 @@ export function ProjectWizard({
                 <section className="space-y-6">
                   <div>
                     <h2 className="text-base font-semibold">Project Details</h2>
-                    <p className="text-[13px] text-muted-foreground mt-0.5">
+                    <p className="text-sm text-muted-foreground mt-0.5">
                       Give your project a name and describe what it does.
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[13px] font-medium">
+                    <Label
+                      htmlFor="project-title"
+                      className="text-sm font-medium"
+                    >
                       Title <span className="text-destructive">*</span>
                     </Label>
                     <Input
+                      id="project-title"
                       className="rounded-xl border-border bg-background"
                       placeholder="e.g. My Awesome Project"
                       {...form.register("title")}
                     />
                     {form.formState.errors.title?.message && (
-                      <p className="text-[12px] text-destructive">
+                      <p className="text-xs text-destructive">
                         {form.formState.errors.title.message}
                       </p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[13px] font-medium">
+                    <Label className="text-sm font-medium">
                       Description <span className="text-destructive">*</span>
                     </Label>
                     <Controller
@@ -480,7 +487,7 @@ export function ProjectWizard({
                             error={form.formState.errors.description?.message}
                           />
                           <p
-                            className={`text-[12px] ${
+                            className={`text-xs ${
                               field.value.trim().length < 50
                                 ? "text-muted-foreground"
                                 : "text-success"
@@ -494,9 +501,7 @@ export function ProjectWizard({
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[13px] font-medium">
-                      Visibility
-                    </Label>
+                    <Label className="text-sm font-medium">Visibility</Label>
                     <Select
                       value={selectedStatus}
                       onValueChange={(val) =>
@@ -525,21 +530,21 @@ export function ProjectWizard({
                 <section className="space-y-6">
                   <div>
                     <h2 className="text-base font-semibold">Media & Links</h2>
-                    <p className="text-[13px] text-muted-foreground mt-0.5">
+                    <p className="text-sm text-muted-foreground mt-0.5">
                       Add a logo, screenshots, project links, and relevant
                       skills.
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[13px] font-medium">Logo</Label>
+                    <Label className="text-sm font-medium">Logo</Label>
                     <Input
                       type="file"
                       accept="image/*"
                       className="rounded-xl"
                       onChange={handleLogoChange}
                     />
-                    <p className="text-[12px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {logo
                         ? `Selected: ${logo.name}`
                         : `Square image recommended · ${MAX_IMAGE_UPLOAD_LABEL} · JPG, PNG, WebP`}
@@ -547,9 +552,7 @@ export function ProjectWizard({
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[13px] font-medium">
-                      Screenshots
-                    </Label>
+                    <Label className="text-sm font-medium">Screenshots</Label>
 
                     {/* Existing screenshots when editing */}
                     {project?.images &&
@@ -579,7 +582,7 @@ export function ProjectWizard({
                         {images.map((file) => (
                           <div
                             key={`${file.name}-${file.lastModified}`}
-                            className="relative aspect-video rounded-lg overflow-hidden border bg-muted group"
+                            className="relative aspect-video rounded-lg overflow-hidden border bg-muted"
                           >
                             {/* biome-ignore lint/performance/noImgElement: local blob preview URL, not eligible for next/image */}
                             <img
@@ -596,7 +599,8 @@ export function ProjectWizard({
                                   prev.filter((f) => f !== file),
                                 )
                               }
-                              className="absolute top-1 right-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                              aria-label={`Remove ${file.name}`}
+                              className="absolute top-1 right-1"
                             >
                               <X className="h-3 w-3" />
                             </Button>
@@ -606,7 +610,7 @@ export function ProjectWizard({
                     )}
 
                     {/* Upload trigger */}
-                    <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary">
                       <ImagePlus className="h-4 w-4 shrink-0" />
                       <span>
                         {images.length > 0
@@ -626,7 +630,7 @@ export function ProjectWizard({
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[13px] font-medium">
+                    <Label className="text-sm font-medium">
                       Links <span className="text-destructive">*</span>
                     </Label>
                     <Controller
@@ -639,7 +643,7 @@ export function ProjectWizard({
                             onChange={field.onChange}
                           />
                           <p
-                            className={`text-[12px] ${
+                            className={`text-xs ${
                               field.value.length < 2
                                 ? "text-muted-foreground"
                                 : "text-success"
@@ -653,7 +657,7 @@ export function ProjectWizard({
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[13px] font-medium">Skills</Label>
+                    <Label className="text-sm font-medium">Skills</Label>
                     <Controller
                       control={form.control}
                       name="skill_ids"
@@ -671,14 +675,14 @@ export function ProjectWizard({
                 <section className="space-y-6">
                   <div>
                     <h2 className="text-base font-semibold">Team Members</h2>
-                    <p className="text-[13px] text-muted-foreground mt-0.5">
+                    <p className="text-sm text-muted-foreground mt-0.5">
                       Manage the people collaborating on this project.
                     </p>
                   </div>
                   {isEditing && (onAddLinkedMember || onAddExternalMember) ? (
                     <>
                       <div className="space-y-2">
-                        <Label className="text-[13px] font-medium block">
+                        <Label className="text-sm font-medium block">
                           Current Members
                         </Label>
                         <MemberList
@@ -693,7 +697,7 @@ export function ProjectWizard({
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-[13px] font-medium block">
+                        <Label className="text-sm font-medium block">
                           Add Members
                         </Label>
                         <ProjectMemberPicker
@@ -735,7 +739,7 @@ export function ProjectWizard({
                 <section className="space-y-6">
                   <div>
                     <h2 className="text-base font-semibold">Review & Submit</h2>
-                    <p className="text-[13px] text-muted-foreground mt-0.5">
+                    <p className="text-sm text-muted-foreground mt-0.5">
                       Double-check your project details before saving.
                     </p>
                   </div>
@@ -819,7 +823,7 @@ export function ProjectWizard({
 
                   {watchedValues.description && (
                     <div className="space-y-2">
-                      <Label className="text-[13px] font-medium block">
+                      <Label className="text-sm font-medium block">
                         Description Preview
                       </Label>
                       <div className="rounded-xl border p-4 max-h-60 overflow-y-auto">
@@ -874,7 +878,8 @@ export function ProjectWizard({
         open={confirmCloseOpen}
         onOpenChange={setConfirmCloseOpen}
         title={`Discard ${isEditing ? "changes" : "new project"}?`}
-        description="All entered information will be lost."
+        description="Everything you entered will be lost."
+        variant="warning"
         confirmLabel="Discard"
         onConfirm={() => {
           setConfirmCloseOpen(false);

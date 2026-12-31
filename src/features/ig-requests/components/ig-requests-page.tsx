@@ -1,15 +1,15 @@
 "use client";
 
-import { format } from "date-fns";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
-import Modal from "@/components/dashboard/table/Modal";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table, { type Data } from "@/components/dashboard/table/Table";
 import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
-import { useDebounce } from "@/hooks/use-debounce";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageHeader } from "@/components/ui/page-header";
+import { formatShortDate } from "@/lib/datetime";
 import { useDeleteIGRequest, useIGRequestsList } from "../hooks";
 import type { IGStatus } from "../schemas";
 import { IGRequestFormDialog } from "./ig-request-form-dialog";
@@ -36,20 +36,23 @@ export function IGRequestsPage() {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 300);
   const [status, setStatus] = useState("");
   const [sortBy, setSortBy] = useState("");
 
   const { data, isLoading, error, refetch } = useIGRequestsList({
     page,
     perPage,
-    search: debouncedSearch,
+    search,
     status,
     sortBy,
   });
 
-  const { mutate: cancelRequest } = useDeleteIGRequest();
-  const [cancelId, setCancelId] = useState<string | null>(null);
+  const { mutate: cancelRequest, isPending: isCancelling } =
+    useDeleteIGRequest();
+  const [cancelTarget, setCancelTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const rows = (data?.response?.data as unknown as Data[]) || [];
   const hasAction = rows.some((row) => row.status === "requested");
@@ -62,38 +65,27 @@ export function IGRequestsPage() {
     } else {
       setSortBy(column);
     }
+    setPage(1);
   };
-
-  const handleNext = () => setPage((p) => p + 1);
-  const handlePrevious = () => setPage((p) => Math.max(1, p - 1));
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Interest Group Requests
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Propose and track new interest groups for your organization.
-          </p>
-        </div>
-        <div
-          className="shrink-0"
-          data-tour-id="page:company-ig-requests:new-request"
-        >
-          <IGRequestFormDialog />
-        </div>
-      </div>
+      <PageHeader
+        title="Interest group requests"
+        description="Suggest new interest groups for your organization and follow their progress."
+        action={
+          <div className="shrink-0">
+            <IGRequestFormDialog />
+          </div>
+        }
+      />
 
-      <div
-        data-tour-id="page:company-ig-requests:status-tabs"
-        className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-      >
+      <div className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {STATUS_TABS.map((tab) => (
           <Button
             key={tab.label}
             variant={status === tab.value ? "default" : "outline"}
+            aria-pressed={status === tab.value}
             onClick={() => {
               setStatus(tab.value);
               setPage(1);
@@ -106,23 +98,15 @@ export function IGRequestsPage() {
         ))}
       </div>
 
-      <div data-tour-id="page:company-ig-requests:search">
-        <TableTop
-          onSearchText={setSearch}
-          onPerPageNumber={setPerPage}
-          CSV={""}
-          perPage={perPage}
-          perPageOptions={[10, 20, 50, 100]}
-          searchPlaceholder="Search requests..."
-          searchSize="md"
-          searchPosition="left"
-        />
-      </div>
+      <TableTop
+        onSearchText={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        searchPlaceholder="Search requests"
+      />
 
-      <div
-        className="rounded-md bg-background"
-        data-tour-id="page:company-ig-requests:table"
-      >
+      <div className="rounded-md bg-background">
         <Table
           isLoading={isLoading}
           error={error}
@@ -143,7 +127,7 @@ export function IGRequestsPage() {
             if (column === "created_at") {
               return (
                 <span className="text-muted-foreground whitespace-nowrap">
-                  {format(new Date(String(row.created_at)), "MMM d, yyyy")}
+                  {formatShortDate(row.created_at as string | null)}
                 </span>
               );
             }
@@ -165,8 +149,14 @@ export function IGRequestsPage() {
                   variant="ghost"
                   size="icon"
                   className="text-muted-foreground hover:bg-muted hover:text-foreground"
-                  onClick={() => setCancelId(String(row.id))}
-                  title="Cancel Request"
+                  onClick={() =>
+                    setCancelTarget({
+                      id: String(row.id),
+                      name: String(row.name ?? ""),
+                    })
+                  }
+                  title="Cancel request"
+                  aria-label={`Cancel request: ${String(row.name ?? "")}`}
                 >
                   <Trash2 className="size-4" />
                 </Button>
@@ -179,6 +169,7 @@ export function IGRequestsPage() {
             columnOrder={columnOrder}
             onIconClick={handleSort}
             action={hasAction}
+            sort={sortBy}
           />
           {data?.response?.pagination ? (
             <Pagination
@@ -186,8 +177,12 @@ export function IGRequestsPage() {
               totalCount={data.response.pagination.count}
               currentPage={page}
               perPage={perPage}
-              handleNextClick={handleNext}
-              handlePreviousClick={handlePrevious}
+              onPageChange={setPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setPage(1);
+              }}
+              perPageOptions={[10, 20, 50, 100]}
             />
           ) : (
             <div />
@@ -195,18 +190,21 @@ export function IGRequestsPage() {
         </Table>
       </div>
 
-      <Modal
-        isOpen={Boolean(cancelId)}
-        setIsOpen={(value) => {
-          if (!value) setCancelId(null);
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        onOpenChange={(open) => {
+          if (!open) setCancelTarget(null);
         }}
-        id={cancelId ?? ""}
-        heading="Cancel IG Request"
-        content="Are you sure you want to cancel this Interest Group request? This action cannot be undone."
-        type="error"
-        click={async (id) => {
-          cancelRequest(String(id), {
-            onSuccess: () => setCancelId(null),
+        variant="destructive"
+        title={`Cancel the request for ${cancelTarget?.name || "this group"}?`}
+        description="It won't be reviewed any more. This can't be undone, but you can send a new request."
+        confirmLabel="Cancel request"
+        cancelLabel="Keep request"
+        isPending={isCancelling}
+        onConfirm={() => {
+          if (!cancelTarget) return;
+          cancelRequest(cancelTarget.id, {
+            onSuccess: () => setCancelTarget(null),
           });
         }}
       />

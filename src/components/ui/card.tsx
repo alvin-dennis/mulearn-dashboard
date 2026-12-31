@@ -1,3 +1,4 @@
+import { Slot } from "@radix-ui/react-slot";
 import type * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -28,11 +29,20 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+/** An h2. Use `asChild` with an h1 where the card title is the page title. */
+function CardTitle({
+  className,
+  asChild = false,
+  ...props
+}: React.ComponentProps<"h2"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot : "h2";
   return (
-    <div
+    <Comp
       data-slot="card-title"
-      className={cn("leading-none font-semibold tracking-tight", className)}
+      className={cn(
+        "text-base leading-tight font-semibold tracking-tight",
+        className,
+      )}
       {...props}
     />
   );

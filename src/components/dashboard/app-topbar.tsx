@@ -4,11 +4,10 @@ import { LogOut, Settings, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,8 +23,8 @@ import { useCompanyProfile } from "@/features/company-jobs/hooks";
 import { PersonaSwitcher } from "@/features/mentor/components/persona-switcher";
 import { GameProgressBar } from "@/features/mujourney/components/GameProgressBar";
 import { NotificationPopover } from "@/features/notification";
-import { authStore, ROLES } from "@/lib/auth";
-import { useUIStore } from "@/stores/ui-store";
+import { useLogout } from "@/hooks/use-logout";
+import { ROLES } from "@/lib/auth";
 
 function getInitials(name: string) {
   return name
@@ -38,7 +37,6 @@ function getInitials(name: string) {
 
 export function AppTopbar() {
   const [mounted, setMounted] = useState(false);
-  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
   const { data, isLoading, dataUpdatedAt } = useUserInfo();
   const { resolvedTheme } = useTheme();
 
@@ -46,23 +44,7 @@ export function AppTopbar() {
     setMounted(true);
   }, []);
 
-  const handleLogout = useCallback(async () => {
-    try {
-      // Clear cookies server-side first: the HttpOnly refreshToken can't be removed
-      // by client js-cookie, and if it lingers the proxy refreshes a new accessToken
-      // and bounces /login back to /dashboard.
-      await fetch("/api/auth/logout", { method: "POST" });
-    } catch {
-      toast.error("Couldn't reach the server, logging out locally");
-    } finally {
-      await authStore.clearTokens();
-      useUIStore.getState().resetUI();
-      setIsLogoutDialogOpen(false);
-      toast.success("Logged out successfully");
-      // Hard redirect so the proxy re-evaluates with the cookies actually gone.
-      window.location.href = "/login";
-    }
-  }, []);
+  const handleLogout = useLogout();
 
   // Company accounts: show the company profile (name + logo) in the topbar,
   // not the logged-in creator's personal details. Gated so the company
@@ -70,6 +52,10 @@ export function AppTopbar() {
   const isCompany = data?.roles?.includes(ROLES.COMPANY) ?? false;
   const isMentor = data?.roles?.includes(ROLES.MENTOR) ?? false;
   const { profile: companyProfile } = useCompanyProfile({ enabled: isCompany });
+  const companyStatus = isCompany ? companyProfile?.status : undefined;
+  // The karma bar is for learners; these roles aren't here to level up.
+  const hasNonLearnerRole =
+    isCompany || isMentor || (data?.roles?.includes(ROLES.ENABLER) ?? false);
 
   const displayName =
     isCompany && companyProfile?.name ? companyProfile.name : data?.full_name;
@@ -82,7 +68,7 @@ export function AppTopbar() {
   const displaySubtitle = isCompany ? "Company" : (data?.muid ?? "");
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-[50] h-17 bg-background border-b border-border flex items-center pl-4 pr-2 md:pr-3 justify-between gap-4">
+    <header className="fixed top-0 left-0 right-0 z-[50] h-17 bg-background border-b border-border flex items-center px-4 md:pr-6 justify-between gap-2 sm:gap-4">
       <div className="flex items-center gap-2">
         <SidebarTrigger className="rounded-full w-9 h-9 text-muted-foreground" />
         <Link href="/dashboard" className="flex items-center">
@@ -92,7 +78,7 @@ export function AppTopbar() {
                 ? "/logo-dark.webp"
                 : "/logo.webp"
             }
-            alt="μLearn"
+            alt="µLearn"
             width={100}
             height={32}
             priority
@@ -103,9 +89,15 @@ export function AppTopbar() {
       </div>
 
       <div className="flex items-center gap-2">
-        <div className="hidden md:flex">
-          <GameProgressBar />
-        </div>
+        {mounted && data && !hasNonLearnerRole && <GameProgressBar />}
+        {companyStatus && (
+          <Badge
+            variant={companyStatus === "verified" ? "success" : "warning"}
+            className="hidden sm:inline-flex"
+          >
+            {companyStatus === "verified" ? "Verified" : "Not verified yet"}
+          </Badge>
+        )}
         {mounted && isMentor && <PersonaSwitcher />}
         <ThemeToggle />
         {/* Signed-in users only: its queries are private, and a 401 for a
@@ -158,10 +150,7 @@ export function AppTopbar() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => setIsLogoutDialogOpen(true)}
-                className="text-destructive focus:text-destructive"
-              >
+              <DropdownMenuItem onSelect={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
                 Logout
               </DropdownMenuItem>
@@ -184,15 +173,6 @@ export function AppTopbar() {
           </div>
         )}
       </div>
-
-      <ConfirmDialog
-        open={isLogoutDialogOpen}
-        onOpenChange={setIsLogoutDialogOpen}
-        title="Logout"
-        description="Are you sure you want to log out?"
-        onConfirm={handleLogout}
-        confirmLabel="Logout"
-      />
     </header>
   );
 }

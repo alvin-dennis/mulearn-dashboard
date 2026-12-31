@@ -17,6 +17,7 @@ import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { Textarea } from "@/components/ui/textarea";
 import {
   formatDateOnly,
+  formatDateWithTime,
   formatReviewMonth,
   formatTaskStatus,
   formatTeam,
@@ -121,7 +122,7 @@ function ReviewedBy({
     <p className="text-xs text-muted-foreground">
       Reviewed
       {reviewer && ` by ${reviewer.full_name} (${reviewer.muid})`}
-      {at && ` · ${new Date(at).toLocaleString()}`}
+      {at && ` · ${formatDateWithTime(at)}`}
     </p>
   );
 }
@@ -143,7 +144,7 @@ function DailyTimesheetDetails({
             {timesheet.user_name || "Unknown"}
           </span>
         </Field>
-        <Field label="MUID">
+        <Field label="muid">
           <span className="font-bold text-foreground text-sm">
             {timesheet.muid || "-"}
           </span>
@@ -155,15 +156,7 @@ function DailyTimesheetDetails({
         </Field>
         <Field label="Log Date">
           <span className="font-bold text-foreground text-sm">
-            {new Date(`${timesheet.entry_date}T00:00:00`).toLocaleDateString(
-              undefined,
-              {
-                weekday: "long",
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              },
-            )}
+            {formatDateOnly(timesheet.entry_date)}
           </span>
         </Field>
         <Field label="Team">
@@ -256,7 +249,7 @@ function MonthlyReviewDetails({
             {review.user_name || "Unknown"}
           </span>
         </Field>
-        <Field label="MUID">
+        <Field label="muid">
           <span className="font-bold text-foreground text-sm">
             {review.muid || "-"}
           </span>
@@ -389,7 +382,7 @@ function MonthlyReviewDetails({
         (review.review_note || review.reviewed_at) && (
           <div className="pt-3 border-t border-border/20 flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground block">
-              Council Review Note
+              Reviewer's note
             </span>
             {review.review_note && (
               <p className="p-2.5 bg-muted/20 border rounded-lg text-xs mt-1 text-muted-foreground leading-relaxed break-words">

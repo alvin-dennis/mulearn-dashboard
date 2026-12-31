@@ -50,14 +50,6 @@ export default function UrlShortenerView() {
   const totalPages = data?.pagination.totalPages ?? 0;
   const totalCount = data?.pagination.total ?? data?.pagination.count;
 
-  const handleNextClick = () => {
-    setCurrentPage((prev) => Math.min(prev + 1, totalPages || 1));
-  };
-
-  const handlePreviousClick = () => {
-    setCurrentPage((prev) => Math.max(prev - 1, 1));
-  };
-
   const handleSearch = (value: string) => {
     setCurrentPage(1);
     setSearch(value);
@@ -116,8 +108,11 @@ export default function UrlShortenerView() {
                 <Link2 className="size-3.5" />
                 URL Management
               </div>
-              <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                URL Shortener
+              <CardTitle
+                asChild
+                className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+              >
+                <h1>URL Shortener</h1>
               </CardTitle>
             </div>
             <Button
@@ -136,16 +131,7 @@ export default function UrlShortenerView() {
         <CardContent className="space-y-6 bg-transparent p-0">
           <TableTop
             onSearchText={handleSearch}
-            onPerPageNumber={handlePerPageNumber}
-            perPage={perPage}
-            perPageOptions={[5, 10, 20, 50, 100]}
-            CSV=""
             searchPlaceholder="Search URLs..."
-            searchSize="md"
-            searchPosition="right"
-            searchWrapperClassName="md:max-w-[780px]"
-            searchFieldWrapperClassName="lg:max-w-[460px]"
-            searchInputClassName="h-10 text-sm"
           />
           <Table
             rows={rows}
@@ -168,22 +154,24 @@ export default function UrlShortenerView() {
               }
             }}
             onDeleteClick={handleDeleteRow}
-            modalDeleteHeading="Delete"
+            modalDeleteHeading="Delete this short URL?"
             modalTypeContent="error"
-            modalDeleteContent="Are you sure you want to delete this short URL?"
+            modalDeleteContent="The link stops working everywhere it's been shared. This can't be undone."
           >
             <THead
               columnOrder={[...COLUMNS]}
               onIconClick={handleSortChange}
               action
+              sort={sort}
             />
             <div>
               {!isLoading && (
                 <Pagination
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  handleNextClick={handleNextClick}
-                  handlePreviousClick={handlePreviousClick}
+                  onPageChange={setCurrentPage}
+                  onPerPageChange={handlePerPageNumber}
+                  perPageOptions={[5, 10, 20, 50, 100]}
                   perPage={perPage}
                   totalCount={totalCount}
                 />

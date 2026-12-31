@@ -9,14 +9,15 @@
 
 "use client";
 
-import { ArrowLeft, Search } from "lucide-react";
-import Link from "next/link";
+import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
   Select,
   SelectContent,
@@ -57,14 +58,12 @@ export function IgCircleList({ igId }: { igId: string }) {
   if (paging.filterKey !== filterKey) setPaging({ filterKey, page: 1 });
 
   const { data: igData } = useInterestGroupsList();
-  const { data, isLoading, isError, isPlaceholderData, refetch } = useCircles(
-    search,
-    page,
-    { status, ig: igId },
-  );
+  const { data, isLoading, isError, error, isPlaceholderData, refetch } =
+    useCircles(search, page, { status, ig: igId });
 
   const interestGroups = igData?.interestGroup ?? [];
-  const igName = interestGroups.find((group) => group.id === igId)?.name;
+  const group = interestGroups.find((item) => item.id === igId);
+  const igName = group?.name;
   const circles = data?.circles ?? [];
   const pagination = data?.pagination;
   // Joining can empty the last page; the backend then answers with the new last.
@@ -72,36 +71,33 @@ export function IgCircleList({ igId }: { igId: string }) {
   const isFiltered = Boolean(search || status);
 
   return (
-    <div className="w-full space-y-6 py-6 sm:py-8">
-      <Button
-        variant="ghost"
-        className="group gap-2 text-muted-foreground hover:text-foreground"
-        asChild
-      >
-        <Link href={`/dashboard/interest-groups/${igId}`}>
-          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-          Back to {igName ?? "Interest Group"}
-        </Link>
-      </Button>
+    <div className="w-full space-y-6">
+      <BackLink href={`/dashboard/interest-groups/${igId}`}>
+        {igName ?? "interest group"}
+      </BackLink>
 
       <PageHeader
-        title="Learning Circles"
+        title={
+          <>
+            Learning <span className="text-brand-blue">Circles</span>
+          </>
+        }
         description={
           igName ? `Circles in ${igName}` : "Circles in this interest group"
         }
       />
 
       <div className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
               aria-label="Search circles"
-              placeholder="Search circles by name…"
+              placeholder="Search circles by name"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-12 rounded-xl bg-card pl-11"
+              className="h-10 rounded-full pl-9"
             />
           </div>
           <Select
@@ -114,14 +110,14 @@ export function IgCircleList({ igId }: { igId: string }) {
           >
             <SelectTrigger
               aria-label="Interest group"
-              className="h-12 w-full rounded-xl bg-card sm:w-60"
+              className="w-60 max-w-full rounded-full data-[size=default]:h-10"
             >
               <SelectValue>{igName ?? "Interest group"}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {interestGroups.map((group) => (
-                <SelectItem key={group.id} value={group.id}>
-                  {group.name}
+              {interestGroups.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -145,28 +141,24 @@ export function IgCircleList({ igId }: { igId: string }) {
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {["a", "b", "c", "d", "e", "f"].map((key) => (
-            <Skeleton key={key} className="h-44 rounded-[22px]" />
+            <Skeleton key={key} className="h-52 rounded-2xl" />
           ))}
         </div>
       ) : isError ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-10 text-center">
-          <p className="text-sm text-muted-foreground">
-            Couldn't load learning circles.
-          </p>
-          <Button variant="outline" onClick={() => refetch()}>
-            Try again
-          </Button>
-        </div>
+        <QueryErrorState
+          title="Couldn't load circles"
+          error={error}
+          onRetry={() => refetch()}
+        />
       ) : circles.length === 0 ? (
         <StateDisplay
           variant="no-results"
           size="sm"
-          className="rounded-2xl border border-border bg-card"
-          title={isFiltered ? undefined : "No Learning Circles Yet"}
+          title={isFiltered ? "No matching circles" : "No learning circles yet"}
           description={
             isFiltered
-              ? undefined
-              : "This interest group doesn't have any learning circles yet."
+              ? "Try a different name or filter."
+              : "This interest group doesn't have any circles yet."
           }
           action={
             isFiltered ? (
@@ -187,9 +179,12 @@ export function IgCircleList({ igId }: { igId: string }) {
           className={`grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${isPlaceholderData ? "opacity-60" : ""}`}
         >
           {circles.map((circle) => (
-            <div key={circle.id} className="min-w-0">
-              <CircleCard circle={circle} hideJoin={status === "joined"} />
-            </div>
+            <CircleCard
+              key={circle.id}
+              circle={circle}
+              cluster={group?.category}
+              hideJoin={status === "joined"}
+            />
           ))}
         </div>
       )}
@@ -203,15 +198,7 @@ export function IgCircleList({ igId }: { igId: string }) {
           currentPageCount={circles.length}
           // Until the new results load, the totals belong to the previous query.
           disabled={isPlaceholderData}
-          handlePreviousClick={() =>
-            setPaging({ filterKey, page: Math.max(1, currentPage - 1) })
-          }
-          handleNextClick={() =>
-            setPaging({
-              filterKey,
-              page: Math.min(pagination.totalPages, currentPage + 1),
-            })
-          }
+          onPageChange={(next) => setPaging({ filterKey, page: next })}
         />
       )}
     </div>

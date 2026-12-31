@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chipColor } from "@/lib/chip-colors";
+import { formatShortDate } from "@/lib/datetime";
 
 export interface TaskDetailDialogTask {
   title: string;
@@ -184,9 +185,7 @@ export function TaskDetailDialog({
                 </div>
                 <div>
                   <span className="font-medium">Requested At:</span>{" "}
-                  {task.requested_at
-                    ? new Date(task.requested_at).toLocaleDateString()
-                    : "—"}
+                  {formatShortDate(task.requested_at)}
                 </div>
               </div>
             </>

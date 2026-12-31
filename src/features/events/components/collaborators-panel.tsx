@@ -121,6 +121,7 @@ export function CollaboratorsPanel({
               <Button
                 size="sm"
                 variant="outline"
+                aria-label={`Remove ${getCollabName(collab)}`}
                 onClick={() => setSelectedCollaborator(collab)}
               >
                 Remove
@@ -142,8 +143,9 @@ export function CollaboratorsPanel({
             setSelectedCollaborator(null);
           }
         }}
-        title="Remove collaborator"
-        description="This collaborator will be removed from the event."
+        variant="destructive"
+        title={`Remove ${selectedCollaborator ? getCollabName(selectedCollaborator) : "collaborator"}?`}
+        description="They will no longer be a collaborator on this event."
         onConfirm={() => {
           if (selectedCollaborator) {
             const removedLabel = `${getCollabName(selectedCollaborator)} removed from collaborators`;

@@ -3,9 +3,11 @@
 import {
   CheckCircle,
   Copy,
+  CornerDownRight,
   MapPin,
   Pencil,
   Plus,
+  Repeat,
   Star,
   Trash,
   Users,
@@ -36,14 +38,18 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { usePersonaCurrent } from "@/features/mentor/hooks/use-persona";
+import { useTaskIgDropdown } from "@/features/mentor/tasks/hooks/use-mentor-tasks";
 import { usePermissions } from "@/hooks/use-permissions";
 import { ASSOCIATE_MANAGEMENT_ROLES } from "@/lib/auth/roles";
+import { formatDateTime } from "@/lib/datetime";
 import {
   useCompleteSession,
   useDeleteSession,
   usePendingSessions,
   useSessions,
 } from "../hooks/use-sessions";
+import { scopeOptions } from "../lib/session-scope";
 import type { Session } from "../schemas";
 import { ApproveSessionDialog } from "./approve-session-dialog";
 import { IncomingRequestsList } from "./incoming-requests-list";
@@ -80,7 +86,7 @@ function SessionActions({
   onComplete: (s: Session) => void;
   onApprove: (s: Session, action: "approve" | "reject") => void;
   onKarma: (s: Session) => void;
-  onDelete: (id: string) => void;
+  onDelete: (s: Session) => void;
 }) {
   const status = session.status || "PENDING_APPROVAL";
   const { meetingUrl, mapUrl } = getSessionAccess(
@@ -202,7 +208,7 @@ function SessionActions({
             variant="plain-destructive"
             size="icon"
             className="h-8 w-8"
-            onClick={() => onDelete(session.id)}
+            onClick={() => onDelete(session)}
           >
             <Trash className="w-4 h-4" />
           </Button>
@@ -282,16 +288,18 @@ function SessionCells({
             {!session.parent_session_id ? (
               <Badge
                 variant="outline"
-                className="h-4 border-brand-blue/20 bg-brand-blue/10 px-1 py-0 text-[10px] text-brand-blue"
+                className="h-5 border-brand-blue/20 bg-brand-blue/10 px-2 py-0 text-xs text-brand-blue"
               >
-                <span className="mr-1">🔄</span> Series Parent
+                <Repeat className="mr-1 size-3" aria-hidden="true" />
+                Repeating series
               </Badge>
             ) : (
               <Badge
                 variant="outline"
-                className="h-4 px-1 py-0 text-[10px] text-muted-foreground"
+                className="h-5 px-2 py-0 text-xs text-muted-foreground"
               >
-                ↳ Series Child
+                <CornerDownRight className="mr-1 size-3" aria-hidden="true" />
+                Part of a series
               </Badge>
             )}
           </div>
@@ -310,7 +318,7 @@ function SessionCells({
     return (
       <span className="text-sm text-muted-foreground">
         {session.starts_at
-          ? new Date(session.starts_at).toLocaleString()
+          ? formatDateTime(session.starts_at)
           : "Not scheduled"}
       </span>
     );
@@ -362,7 +370,7 @@ function SessionTable({
   onComplete: (s: Session) => void;
   onApprove: (s: Session, action: "approve" | "reject") => void;
   onKarma: (s: Session) => void;
-  onDelete: (id: string) => void;
+  onDelete: (s: Session) => void;
 }) {
   if (isLoading) {
     return (
@@ -432,8 +440,7 @@ function SessionTable({
         <Pagination
           currentPage={pageIndex}
           totalPages={totalPages}
-          handleNextClick={() => onPageChange(pageIndex + 1)}
-          handlePreviousClick={() => onPageChange(pageIndex - 1)}
+          onPageChange={onPageChange}
           perPage={10}
           totalCount={totalCount}
         />
@@ -462,7 +469,17 @@ export function SessionsPage() {
     action: "approve" | "reject";
   } | null>(null);
   const [karmaSession, setKarmaSession] = useState<Session | null>(null);
-  const [deleteSessionId, setDeleteSessionId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Session | null>(null);
+
+  // The top bar already loads the persona and the create form the groups, so
+  // `false` only reads the cached persona. Unknown means not blocked.
+  const { data: persona } = usePersonaCurrent(false);
+  const { data: myIgs } = useTaskIgDropdown();
+  const hasNoScope =
+    !!persona &&
+    !!myIgs &&
+    myIgs.length === 0 &&
+    scopeOptions(persona.available_scopes ?? []).length === 0;
 
   // Server-side status filter for Upcoming tab (SCHEDULED)
   const {
@@ -506,25 +523,37 @@ export function SessionsPage() {
     onApprove: (s: Session, action: "approve" | "reject") =>
       setApproveState({ session: s, action }),
     onKarma: setKarmaSession,
-    onDelete: setDeleteSessionId,
+    onDelete: setDeleteTarget,
   };
 
   return (
     <TooltipProvider delayDuration={200}>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="text-2xl font-bold">Sessions</h1>
-          <Button
-            onClick={() => setCreateOpen(true)}
-            data-tour-id="page:mentor-sessions:new-session"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Session
-          </Button>
+          <div className="flex flex-col items-start gap-1 sm:items-end">
+            <Button
+              onClick={() => setCreateOpen(true)}
+              disabled={hasNoScope}
+              aria-describedby={hasNoScope ? "new-session-hint" : undefined}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Session
+            </Button>
+            {hasNoScope && (
+              <p
+                id="new-session-hint"
+                className="max-w-xs text-xs text-muted-foreground sm:text-right"
+              >
+                You don't mentor an interest group, campus or company yet. Ask a
+                µLearn admin to assign you to one.
+              </p>
+            )}
+          </div>
         </div>
 
         <Tabs defaultValue={defaultTab}>
-          <TabsList data-tour-id="page:mentor-sessions:tabs">
+          <TabsList>
             <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
             <TabsTrigger value="all">All Sessions</TabsTrigger>
             <TabsTrigger value="requests">Student Requests</TabsTrigger>
@@ -540,11 +569,7 @@ export function SessionsPage() {
             )}
           </TabsList>
 
-          <TabsContent
-            value="upcoming"
-            className="mt-4"
-            data-tour-id="page:mentor-sessions:upcoming"
-          >
+          <TabsContent value="upcoming" className="mt-4">
             <SessionTable
               sessions={upcomingResult?.data}
               isLoading={upcomingLoading}
@@ -587,11 +612,7 @@ export function SessionsPage() {
             </TabsContent>
           )}
 
-          <TabsContent
-            value="requests"
-            className="mt-4"
-            data-tour-id="page:mentor-sessions:requests"
-          >
+          <TabsContent value="requests" className="mt-4">
             <IncomingRequestsList />
           </TabsContent>
         </Tabs>
@@ -621,10 +642,13 @@ export function SessionsPage() {
         <ConfirmDialog
           open={!!completeTarget}
           onOpenChange={(v) => !v && setCompleteTarget(null)}
-          title="Mark Session as Completed"
-          description={`Are you sure you want to mark "${completeTarget?.title}" as completed? This will update attendance and contributed minutes.`}
-          confirmLabel="Mark Complete"
-          cancelLabel="Cancel"
+          title={
+            completeTarget
+              ? `Mark ${completeTarget.title} as completed?`
+              : "Mark this session as completed?"
+          }
+          description="This updates attendance and contributed minutes."
+          confirmLabel="Mark complete"
           variant="success"
           isPending={isCompleting}
           onConfirm={() => {
@@ -636,17 +660,20 @@ export function SessionsPage() {
           }}
         />
         <ConfirmDialog
-          open={!!deleteSessionId}
-          onOpenChange={(v) => !v && setDeleteSessionId(null)}
-          title="Delete Session"
-          description="Are you sure you want to delete this session? This action cannot be undone."
-          confirmLabel="Delete"
-          cancelLabel="Cancel"
+          open={!!deleteTarget}
+          onOpenChange={(v) => !v && setDeleteTarget(null)}
+          title={
+            deleteTarget
+              ? `Delete ${deleteTarget.title}?`
+              : "Delete this session?"
+          }
+          description="The session disappears for you and everyone invited. This can't be undone."
+          variant="destructive"
           isPending={isDeleting}
           onConfirm={() => {
-            if (deleteSessionId) {
-              deleteSession(deleteSessionId, {
-                onSuccess: () => setDeleteSessionId(null),
+            if (deleteTarget) {
+              deleteSession(deleteTarget.id, {
+                onSuccess: () => setDeleteTarget(null),
               });
             }
           }}

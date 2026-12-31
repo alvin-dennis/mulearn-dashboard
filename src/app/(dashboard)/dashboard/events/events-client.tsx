@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { EventListItem } from "@/features/events";
 import {
@@ -27,7 +27,6 @@ function toSlug(s?: string | null) {
 }
 
 export function EventsPageClient() {
-  const router = useRouter();
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
@@ -187,62 +186,50 @@ export function EventsPageClient() {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <main className="flex-1 lc-fade-in">
-      {/* Sticky header */}
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border pt-6 pb-4 md:pt-8">
-        <h1 className="mb-4 text-2xl font-bold text-foreground md:text-3xl">
-          Events
-        </h1>
-      </div>
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="Events"
+        description="Workshops, jams and meetups across µLearn"
+      />
 
-      <div className="space-y-6 py-6">
-        <div data-tour-id="page:events:featured">
-          <FeaturedEventsCarousel />
+      <FeaturedEventsCarousel />
+
+      <EventsFilters
+        onSearch={handleSearch}
+        selectedCluster={selectedCluster}
+        onClusterChange={handleClusterChange}
+        selectedEventType={selectedEventType}
+        onEventTypeChange={handleEventTypeChange}
+        clusters={clusterList}
+        isLoadingClusters={isLoadingTypeScope}
+        eventTypes={eventTypeOptions}
+        isLoadingEventTypes={isLoadingTypeScope}
+        sortBy={sortBy}
+        onSortChange={handleSortChange}
+      />
+
+      {isLoading ? (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
         </div>
+      ) : (
+        <EventsGrid
+          events={filteredAndSortedEvents}
+          basePath="/dashboard/events"
+        />
+      )}
 
-        <div className="px-4 md:px-0" data-tour-id="page:events:filters">
-          <EventsFilters
-            onSearch={handleSearch}
-            selectedCluster={selectedCluster}
-            onClusterChange={handleClusterChange}
-            selectedEventType={selectedEventType}
-            onEventTypeChange={handleEventTypeChange}
-            clusters={clusterList}
-            isLoadingClusters={isLoadingTypeScope}
-            eventTypes={eventTypeOptions}
-            isLoadingEventTypes={isLoadingTypeScope}
-            sortBy={sortBy}
-            onSortChange={handleSortChange}
-          />
-        </div>
-
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Skeleton className="h-72 rounded-xl" />
-            <Skeleton className="h-72 rounded-xl" />
-            <Skeleton className="h-72 rounded-xl" />
-            <Skeleton className="h-72 rounded-xl" />
-          </div>
-        ) : (
-          <div data-tour-id="page:events:grid">
-            <EventsGrid
-              events={filteredAndSortedEvents}
-              onEventView={(event) =>
-                router.push(`/dashboard/events/${event.id}`)
-              }
-            />
-          </div>
-        )}
-
-        {pagination && (
-          <EventsPagination
-            pagination={pagination}
-            currentPage={currentPage}
-            onPageChange={handlePageChange}
-            currentCount={filteredAndSortedEvents.length}
-          />
-        )}
-      </div>
-    </main>
+      {pagination && (
+        <EventsPagination
+          pagination={pagination}
+          currentPage={currentPage}
+          onPageChange={handlePageChange}
+          currentCount={filteredAndSortedEvents.length}
+        />
+      )}
+    </div>
   );
 }

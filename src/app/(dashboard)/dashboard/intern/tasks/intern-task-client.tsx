@@ -14,6 +14,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { StateDisplay } from "@/components/ui/state-display";
 import {
+  formatDateOnly,
   formatTaskStatus,
   InternPageHeader,
   isSubmittedStatus,
@@ -71,17 +72,13 @@ export function InternTasksPageClient() {
   return (
     <div className="w-full space-y-6">
       <InternPageHeader
-        data-tour-id="page:intern-tasks:header"
         icon={CheckCircle2}
         iconTone="bg-success/10 text-success"
         title="Task Tracker"
-        description="View your assigned guild duties and update your progress."
+        description="See the tasks assigned to you and update your progress."
       />
 
-      <div
-        className="flex flex-col sm:flex-row items-center gap-4 bg-card/40 backdrop-blur-md border border-border/40 p-4 rounded-2xl shadow-md"
-        data-tour-id="page:intern-tasks:filters"
-      >
+      <div className="flex flex-col sm:flex-row items-center gap-4 bg-card/40 backdrop-blur-md border border-border/40 p-4 rounded-2xl shadow-md">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
           <Input
@@ -121,10 +118,7 @@ export function InternTasksPageClient() {
           <Spinner className="w-8 h-8 text-primary" />
         </div>
       ) : (
-        <div
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          data-tour-id="page:intern-tasks:board"
-        >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredTasks.map((task) => (
             <Card
               key={task.id}
@@ -136,12 +130,9 @@ export function InternTasksPageClient() {
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <TaskStateBadge task={task} />
                   {task.deadline && (
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground font-mono font-medium">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums font-medium">
                       <Clock className="w-3 h-3" />
-                      {new Date(task.deadline).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {formatDateOnly(task.deadline.slice(0, 10))}
                     </div>
                   )}
                 </div>
@@ -149,7 +140,7 @@ export function InternTasksPageClient() {
                   {task.title}
                 </CardTitle>
                 {task.hashtag && (
-                  <p className="text-xs font-mono text-brand-blue truncate">
+                  <p className="text-xs text-brand-blue truncate">
                     {task.hashtag}
                   </p>
                 )}

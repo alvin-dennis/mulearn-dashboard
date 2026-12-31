@@ -197,7 +197,7 @@ function CompanyProfileSidebar({
       {/* muLearn Credibility */}
       <div className="rounded-2xl bg-card p-4 shadow-sm">
         <h3 className="mb-3 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          muLearn Stats
+          µLearn Stats
         </h3>
         <div className="space-y-3">
           <div className="flex items-center justify-between">

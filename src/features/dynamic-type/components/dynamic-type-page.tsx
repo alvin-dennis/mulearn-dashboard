@@ -12,6 +12,7 @@
 import { Layers, Plus, UserCircle } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -44,26 +45,20 @@ export function DynamicTypePage() {
   return (
     <div className="space-y-6">
       {/* Page header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Manage Dynamic Types
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Configure which roles and users are assigned to which type
-            categories (e.g. "Campus Lead" → "Campus").
-          </p>
-        </div>
-        <Button
-          id="dynamic-type-create-btn"
-          onClick={() => setCreateOpen(true)}
-          className="shrink-0 w-full sm:w-auto"
-          aria-label="Create new mapping"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Create Mapping
-        </Button>
-      </div>
+      <PageHeader
+        title="Dynamic types"
+        description="Choose which roles and people belong to each type, for example Campus Lead in Campus."
+        action={
+          <Button
+            id="dynamic-type-create-btn"
+            onClick={() => setCreateOpen(true)}
+            className="shrink-0 w-full sm:w-auto"
+          >
+            <Plus className="size-4" />
+            Create mapping
+          </Button>
+        }
+      />
 
       {/* Tab navigation */}
       <div className="border-b">

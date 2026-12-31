@@ -41,7 +41,7 @@ export function EventsPagination({
   );
 
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="text-sm text-muted-foreground">
         Showing <span className="font-medium">{shownCount}</span> out of{" "}
         <span className="font-medium">{pagination.count}</span>

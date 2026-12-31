@@ -151,7 +151,7 @@ export function CourseCard({
             {course.hashtags.map((tag) => (
               <span
                 key={tag}
-                className={`text-[10px] px-2.5 py-1 rounded-full font-medium ${chipColor(tag)}`}
+                className={`text-xs px-2.5 py-1 rounded-full font-medium ${chipColor(tag)}`}
               >
                 {tag}
               </span>

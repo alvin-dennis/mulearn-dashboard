@@ -24,6 +24,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { formatMentorHours } from "@/features/mentor/lib/hours";
+import { formatShortDate } from "@/lib/datetime";
 import { useVerifyMentor } from "../hooks/use-mentor-verify";
 import type { MentorApplicationListItem } from "../schemas";
 
@@ -119,11 +120,7 @@ export function MentorVerifyDialog({
       .toUpperCase() || "M";
 
   const appliedAt = mentor?.created_at
-    ? new Date(mentor.created_at).toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      })
+    ? formatShortDate(mentor.created_at)
     : null;
 
   const expertise = mentor?.expertise

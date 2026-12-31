@@ -1,21 +1,22 @@
 "use client";
 
-import { format } from "date-fns";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import ReusableTable from "@/components/dashboard/table/Table";
+import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatShortDate } from "@/lib/datetime";
 import { useDeleteAchievement } from "../hooks/use-achievement-mutations";
 import { useAchievements } from "../hooks/use-achievements";
 import type { Achievement } from "../schemas";
@@ -140,21 +141,11 @@ export function AchievementsTable() {
       );
     }
     if (column === "created_at") {
-      const createdAt = row.created_at;
-      if (!createdAt)
-        return <span className="text-sm text-muted-foreground">—</span>;
-      try {
-        return (
-          <span className="text-sm text-muted-foreground">
-            {format(
-              new Date(createdAt as string | number | Date),
-              "dd MMM yyyy",
-            )}
-          </span>
-        );
-      } catch {
-        return <span className="text-sm text-muted-foreground">—</span>;
-      }
+      return (
+        <span className="text-sm text-muted-foreground">
+          {formatShortDate(row.created_at as string | null | undefined)}
+        </span>
+      );
     }
     return null;
   };
@@ -172,7 +163,7 @@ export function AchievementsTable() {
               data-testid={`edit-achievement-${row.id}`}
             >
               <Pencil className="h-4 w-4" />
-              <span className="sr-only">Edit</span>
+              <span className="sr-only">Edit {String(row.name)}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>Edit</TooltipContent>
@@ -187,7 +178,7 @@ export function AchievementsTable() {
               data-testid={`delete-achievement-${row.id}`}
             >
               <Trash2 className="h-4 w-4" />
-              <span className="sr-only">Delete</span>
+              <span className="sr-only">Delete {String(row.name)}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>Delete</TooltipContent>
@@ -198,58 +189,53 @@ export function AchievementsTable() {
 
   return (
     <div className="space-y-4" data-testid="achievements-table">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Achievements</h2>
-          <p className="text-sm text-muted-foreground">
-            Manage all achievements in the system.
-          </p>
-        </div>
-        <Button
-          onClick={openCreate}
-          data-testid="create-achievement-btn"
-          className="w-full sm:w-auto"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Create Achievement
-        </Button>
-      </div>
+      <PageHeader
+        title="Achievements"
+        description="Create, edit and delete achievements."
+      />
 
-      <div className="flex items-center py-4">
-        <Input
-          placeholder="Search achievements..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="max-w-sm"
+      <TableTop
+        onSearchText={setSearch}
+        searchPlaceholder="Search achievements"
+        action={
+          <Button onClick={openCreate} data-testid="create-achievement-btn">
+            <Plus className="size-4" />
+            Create achievement
+          </Button>
+        }
+      />
+
+      <ReusableTable
+        // biome-ignore lint/suspicious/noExplicitAny: third-party types
+        rows={filteredAndSorted as any}
+        isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
+        emptyMessage={
+          search
+            ? "No achievements match your search."
+            : "No achievements created yet."
+        }
+        page={1}
+        perPage={filteredAndSorted.length || 10}
+        columnOrder={COLUMN_ORDER}
+        id={["id"]}
+        customCellRender={customCellRender}
+        customActionRender={customActionRender}
+      >
+        <THead
+          columnOrder={COLUMN_ORDER}
+          onIconClick={handleSort}
+          action
+          sort={
+            sortConfig
+              ? `${sortConfig.direction === "desc" ? "-" : ""}${sortConfig.key}`
+              : undefined
+          }
         />
-      </div>
-
-      <div className="w-full overflow-x-auto">
-        <div className="min-w-[800px] w-full">
-          <ReusableTable
-            // biome-ignore lint/suspicious/noExplicitAny: third-party types
-            rows={filteredAndSorted as any}
-            isLoading={isLoading}
-            error={error}
-            onRetry={() => refetch()}
-            emptyMessage={
-              search
-                ? "No achievements match your search."
-                : "No achievements created yet."
-            }
-            page={1}
-            perPage={filteredAndSorted.length || 1}
-            columnOrder={COLUMN_ORDER}
-            id={["id"]}
-            customCellRender={customCellRender}
-            customActionRender={customActionRender}
-          >
-            <THead columnOrder={COLUMN_ORDER} onIconClick={handleSort} action />
-            <div />
-            <div />
-          </ReusableTable>
-        </div>
-      </div>
+        <div />
+        <div />
+      </ReusableTable>
 
       <AchievementFormDialog
         open={dialogOpen}
@@ -261,8 +247,8 @@ export function AchievementsTable() {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete Achievement"
-        description={`Are you sure you want to delete "${deleteTarget?.name}"? This action cannot be undone.`}
+        title={`Delete ${deleteTarget?.name ?? "achievement"}?`}
+        description="It will be removed from the achievements list for good. This can't be undone."
         onConfirm={handleDelete}
         isPending={deleteMutation.isPending}
         variant="destructive"

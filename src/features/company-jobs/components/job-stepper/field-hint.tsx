@@ -13,7 +13,7 @@
 import { cn } from "@/lib/utils";
 
 export function FieldHint({ children }: { children: React.ReactNode }) {
-  return <p className="mt-1 text-[11px] text-muted-foreground">{children}</p>;
+  return <p className="mt-1 text-xs text-muted-foreground">{children}</p>;
 }
 
 interface CharCountProps {
@@ -31,7 +31,7 @@ export function CharCount({ value, max, threshold = 0.7 }: CharCountProps) {
   return (
     <span
       className={cn(
-        "ml-auto shrink-0 text-[11px] tabular-nums",
+        "ml-auto shrink-0 text-xs tabular-nums",
         over ? "font-medium text-destructive" : "text-muted-foreground",
       )}
     >

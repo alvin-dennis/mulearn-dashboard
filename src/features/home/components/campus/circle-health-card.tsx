@@ -1,6 +1,9 @@
 import { Activity } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import { cn } from "@/lib/utils";
 import type { CampusCircleHealthItem } from "../../schemas/home.schema";
 
@@ -43,9 +46,23 @@ export function CircleHealthCard({ items, isLoading }: CircleHealthCardProps) {
               </div>
             ))}
           </div>
+        ) : !items || items.length === 0 ? (
+          <StateDisplay
+            variant="no-results"
+            size="sm"
+            titleAs="h3"
+            className="py-4"
+            title="No learning circles yet"
+            description="Circles started on your campus show up here with how active they are."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href="/dashboard/learning-circle">Open circles</Link>
+              </Button>
+            }
+          />
         ) : (
           <div className="space-y-0 max-h-[240px] overflow-y-auto pr-1">
-            {(items ?? []).map((item) => (
+            {items.map((item) => (
               <div
                 key={item.circle_id}
                 className="flex items-center justify-between border-b border-border py-3 last:border-b-0"
@@ -54,14 +71,14 @@ export function CircleHealthCard({ items, isLoading }: CircleHealthCardProps) {
                   <p className="text-sm font-semibold text-foreground">
                     {item.circle_name}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {item.member_count} members · {item.sessions_per_month}{" "}
                     sessions/month
                   </p>
                 </div>
                 <span
                   className={cn(
-                    "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                    "rounded-full px-2.5 py-0.5 text-xs font-semibold",
                     STATUS_STYLES[item.status],
                   )}
                 >

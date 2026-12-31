@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import {
   Dialog,
   DialogContent,
@@ -249,15 +250,12 @@ export function TaskReviewDialog({
                     {task.ig?.name || "—"}
                   </p>
                   {task.ig?.code && (
-                    <Badge variant="outline" className="text-[10px] font-mono">
+                    <Badge variant="outline" className="text-xs">
                       {task.ig.code}
                     </Badge>
                   )}
                   {task.ig?.category && (
-                    <Badge
-                      variant="secondary"
-                      className="text-[10px] capitalize"
-                    >
+                    <Badge variant="secondary" className="text-xs capitalize">
                       {task.ig.category}
                     </Badge>
                   )}
@@ -325,14 +323,14 @@ export function TaskReviewDialog({
                         <Label htmlFor="review-bonus-time" className="text-xs">
                           Bonus Deadline (optional)
                         </Label>
-                        <Input
+                        <CustomDateTimePicker
                           id="review-bonus-time"
-                          type="datetime-local"
+                          clearable
                           disabled={clearBonusTime}
                           value={bonusTime}
-                          onChange={(e) => {
-                            setBonusTime(e.target.value);
-                            if (e.target.value) setClearBonusTime(false);
+                          onChange={(value) => {
+                            setBonusTime(value);
+                            if (value) setClearBonusTime(false);
                           }}
                         />
                         <div className="flex items-center gap-2 pt-1">

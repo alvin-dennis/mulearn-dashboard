@@ -15,7 +15,6 @@
  */
 
 import {
-  ArrowLeft,
   CalendarClock,
   CheckCircle2,
   ExternalLink,
@@ -33,6 +32,7 @@ import { toast } from "sonner";
 import { RowActionButton } from "@/components/dashboard/table/row-action-button";
 import { SearchBar } from "@/components/dashboard/table/SearchBar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,6 +49,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  isNotFoundError,
+  QueryErrorState,
+} from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { StateDisplay } from "@/components/ui/state-display";
@@ -99,21 +103,6 @@ type RosterFilter = "all" | InteractionStatus;
 
 interface ManageProblemStatementDetailViewProps {
   statementId: string;
-}
-
-function BackLink() {
-  return (
-    <Button
-      variant="ghost"
-      asChild
-      className="gap-2 text-muted-foreground hover:text-foreground"
-    >
-      <Link href={LIST_HREF}>
-        <ArrowLeft className="h-4 w-4" />
-        Back to Problem Statements
-      </Link>
-    </Button>
-  );
 }
 
 export function ManageProblemStatementDetailView({
@@ -274,13 +263,23 @@ export function ManageProblemStatementDetailView({
     );
   }
 
-  if (isError || !statement) {
+  if (isError && !isNotFoundError(detailQuery.error)) {
+    return (
+      <QueryErrorState
+        title="We couldn't load this problem statement"
+        error={detailQuery.error}
+        onRetry={() => detailQuery.refetch()}
+      />
+    );
+  }
+
+  if (!statement) {
     return (
       <StateDisplay
         variant="not-found"
         title="Problem statement not found"
         description="It may have been deleted, or you don't have access to manage it."
-        action={<BackLink />}
+        action={<BackLink href={LIST_HREF}>Manage statements</BackLink>}
       />
     );
   }
@@ -289,7 +288,7 @@ export function ManageProblemStatementDetailView({
 
   return (
     <div className="space-y-6">
-      <BackLink />
+      <BackLink href={LIST_HREF}>Manage statements</BackLink>
 
       {/* ─── Header + the single action bar ─── */}
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -389,13 +388,13 @@ export function ManageProblemStatementDetailView({
           title="Trying"
           value={tryingCount}
           icon={<Users className="size-5" />}
-          accent="chart-2"
+          accent="chart-1"
         />
         <StatCard
           title="Submitted"
           value={submittedCount}
           icon={<CheckCircle2 className="size-5" />}
-          accent="chart-3"
+          accent="chart-1"
         />
         <StatCard
           title="Deadline"
@@ -408,7 +407,7 @@ export function ManageProblemStatementDetailView({
             statement.deadline ? formatDateTime(statement.deadline) : undefined
           }
           icon={<CalendarClock className="size-5" />}
-          accent="chart-4"
+          accent="chart-1"
         />
         <StatCard
           title="Published"
@@ -468,7 +467,7 @@ export function ManageProblemStatementDetailView({
                 setSearchQuery(value);
                 setRosterPage(1);
               }}
-              placeholder="Search by name or MUID…"
+              placeholder="Search by name or muid…"
               size="sm"
               showButton={false}
               className="sm:w-64"
@@ -494,7 +493,7 @@ export function ManageProblemStatementDetailView({
               }
               description={
                 hasActiveFilter
-                  ? "Try a different name, MUID or status."
+                  ? "Try a different name, muid or status."
                   : isPublished
                     ? "Learners who choose “I'm Trying It” or submit a solution will appear here."
                     : "Publish this problem statement so learners can start working on it."
@@ -572,7 +571,7 @@ export function ManageProblemStatementDetailView({
                       <TableCell className="pr-6 text-right">
                         <RowActionButton
                           icon={Trash2}
-                          label="Remove participant"
+                          label={`Remove ${interaction.full_name}`}
                           tone="destructive"
                           onClick={() =>
                             setRemovingUser({
@@ -614,7 +613,7 @@ export function ManageProblemStatementDetailView({
       <ConfirmDialog
         open={showPublishDialog}
         onOpenChange={setShowPublishDialog}
-        title="Publish this problem statement?"
+        title={`Publish "${statement.title}"?`}
         description="Learners will be able to see it and start working on it. You can unpublish it later."
         variant="success"
         confirmLabel="Publish"
@@ -625,7 +624,7 @@ export function ManageProblemStatementDetailView({
       <ConfirmDialog
         open={showUnpublishDialog}
         onOpenChange={setShowUnpublishDialog}
-        title="Unpublish this problem statement?"
+        title={`Unpublish "${statement.title}"?`}
         description="It will be hidden from learners. Existing participants and submissions are kept."
         variant="warning"
         confirmLabel="Unpublish"
@@ -636,7 +635,7 @@ export function ManageProblemStatementDetailView({
       <ConfirmDialog
         open={showDeleteDialog}
         onOpenChange={setShowDeleteDialog}
-        title="Delete this problem statement?"
+        title={`Delete "${statement.title}"?`}
         description="This permanently deletes it along with every participant and submission. This can't be undone."
         variant="destructive"
         confirmLabel="Delete"
@@ -647,7 +646,7 @@ export function ManageProblemStatementDetailView({
       <ConfirmDialog
         open={Boolean(removingUser)}
         onOpenChange={(open) => !open && setRemovingUser(null)}
-        title="Remove this participant?"
+        title={`Remove ${removingUser?.fullName ?? "this participant"}?`}
         description={`${removingUser?.fullName ?? "This learner"}'s participation and any submitted solution will be permanently removed from this problem statement.`}
         variant="destructive"
         confirmLabel="Remove"

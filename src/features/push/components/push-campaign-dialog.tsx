@@ -3,14 +3,7 @@
 import { Loader2, Send } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -20,6 +13,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreatePushCampaign, useSendTestPush } from "../hooks";
@@ -162,23 +163,23 @@ export function PushCampaignDialog({
   const hint = AUDIENCES.find((a) => a.value === audience)?.hint;
 
   return (
-    <Dialog
+    <Sheet
       open={open}
       onOpenChange={(next) => {
         if (!next) reset();
         onOpenChange(next);
       }}
     >
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>New push campaign</DialogTitle>
-          <DialogDescription>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">New push campaign</SheetTitle>
+          <SheetDescription>
             Sent to phones in batches, at most one per person per send, and
             never during their quiet hours unless you turn that off.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
-        <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
           <div className="space-y-1.5">
             <Label htmlFor="push-title">Title</Label>
             <Input
@@ -270,11 +271,12 @@ export function PushCampaignDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="push-schedule">Send at (optional)</Label>
-            <Input
+            <CustomDateTimePicker
               id="push-schedule"
-              type="datetime-local"
+              clearable
+              minDate={new Date()}
               value={schedule}
-              onChange={(e) => setSchedule(e.target.value)}
+              onChange={setSchedule}
             />
             <p className="text-xs text-muted-foreground">
               Empty saves a draft you can send from the list.
@@ -302,7 +304,7 @@ export function PushCampaignDialog({
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:justify-between">
+        <SheetFooter className="shrink-0 flex-col-reverse border-t border-border px-6 py-4 sm:flex-row sm:justify-between">
           <Button
             type="button"
             variant="outline"
@@ -322,8 +324,8 @@ export function PushCampaignDialog({
               {schedule ? "Schedule" : "Save draft"}
             </span>
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

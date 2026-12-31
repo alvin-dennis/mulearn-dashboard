@@ -10,10 +10,10 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -31,7 +31,7 @@ import type {
 } from "../schema";
 
 const EMPTY_CREATE: CreateChannelInput = { name: "", discord_id: "" };
-const EMPTY_EDIT: UpdateChannelInput = { name: "", discord_id: "" };
+const EMPTY_EDIT: UpdateChannelInput = { id: "", name: "", discord_id: "" };
 
 const COLUMN_ORDER = [
   { column: "name", Label: "Name", isSortable: true },
@@ -53,7 +53,6 @@ function ChannelContent() {
     id: string;
     name: string;
   } | null>(null);
-  const [editId, setEditId] = useState("");
   const [createForm, setCreateForm] =
     useState<CreateChannelInput>(EMPTY_CREATE);
   const [editForm, setEditForm] = useState<UpdateChannelInput>(EMPTY_EDIT);
@@ -118,15 +117,11 @@ function ChannelContent() {
 
   const toggleEditModal = useCallback((open: boolean) => {
     setOpenEdit(open);
-    if (!open) {
-      setEditForm(EMPTY_EDIT);
-      setEditId("");
-    }
+    if (!open) setEditForm(EMPTY_EDIT);
   }, []);
 
   const handleEditClick = useCallback((row: ChannelData) => {
-    setEditId(String(row.id ?? ""));
-    setEditForm({ name: row.name, discord_id: row.discord_id });
+    setEditForm({ id: row.id, name: row.name, discord_id: row.discord_id });
     setOpenEdit(true);
   }, []);
 
@@ -137,17 +132,14 @@ function ChannelContent() {
         toast.error("Name and Discord ID are required.");
         return;
       }
-      updateMutation.mutate(
-        { ...editForm, discord_id: editId },
-        {
-          onSuccess: () => {
-            toast.success("Channel updated.");
-            toggleEditModal(false);
-          },
+      updateMutation.mutate(editForm, {
+        onSuccess: () => {
+          toast.success("Channel updated.");
+          toggleEditModal(false);
         },
-      );
+      });
     },
-    [updateMutation, editForm, editId, toggleEditModal],
+    [updateMutation, editForm, toggleEditModal],
   );
 
   const customCellRender = useCallback((column: string, row: Data) => {
@@ -156,7 +148,7 @@ function ChannelContent() {
     }
     if (column === "discord_id") {
       return (
-        <span className="font-mono text-sm">
+        <span className="text-sm tabular-nums">
           {String(row.discord_id ?? "")}
         </span>
       );
@@ -194,16 +186,13 @@ function ChannelContent() {
   return (
     <>
       <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Channels
-          </CardTitle>
-          <Button
-            className="w-full sm:w-auto"
-            onClick={() => toggleCreateModal(true)}
+        <CardHeader>
+          <CardTitle
+            asChild
+            className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
           >
-            Create Channel
-          </Button>
+            <h1>Channels</h1>
+          </CardTitle>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -212,16 +201,12 @@ function ChannelContent() {
               setSearch(val);
               setCurrentPage(1);
             }}
-            onPerPageNumber={(val) => {
-              setPerPage(val);
-              setCurrentPage(1);
-            }}
-            CSV=""
-            perPage={perPage}
-            perPageOptions={[10, 25, 50]}
-            searchPlaceholder="Search by name or Discord ID..."
-            searchSize="md"
-            searchPosition="left"
+            searchPlaceholder="Search by name or Discord ID"
+            action={
+              <Button onClick={() => toggleCreateModal(true)}>
+                Create channel
+              </Button>
+            }
           />
 
           <ReusableTable
@@ -243,62 +228,37 @@ function ChannelContent() {
               columnOrder={COLUMN_ORDER}
               onIconClick={handleSortChange}
               action
+              sort={sortBy}
             />
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
               perPage={perPage}
               totalCount={totalCount}
-              handlePreviousClick={() =>
-                setCurrentPage((p) => Math.max(p - 1, 1))
-              }
-              handleNextClick={() =>
-                setCurrentPage((p) => Math.min(p + 1, totalPages))
-              }
+              onPageChange={setCurrentPage}
+              onPerPageChange={(val) => {
+                setPerPage(val);
+                setCurrentPage(1);
+              }}
+              perPageOptions={[10, 25, 50]}
             />
             <Blank />
           </ReusableTable>
         </CardContent>
       </Card>
 
-      <Dialog
+      <ConfirmDialog
         open={openDelete}
         onOpenChange={(open) => {
           setOpenDelete(open);
           if (!open) setDeleteTarget(null);
         }}
-      >
-        <DialogContent className="w-[95vw] max-w-sm rounded-lg">
-          <DialogHeader>
-            <DialogTitle>Delete Channel</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete{" "}
-              <span className="font-semibold text-foreground">
-                {deleteTarget?.name}
-              </span>
-              ? This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setOpenDelete(false);
-                setDeleteTarget(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={deleteMutation.isPending}
-              onClick={handleConfirmDelete}
-            >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+        variant="destructive"
+        title={`Delete ${deleteTarget?.name ?? "channel"}?`}
+        description="The channel will be removed from µLearn for good. This can't be undone."
+        onConfirm={handleConfirmDelete}
+        isPending={deleteMutation.isPending}
+      />
 
       <Dialog open={openCreate} onOpenChange={toggleCreateModal}>
         <DialogContent className="w-[95vw] max-w-md rounded-lg">
@@ -314,6 +274,7 @@ function ChannelContent() {
                 Name
               </label>
               <Input
+                id="create-channel"
                 placeholder="e.g. announcements"
                 value={createForm.name}
                 onChange={(e) =>
@@ -323,12 +284,13 @@ function ChannelContent() {
             </div>
             <div className="space-y-1">
               <label
-                htmlFor="add-channel"
+                htmlFor="create-channel-discord-id"
                 className="text-sm text-muted-foreground"
               >
                 Discord ID
               </label>
               <Input
+                id="create-channel-discord-id"
                 placeholder="e.g. 1234567890"
                 value={createForm.discord_id}
                 onChange={(e) =>
@@ -369,6 +331,7 @@ function ChannelContent() {
                 Name
               </label>
               <Input
+                id="edit-channel"
                 placeholder="Channel name"
                 value={editForm.name}
                 onChange={(e) =>
@@ -378,12 +341,13 @@ function ChannelContent() {
             </div>
             <div className="space-y-1">
               <label
-                htmlFor="edit-channel"
+                htmlFor="edit-channel-discord-id"
                 className="text-sm text-muted-foreground"
               >
                 Discord ID
               </label>
               <Input
+                id="edit-channel-discord-id"
                 placeholder="Discord ID"
                 value={editForm.discord_id}
                 onChange={(e) =>

@@ -26,6 +26,7 @@ import {
   useTimesheetHistory,
 } from "../hooks/use-intern";
 import type { TInternTask } from "../types";
+import { formatDateWithTime } from "../utils/intern-helpers";
 import {
   ActivityDetailDialog,
   getActivityBadge,
@@ -92,19 +93,7 @@ export function QuestLog() {
         type: "completed_task",
         title: `Task Completed: ${task.title}`,
         description: task.description || "",
-        dateStr: task.updated_at
-          ? new Date(task.updated_at).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          : new Date(task.created_at).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
+        dateStr: formatDateWithTime(task.updated_at || task.created_at),
         rawDate: task.updated_at
           ? new Date(task.updated_at)
           : new Date(task.created_at),

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import {
   useAddMember,
@@ -36,6 +38,7 @@ export function ProjectsTab({
     data: projects,
     isLoading,
     isError,
+    error,
     refetch,
   } = useProjectsByMuid(muid);
   const create = useCreateProject(muid);
@@ -93,24 +96,42 @@ export function ProjectsTab({
 
   if (isLoading)
     return (
-      <div className="flex justify-center p-8">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <div
+        role="status"
+        className="rounded-2xl border border-border bg-card p-4 sm:p-5"
+      >
+        <span className="sr-only">Loading projects</span>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <Skeleton className="h-6 w-28" />
+          {isOwnProfile && <Skeleton className="h-9 w-32 rounded-full" />}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[1, 2, 3, 4].map((card) => (
+            <div
+              key={card}
+              className="space-y-3 rounded-xl border border-border p-4"
+            >
+              <Skeleton className="h-32 w-full rounded-lg" />
+              <Skeleton className="h-5 w-40 max-w-full" />
+              <Skeleton className="h-4 w-full" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   if (isError)
     return (
-      <div className="rounded-2xl bg-destructive/5 p-8 text-center">
-        <p className="text-destructive">Failed to load projects</p>
-        <Button onClick={() => refetch()} className="mt-2">
-          Try Again
-        </Button>
-      </div>
+      <QueryErrorState
+        title="Couldn't load projects"
+        error={error}
+        onRetry={() => refetch()}
+      />
     );
 
   return (
-    <div className="rounded-2xl bg-card p-6 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-lg font-semibold">
+    <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">
           Projects ({projects?.length ?? 0})
         </h3>
         {isOwnProfile && (
@@ -120,8 +141,8 @@ export function ProjectsTab({
               setShowWizard(true);
             }}
           >
-            <Plus className="h-4 w-4 mr-1" />
-            New
+            <Plus />
+            Add project
           </Button>
         )}
       </div>

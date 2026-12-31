@@ -164,6 +164,7 @@ export function EditInterestGroupsModal({
                     {ig.name}
                     <button
                       type="button"
+                      aria-label={`Remove ${ig.name}`}
                       onClick={() => toggleGroup(ig.id)}
                       className={`rounded-full p-0.5 transition-colors ${
                         overLimit
@@ -190,11 +191,13 @@ export function EditInterestGroupsModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search interest groups…"
-              className="w-full rounded-lg border border-border bg-muted/40 py-2 pl-9 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary/40 focus:bg-background"
+              aria-label="Search interest groups"
+              className="w-full rounded-full border border-border bg-muted/40 py-2 pl-9 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary/40 focus:bg-background"
             />
             {search && (
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={() => setSearch("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground"
               >

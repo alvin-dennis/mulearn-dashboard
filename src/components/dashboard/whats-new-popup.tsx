@@ -18,8 +18,6 @@ interface WhatsNewPopupProps {
   isOpen: boolean;
   onSeen: (hash: string) => Promise<void>;
   onDismiss: (hash: string) => Promise<void>;
-  /** Fires whenever the popup's actual shown/hidden state changes. */
-  onVisibilityChange?: (visible: boolean) => void;
 }
 
 export function WhatsNewPopup({
@@ -27,7 +25,6 @@ export function WhatsNewPopup({
   isOpen,
   onSeen,
   onDismiss,
-  onVisibilityChange,
 }: WhatsNewPopupProps) {
   const router = useRouter();
   const [dismissedHash, setDismissedHash] = useState<string | null>(null);
@@ -59,13 +56,6 @@ export function WhatsNewPopup({
     seenTrackedRef.current = true;
     void onSeen(entry.hash);
   }, [entry?.hash, isVisible, onSeen]);
-
-  // Tour launch is gated on this popup being fully closed (§ dashboard
-  // layout) — the tour and What's New popup would otherwise fight for the
-  // screen when both are due on the same visit.
-  useEffect(() => {
-    onVisibilityChange?.(isShowing);
-  }, [isShowing, onVisibilityChange]);
 
   if (!entry || !isShowing) {
     return null;

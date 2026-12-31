@@ -4,14 +4,9 @@
  * 📍 src/features/mujourney/components/index.ts
  */
 
-export * from "./BecomeExpertTab";
-export * from "./EventsTab";
 export * from "./GameProgressBar";
 export * from "./JourneyHeader";
-export * from "./JourneyTabs";
-export * from "./LevelCard";
+export * from "./JourneyTaskBrowser";
+export * from "./LevelMap";
 export * from "./MuJourneyDashboard";
-export * from "./StartLearningTab";
-export * from "./TaskCard";
 export * from "./TaskDetailPanel";
-export * from "./TaskList";

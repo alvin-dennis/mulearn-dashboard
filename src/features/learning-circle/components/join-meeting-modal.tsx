@@ -107,7 +107,7 @@ export function JoinMeetingModal({
             <div className="space-y-2">
               <Label
                 htmlFor="code"
-                className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                className="text-xs font-bold uppercase tracking-widest text-muted-foreground"
               >
                 Meeting Code
               </Label>
@@ -122,7 +122,7 @@ export function JoinMeetingModal({
               />
               <div className="flex justify-center">
                 <span
-                  className={`text-[11px] font-semibold ${code.length === 6 ? "text-success" : "text-muted-foreground"}`}
+                  className={`text-xs font-semibold ${code.length === 6 ? "text-success" : "text-muted-foreground"}`}
                 >
                   {code.length}/6 characters
                 </span>

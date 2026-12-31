@@ -11,8 +11,7 @@ import { requireRole } from "@/lib/auth/server";
 
 export const metadata = {
   title: "Manage Dynamic Types | Management",
-  description:
-    "Configure dynamic role-type and user-type mappings for the MuLearn platform.",
+  description: "Configure dynamic role-type and user-type mappings for µLearn.",
 };
 
 export default async function DynamicTypeAdminPage() {

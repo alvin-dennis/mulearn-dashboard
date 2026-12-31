@@ -137,37 +137,10 @@ export function IgTasksView() {
           title="IG Tasks"
           description="Create, revise, and track verification status for tasks in your Interest Groups."
           action={
-            <div className="flex flex-wrap items-center gap-3">
-              {leadIgs.length > 1 && (
-                <Select
-                  value={igFilter}
-                  onValueChange={(val) => {
-                    setIgFilter(val);
-                    setPage(1);
-                  }}
-                >
-                  <SelectTrigger className="w-[210px] bg-background border-border">
-                    <SelectValue placeholder="All Interest Groups" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card text-foreground border border-border">
-                    <SelectItem value="all">All My IGs</SelectItem>
-                    {leadIgs.map((ig) => (
-                      <SelectItem key={ig.id} value={ig.id}>
-                        {ig.name} ({ig.code})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-
-              <Button
-                onClick={() => setCreateOpen(true)}
-                disabled={hasNoLeadIgs}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Create Task
-              </Button>
-            </div>
+            <Button onClick={() => setCreateOpen(true)} disabled={hasNoLeadIgs}>
+              <Plus className="mr-2 h-4 w-4" />
+              Create Task
+            </Button>
           }
         />
 
@@ -203,21 +176,37 @@ export function IgTasksView() {
 
         <div className="space-y-4">
           <TableTop
-            CSV=""
             onSearchText={(text) => {
               setSearch(text);
               setPage(1);
             }}
-            onPerPageNumber={(n) => {
-              setPerPage(n);
-              setPage(1);
-            }}
-            perPage={perPage}
-            perPageOptions={[10, 25, 50]}
             searchPlaceholder="Search by title, hashtag, IG or status…"
-            searchSize="sm"
-            searchPosition="right"
-            searchInputClassName="pl-8 bg-background border-border text-foreground focus-visible:ring-ring"
+            filters={
+              leadIgs.length > 1 && (
+                <Select
+                  value={igFilter}
+                  onValueChange={(val) => {
+                    setIgFilter(val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label="Interest group"
+                    className="w-full rounded-full sm:w-[210px]"
+                  >
+                    <SelectValue placeholder="All my interest groups" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All my interest groups</SelectItem>
+                    {leadIgs.map((ig) => (
+                      <SelectItem key={ig.id} value={ig.id}>
+                        {ig.name} ({ig.code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )
+            }
           />
 
           <Table
@@ -308,7 +297,7 @@ export function IgTasksView() {
                     <TooltipContent className="bg-card text-foreground border border-border">
                       {isApproved
                         ? "Approved tasks cannot be deleted by IG Leads"
-                        : "Soft-delete task"}
+                        : "Delete task"}
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -319,17 +308,20 @@ export function IgTasksView() {
               columnOrder={COLUMN_ORDER}
               onIconClick={handleSort}
               action={true}
+              sort={sort}
             />
             <div>
               {!isTableLoading && totalItems > 0 && (
                 <Pagination
                   currentPage={page}
                   totalPages={totalPages}
-                  handleNextClick={() =>
-                    setPage((p) => Math.min(p + 1, totalPages))
-                  }
-                  handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
+                  onPageChange={setPage}
                   perPage={perPage}
+                  perPageOptions={[10, 25, 50]}
+                  onPerPageChange={(n) => {
+                    setPerPage(n);
+                    setPage(1);
+                  }}
                   totalCount={totalItems}
                 />
               )}
@@ -390,9 +382,12 @@ export function IgTasksView() {
         <ConfirmDialog
           open={Boolean(deleteTarget)}
           onOpenChange={(open) => !open && setDeleteTarget(null)}
-          title="Delete this task?"
-          description={`"${deleteTarget?.title ?? ""}" will be deactivated and archived (soft-deleted). Its audit history will remain preserved.`}
-          confirmLabel="Delete Task"
+          variant="destructive"
+          title={
+            deleteTarget ? `Delete ${deleteTarget.title}?` : "Delete this task?"
+          }
+          description="Learners can no longer use this task. Its review history is kept."
+          confirmLabel="Delete task"
           isPending={isDeleting}
           onConfirm={handleConfirmDelete}
         />

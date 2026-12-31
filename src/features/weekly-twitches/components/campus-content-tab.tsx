@@ -21,6 +21,7 @@ import {
   useSmtList,
   useSmtMutations,
 } from "../hooks";
+import { formatContentDate } from "../lib/format-date";
 import { formatTime } from "../lib/format-time";
 import { ZONE_OPTIONS, zoneLabel } from "../lib/zones";
 import type { CampusContentItem, CampusContentType } from "../schemas";
@@ -89,6 +90,7 @@ export function CampusContentTab({ contentType }: Props) {
 
   const tableRows: Data[] = rows.map((r) => ({
     ...r,
+    date: formatContentDate(r.date),
     time: formatTime(r.time),
   }));
 
@@ -141,55 +143,61 @@ export function CampusContentTab({ contentType }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <TableTop
-          onSearchText={handleSearch}
-          onPerPageNumber={handlePerPage}
-          CSV=""
-          perPage={perPage}
-          perPageOptions={[10, 25, 50]}
-          searchPlaceholder="Search episodes..."
-          searchSize="md"
-          searchPosition="left"
-          searchWrapperClassName="mb-0"
-        />
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
-          <Select value={status || "all"} onValueChange={handleStatusChange}>
-            <SelectTrigger className="h-10 w-full rounded-xl border-border bg-background sm:w-[140px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="upcoming">Upcoming</SelectItem>
-              <SelectItem value="ongoing">Ongoing</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={zone || "all"} onValueChange={handleZoneChange}>
-            <SelectTrigger className="h-10 w-full rounded-xl border-border bg-background sm:w-[120px]">
-              <SelectValue placeholder="Zone" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All zones</SelectItem>
-              {ZONE_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button onClick={openCreate} className="w-full gap-2 sm:w-auto">
+      <TableTop
+        onSearchText={handleSearch}
+        searchPlaceholder="Search episodes..."
+        filters={
+          <>
+            <Select value={status || "all"} onValueChange={handleStatusChange}>
+              <SelectTrigger
+                aria-label="Status"
+                className="rounded-full sm:w-[140px]"
+              >
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="upcoming">Upcoming</SelectItem>
+                <SelectItem value="ongoing">Ongoing</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={zone || "all"} onValueChange={handleZoneChange}>
+              <SelectTrigger
+                aria-label="Zone"
+                className="rounded-full sm:w-[120px]"
+              >
+                <SelectValue placeholder="Zone" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All zones</SelectItem>
+                {ZONE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+        action={
+          <Button onClick={openCreate} className="gap-2">
             <Plus className="h-4 w-4" />
             Add Episode
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <Table
         rows={tableRows}
         isLoading={isLoading}
         error={error}
         onRetry={() => refetch()}
+        emptyMessage={
+          search || status || zone
+            ? "No episodes match your search or filters."
+            : `No ${label} episodes yet.`
+        }
         page={page}
         perPage={perPage}
         columnOrder={COLUMNS}
@@ -261,6 +269,7 @@ export function CampusContentTab({ contentType }: Props) {
           columnOrder={COLUMNS}
           onIconClick={handleSortChange}
           action={true}
+          sort={sort}
         />
         <Pagination
           currentPage={page}
@@ -268,8 +277,9 @@ export function CampusContentTab({ contentType }: Props) {
           perPage={perPage}
           totalCount={totalCount}
           currentPageCount={rows.length}
-          handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
-          handleNextClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+          onPageChange={setPage}
+          onPerPageChange={handlePerPage}
+          perPageOptions={[10, 25, 50]}
         />
       </Table>
 
@@ -289,8 +299,9 @@ export function CampusContentTab({ contentType }: Props) {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title={`Delete ${label}?`}
-        description={`"${deleteTarget?.topic}" will be soft-deleted and hidden from all listings.`}
+        variant="destructive"
+        title={`Delete ${deleteTarget?.topic ?? "this episode"}?`}
+        description={`This ${label} episode disappears from every list. You can't undo this here.`}
         onConfirm={handleDelete}
         isPending={remove.isPending}
       />

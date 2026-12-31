@@ -1,3 +1,4 @@
+import { formatShortDate } from "@/lib/datetime";
 import type { EventLog } from "../types";
 
 export function buildGoogleMapEmbedUrl(mapQuery: string): string {
@@ -12,27 +13,19 @@ export function formatEventTime(iso: string): string {
 }
 
 export function formatEventDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return formatShortDate(iso);
+}
+
+/** "15 Nov 2026, 2:30 pm", or "Not set" for a missing or unreadable date. */
+export function formatEventDateTime(iso?: string | null): string {
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return "Not set";
+  return `${formatShortDate(iso)}, ${formatEventTime(iso)}`;
 }
 
 export function formatEventDateRange(startIso: string, endIso: string): string {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-
-  const sameYear = start.getFullYear() === end.getFullYear();
-  const sameMonth = sameYear && start.getMonth() === end.getMonth();
-
-  const month = start.toLocaleString("en-IN", { month: "short" });
-
-  if (sameMonth) {
-    return `${month} ${start.getDate()}-${end.getDate()}, ${start.getFullYear()}`;
-  }
-
-  return `${start.toLocaleString("en-IN", { month: "short", day: "numeric" })} - ${end.toLocaleString("en-IN", { month: "short", day: "numeric" })}, ${sameYear ? start.getFullYear() : `${start.getFullYear()}-${end.getFullYear()}`}`;
+  const start = formatShortDate(startIso);
+  const end = formatShortDate(endIso);
+  return start === end ? start : `${start} – ${end}`;
 }
 
 export function organizerTypeLabel(type?: string): string {

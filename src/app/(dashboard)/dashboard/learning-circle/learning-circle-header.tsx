@@ -37,49 +37,39 @@ export function LearningCircleHeader() {
   const hasUserOrg = userOrganization.length > 0;
 
   if (isFormDataLoading) {
-    return (
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <Spinner className="h-4 w-4" />
-        <span className="text-sm">Loading form data...</span>
-      </div>
-    );
+    return <Spinner className="size-4 text-muted-foreground" />;
   }
 
   if (hasError) {
     return (
       <div className="flex items-center gap-2 text-destructive">
         <AlertTriangle className="h-4 w-4" />
-        <span className="text-sm">Failed to load form data</span>
+        <span className="text-sm">
+          Couldn't load the create form. Refresh the page.
+        </span>
       </div>
     );
   }
 
   if (!hasUserOrg) {
     return (
-      <div className="text-sm text-warning">
-        Please link a college to your profile to create learning circles
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Add a college to your profile to create a circle.
+      </p>
     );
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <Button
-        variant="outline"
-        className="px-5 text-sm font-semibold border-border bg-card hover:bg-muted"
-        asChild
-        data-tour-id="page:learning-circle:invites-btn"
-      >
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" asChild>
         <Link href="/dashboard/learning-circle/invites">
           Invites ({activeInvitesCount})
         </Link>
       </Button>
-      <div data-tour-id="page:learning-circle:create-btn">
-        <CreateCircleModal
-          interestGroups={interestGroups}
-          organizations={userOrganization}
-        />
-      </div>
+      <CreateCircleModal
+        interestGroups={interestGroups}
+        organizations={userOrganization}
+      />
     </div>
   );
 }

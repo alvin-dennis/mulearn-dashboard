@@ -1,6 +1,5 @@
 "use client";
 import { Plus, Ticket, Upload } from "lucide-react";
-import { endpoints } from "@/api/endpoints";
 import { DataTableErrorBoundary } from "@/components/dashboard/DataTableErrorBoundary";
 import { Blank } from "@/components/dashboard/table/Blank";
 import Pagination from "@/components/dashboard/table/pagination";
@@ -19,6 +18,16 @@ import {
 import { useKarmaVoucherLogic } from "../hooks";
 import { AddVoucherDialog } from "./add-voucher-dialog";
 import { EditVoucherDialog } from "./edit-voucher-dialog";
+
+const COLUMN_ORDER = [
+  { column: "user", Label: "User", isSortable: true },
+  { column: "code", Label: "Voucher Code", isSortable: true },
+  { column: "karma", Label: "Karma", isSortable: true },
+  { column: "claimed", Label: "Claimed", isSortable: true },
+  { column: "task", Label: "Task", isSortable: true },
+  { column: "created_by", Label: "Created By", isSortable: true },
+  { column: "created_at", Label: "Created On", isSortable: true },
+];
 
 export default function KarmaVoucherPage() {
   return (
@@ -48,8 +57,9 @@ function KarmaVoucherContent() {
     isDownloadingTemplate,
     isCreating,
     isUpdating,
-    handleNextClick,
-    handlePreviousClick,
+    sort,
+    search,
+    handlePageChange,
     handleSearch,
     handlePerPageChange,
     handleSortChange,
@@ -75,83 +85,71 @@ function KarmaVoucherContent() {
                 <Ticket className="size-3.5" />
                 System Management
               </div>
-              <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Karma Vouchers
-              </CardTitle>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() => toggleImportModal(true)}
-                className="h-10"
+              <CardTitle
+                asChild
+                className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
-                <Upload className="mr-2 size-4" />
-                Bulk Import
-              </Button>
-              <Button onClick={() => toggleAddModal(true)} className="h-10">
-                <Plus className="mr-2 size-4" />
-                Add Voucher
-              </Button>
+                <h1>Karma vouchers</h1>
+              </CardTitle>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-6 bg-transparent p-0 mt-6">
           <TableTop
             onSearchText={handleSearch}
-            onPerPageNumber={handlePerPageChange}
-            perPage={perPage}
-            perPageOptions={[5, 10, 20, 50, 100]}
-            CSV={endpoints.admin.karmaVoucher.exportCSV}
+            searchPlaceholder="Search by voucher code or user"
             onCsvDownload={downloadCsv}
             isCsvDownloading={isExporting}
-            searchPlaceholder="Search by voucher code or user..."
-            searchSize="md"
-            searchPosition="right"
+            action={
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => toggleImportModal(true)}
+                >
+                  <Upload className="size-4" />
+                  Bulk import
+                </Button>
+                <Button onClick={() => toggleAddModal(true)}>
+                  <Plus className="size-4" />
+                  Add voucher
+                </Button>
+              </>
+            }
           />
           <Table
             rows={rows as unknown as Data[]}
             isLoading={isLoading}
             error={error}
             onRetry={() => refetch()}
-            emptyMessage="No karma vouchers found."
+            emptyMessage={
+              search
+                ? "No vouchers match your search."
+                : "No karma vouchers yet."
+            }
             page={currentPage}
             perPage={perPage}
-            columnOrder={[
-              { column: "user", Label: "User", isSortable: true },
-              { column: "code", Label: "Voucher Code", isSortable: true },
-              { column: "karma", Label: "Karma", isSortable: true },
-              { column: "claimed", Label: "Claimed", isSortable: true },
-              { column: "task", Label: "Task", isSortable: true },
-              { column: "created_by", Label: "Created By", isSortable: true },
-              { column: "created_at", Label: "Created On", isSortable: true },
-            ]}
+            columnOrder={COLUMN_ORDER}
             id={["id"]}
             onEditClick={handleEditRow}
             onDeleteClick={handleDeleteRow}
-            modalDeleteHeading="Delete Voucher"
+            modalDeleteHeading="Delete this voucher?"
             modalTypeContent="error"
-            modalDeleteContent="Are you sure you want to delete this karma voucher? This action cannot be undone."
+            modalDeleteContent="Its code will stop working. This can't be undone."
           >
             <THead
-              columnOrder={[
-                { column: "user", Label: "User", isSortable: true },
-                { column: "code", Label: "Voucher Code", isSortable: true },
-                { column: "karma", Label: "Karma", isSortable: true },
-                { column: "claimed", Label: "Claimed", isSortable: true },
-                { column: "task", Label: "Task", isSortable: true },
-                { column: "created_by", Label: "Created By", isSortable: true },
-                { column: "created_at", Label: "Created On", isSortable: true },
-              ]}
+              columnOrder={COLUMN_ORDER}
               onIconClick={handleSortChange}
               action
+              sort={sort}
             />
             <div>
               {!isLoading && (
                 <Pagination
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  handleNextClick={handleNextClick}
-                  handlePreviousClick={handlePreviousClick}
+                  onPageChange={handlePageChange}
+                  onPerPageChange={handlePerPageChange}
+                  perPageOptions={[5, 10, 20, 50, 100]}
                   perPage={perPage}
                   totalCount={totalCount}
                 />

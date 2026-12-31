@@ -2,6 +2,7 @@
 
 import { Edit2, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import Pagination from "@/components/dashboard/table/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,15 +12,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import {
   useCompanyTasks,
   useDeleteCompanyTask,
@@ -32,6 +36,7 @@ import { TaskTemplatesModal } from "./task-templates-list";
 export function CompanyTasksPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState<CompanyTask | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<CompanyTask | null>(null);
   const [templateToUse, setTemplateToUse] = useState<TaskTemplate | null>(null);
   const [isSelectTemplateOpen, setIsSelectTemplateOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -69,8 +74,10 @@ export function CompanyTasksPage() {
   // Active query for currently selected status tab & page
   const {
     data: displayData,
-    isLoading,
+    isLoading: isFirstLoad,
+    isPlaceholderData,
     error,
+    refetch,
   } = useCompanyTasks({
     approval_status:
       statusFilter === "all"
@@ -84,33 +91,6 @@ export function CompanyTasksPage() {
     per_page: 10,
   });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <Skeleton className="h-8 w-48 mb-2" />
-            <Skeleton className="h-4 w-64" />
-          </div>
-          <Skeleton className="h-10 w-32" />
-        </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex h-48 items-center justify-center rounded-xl border border-destructive bg-destructive/10 text-destructive">
-        Failed to load tasks.
-      </div>
-    );
-  }
-
   // biome-ignore lint/suspicious/noExplicitAny: API helper
   const getTasksArray = (res: any): CompanyTask[] => {
     if (!res) return [];
@@ -120,6 +100,8 @@ export function CompanyTasksPage() {
 
   const tasks = getTasksArray(displayData);
   const pagination = displayData?.pagination;
+  // An empty previous tab says nothing about the one being loaded.
+  const isLoading = isFirstLoad || (isPlaceholderData && tasks.length === 0);
 
   const normalizeStatus = (
     status?: string,
@@ -133,41 +115,16 @@ export function CompanyTasksPage() {
     return "pending";
   };
 
-  // Tab counts directly from backend pagination.count
-  const allCount =
-    allCountData?.pagination?.count ?? allCountData?.pagination?.total ?? 0;
-  const approvedCount =
-    approvedCountData?.pagination?.count ??
-    approvedCountData?.pagination?.total ??
-    0;
-  const pendingCount =
-    pendingCountData?.pagination?.count ??
-    pendingCountData?.pagination?.total ??
-    0;
-  const changesRequestedCount =
-    changesRequestedCountData?.pagination?.count ??
-    changesRequestedCountData?.pagination?.total ??
-    0;
-  const rejectedCount =
-    rejectedCountData?.pagination?.count ??
-    rejectedCountData?.pagination?.total ??
-    0;
-
-  const currentTabCount =
-    statusFilter === "all"
-      ? allCount
-      : statusFilter === "approved"
-        ? approvedCount
-        : statusFilter === "pending"
-          ? pendingCount
-          : statusFilter === "changes_requested"
-            ? changesRequestedCount
-            : rejectedCount;
+  // Left out while a count is loading or failed, so it never reads as 0.
+  const tabLabel = (label: string, res: typeof allCountData) => {
+    const count = res?.pagination?.count ?? res?.pagination?.total;
+    return count === undefined ? label : `${label} (${count})`;
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div data-tour-id="page:company-tasks:header">
+        <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Company Tasks
           </h1>
@@ -178,10 +135,7 @@ export function CompanyTasksPage() {
         {statusFilter !== "templates" && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                className="shrink-0 gap-2"
-                data-tour-id="page:company-tasks:create"
-              >
+              <Button className="shrink-0 gap-2">
                 <Plus className="h-4 w-4" />
                 Create Task
               </Button>
@@ -213,41 +167,60 @@ export function CompanyTasksPage() {
         }}
         className="w-full"
       >
-        <TabsList
-          className="scrollbar-none w-full justify-start overflow-x-auto lg:w-fit"
-          data-tour-id="page:company-tasks:status-tabs"
-        >
-          <TabsTrigger value="all">All ({allCount})</TabsTrigger>
-          <TabsTrigger value="approved">Approved ({approvedCount})</TabsTrigger>
-          <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
-          <TabsTrigger value="changes_requested">
-            Changes ({changesRequestedCount})
+        <TabsList className="scrollbar-none w-full justify-start overflow-x-auto lg:w-fit">
+          <TabsTrigger value="all">{tabLabel("All", allCountData)}</TabsTrigger>
+          <TabsTrigger value="approved">
+            {tabLabel("Approved", approvedCountData)}
           </TabsTrigger>
-          <TabsTrigger value="rejected">Rejected ({rejectedCount})</TabsTrigger>
+          <TabsTrigger value="pending">
+            {tabLabel("Pending", pendingCountData)}
+          </TabsTrigger>
+          <TabsTrigger value="changes_requested">
+            {tabLabel("Changes", changesRequestedCountData)}
+          </TabsTrigger>
+          <TabsTrigger value="rejected">
+            {tabLabel("Rejected", rejectedCountData)}
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {tasks.length === 0 || currentTabCount === 0 ? (
+      {isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
+      ) : error && !displayData ? (
+        <QueryErrorState
+          title="We couldn't load your tasks"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      ) : tasks.length === 0 ? (
         statusFilter === "all" ? (
           <StateDisplay
             variant="no-tasks"
             className="rounded-2xl border border-dashed"
-            title="No company tasks created yet"
-            description="You haven't submitted any community tasks yet. Use the 'Create Task' button above to submit a task for admin review."
+            title="No company tasks yet"
+            description="Use Create Task above to send your first one for approval."
           />
         ) : (
           <StateDisplay
             variant="no-results"
             size="sm"
             className="rounded-2xl border border-dashed"
-            description={`No ${statusFilter.replace("_", " ")} tasks right now. Try a different path and keep exploring.`}
+            title="No tasks here"
+            description={`None of your tasks are ${statusFilter === "changes_requested" ? "waiting for changes" : statusFilter}.`}
           />
         )
       ) : (
         <>
           <div
-            className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-            data-tour-id="page:company-tasks:list"
+            className={cn(
+              "grid gap-4 transition-opacity md:grid-cols-2 xl:grid-cols-3",
+              isPlaceholderData && "opacity-60",
+            )}
+            aria-busy={isPlaceholderData}
           >
             {tasks.map((task: CompanyTask) => (
               <Card key={task.id} className="flex flex-col h-full">
@@ -304,15 +277,7 @@ export function CompanyTasksPage() {
                           {normalizeStatus(task.approval_status) ===
                             "pending" && (
                             <DropdownMenuItem
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    "Are you sure you want to delete this task?",
-                                  )
-                                ) {
-                                  deleteTask(task.id);
-                                }
-                              }}
+                              onClick={() => setTaskToDelete(task)}
                               disabled={isDeleting}
                               className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                             >
@@ -353,29 +318,14 @@ export function CompanyTasksPage() {
 
           {/* Pagination Controls */}
           {pagination && pagination.total_pages > 1 && (
-            <div className="flex justify-between items-center mt-6">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="h-8 text-xs"
-              >
-                Previous
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                Page {page} of {pagination.total_pages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => p + 1)}
-                disabled={page >= pagination.total_pages || !pagination.next}
-                className="h-8 text-xs"
-              >
-                Next
-              </Button>
-            </div>
+            <Pagination
+              currentPage={page}
+              totalPages={pagination.total_pages}
+              perPage={10}
+              totalCount={pagination.count ?? pagination.total}
+              onPageChange={setPage}
+              disabled={isPlaceholderData}
+            />
           )}
         </>
       )}
@@ -399,6 +349,20 @@ export function CompanyTasksPage() {
           setIsSelectTemplateOpen(false);
           setTemplateToUse(template);
           setIsCreateModalOpen(true);
+        }}
+      />
+      <ConfirmDialog
+        open={taskToDelete !== null}
+        onOpenChange={(open) => !open && setTaskToDelete(null)}
+        variant="destructive"
+        title={`Delete ${taskToDelete?.title ?? "this task"}?`}
+        description="The task and its approval request are removed. This can't be undone."
+        isPending={isDeleting}
+        onConfirm={() => {
+          if (!taskToDelete) return;
+          deleteTask(taskToDelete.id, {
+            onSuccess: () => setTaskToDelete(null),
+          });
         }}
       />
       <TaskDetailModal

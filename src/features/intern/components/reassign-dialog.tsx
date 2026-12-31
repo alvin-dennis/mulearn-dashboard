@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -21,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { useReassignInterns } from "../hooks/use-manage-interns";
 import { getISTDateString } from "../utils/intern-helpers";
+import { InternDateInput } from "./intern-date-input";
 import { useManageTeamOptions } from "./team-filter-select";
 
 /** Backend rejects more than 200 `user_ids` per request. */
@@ -88,13 +88,11 @@ export function ReassignDialog({
             <Label htmlFor="reassign-end-date" className="text-xs font-medium">
               Planned end date <span className="text-destructive">*</span>
             </Label>
-            <Input
+            <InternDateInput
               id="reassign-end-date"
-              type="date"
               min={today}
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="h-10"
+              onChange={setEndDate}
             />
           </div>
         </div>

@@ -160,7 +160,7 @@ function HistoryTimelineItem({ item }: { item: TaskHistoryItem }) {
 
         {changes.length > 0 && (
           <div className="space-y-1.5 border-t border-border/60 pt-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Changes
             </p>
             <dl className="space-y-1 text-xs">

@@ -1,5 +1,6 @@
 import { Clock, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatEventDateTime } from "../hooks";
 import type { LinkedTask } from "../types";
 
 interface EventTasksSectionProps {
@@ -10,10 +11,10 @@ export function EventTasksSection({ tasks }: EventTasksSectionProps) {
   if (!tasks || tasks.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-border bg-card shadow-sm">
+    <div className="rounded-2xl border border-border bg-card">
       <div className="flex items-center gap-2.5 px-5 py-4">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-brand-purple/10">
-          <Zap className="size-4 text-brand-purple" />
+        <div className="flex size-9 items-center justify-center rounded-xl bg-brand-blue/10">
+          <Zap className="size-4 text-brand-blue" />
         </div>
         <h2 className="text-base font-bold text-foreground">
           Earn Karma at This Event
@@ -27,7 +28,7 @@ export function EventTasksSection({ tasks }: EventTasksSectionProps) {
           >
             {/* Row 1: hashtag + karma */}
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-purple/10 px-2.5 py-1 font-mono text-xs text-brand-purple">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs text-brand-blue">
                 #{task.hashtag}
               </span>
               <span className="rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-bold text-success">
@@ -53,18 +54,13 @@ export function EventTasksSection({ tasks }: EventTasksSectionProps) {
                 {task.ig?.name}
               </span>
               {task.bonus_time && task.active ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
+                <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning">
                   <Clock className="size-3" />+{task.bonus_karma} before{" "}
-                  {new Date(task.bonus_time).toLocaleString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {formatEventDateTime(task.bonus_time)}
                 </span>
               ) : null}
               {!task.active && (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                   Closed
                 </span>
               )}

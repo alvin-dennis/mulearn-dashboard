@@ -2,159 +2,167 @@ import {
   BarChart2,
   Briefcase,
   Calendar,
+  ChevronRight,
   ClipboardList,
   Handshake,
   HeartHandshake,
   Layers,
+  type LucideIcon,
   ShieldCheck,
   Users,
   Zap,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Company Dashboard | μLearn",
+  title: "Company Dashboard",
   description:
     "Manage your Company Jobs, Tasks, Collaborations, and Community Engagement",
 };
 
-export default function CompanyDashboardPage() {
-  const companyFeatures = [
-    {
-      title: "Manage Jobs & Gigs",
-      description:
-        "Post job opportunities, gigs, and internships. Review applications and move candidates through your hiring funnel.",
-      href: "/dashboard/company/jobs",
-      icon: Briefcase,
-      action: "View Jobs →",
-      tourId: "page:company-home:jobs-card",
-    },
-    {
-      title: "Task Management",
-      description:
-        "Create and monitor tasks submitted by your company. Track admin approval status and community karma engagement.",
-      href: "/dashboard/company/tasks",
-      icon: ClipboardList,
-      action: "View Tasks →",
-      tourId: "page:company-home:tasks-card",
-    },
-    {
-      title: "Mentor Management",
-      description:
-        "Nominate and manage company mentors to support your community tasks, challenges, and domain learning tracks.",
-      href: "/dashboard/company/mentors",
-      icon: Users,
-      action: "View Mentors →",
-      tourId: "page:company-home:mentors-card",
-    },
-    {
-      title: "Analytics & Insights",
-      description:
-        "Track job view rates, gig funnel stages, candidate conversion indexes, and ecosystem talent distribution.",
-      href: "/dashboard/company/analytics",
-      icon: BarChart2,
-      action: "View Analytics →",
-      tourId: "page:company-home:analytics-card",
-    },
-    {
-      title: "Co-Admin Management",
-      description:
-        "Invite colleagues, assign administrative roles, manage permissions, and track active company co-administrators.",
-      href: "/dashboard/company/admin",
-      icon: ShieldCheck,
-      action: "Manage Admins →",
-    },
-    {
-      title: "Impact & Feedback",
-      description:
-        "Track verified campus placements, total karma awarded, publish public impact reports, and read candidate reviews.",
-      href: "/dashboard/company/feedback",
-      icon: HeartHandshake,
-      action: "View Impact →",
-    },
-    {
-      title: "Collaborations",
-      description:
-        "Partner with other industry organizations on hackathons, joint hiring drives, and cross-company task sponsorships.",
-      href: "/dashboard/company/collaborations",
-      icon: Handshake,
-      action: "View Collaborations →",
-    },
-    {
-      title: "Interest Group Sponsorships",
-      description:
-        "Sponsor specialized interest groups to sponsor tasks, host AMAs, and build direct pipelines with top student talent.",
-      href: "/dashboard/company/ig-sponsorship",
-      icon: Zap,
-      action: "View Sponsorships →",
-    },
-    {
-      title: "Event Templates",
-      description:
-        "Save and reuse standardized blueprints for coding challenges, micro-task assignments, and event schedules.",
-      href: "/dashboard/company/event-templates",
-      icon: Layers,
-      action: "View Templates →",
-    },
-    {
-      title: "Manage Events",
-      description:
-        "Create and manage company events, track interest, and connect with attendees from the community.",
-      href: "/dashboard/manage-events",
-      icon: Calendar,
-      action: "View Events →",
-    },
-  ];
+interface CompanyLink {
+  title: string;
+  description: string;
+  href: string;
+  icon: LucideIcon;
+}
 
+const LINK_GROUPS: { id: string; label: string; links: CompanyLink[] }[] = [
+  {
+    id: "hiring",
+    label: "Hiring",
+    links: [
+      {
+        title: "Jobs and gigs",
+        description: "Post openings and review applicants.",
+        href: "/dashboard/company/jobs",
+        icon: Briefcase,
+      },
+      {
+        title: "Analytics",
+        description: "See job views, applications and hires.",
+        href: "/dashboard/company/analytics",
+        icon: BarChart2,
+      },
+    ],
+  },
+  {
+    id: "community",
+    label: "Community",
+    links: [
+      {
+        title: "Tasks",
+        description: "Create tasks and track their approval.",
+        href: "/dashboard/company/tasks",
+        icon: ClipboardList,
+      },
+      {
+        title: "Mentors",
+        description: "Nominate mentors from your company.",
+        href: "/dashboard/company/mentors",
+        icon: Users,
+      },
+      {
+        title: "Events",
+        description: "Create events and see who's interested.",
+        href: "/dashboard/manage-events",
+        icon: Calendar,
+      },
+      {
+        title: "Collaborations",
+        description: "Partner with campuses and interest groups.",
+        href: "/dashboard/company/collaborations",
+        icon: Handshake,
+      },
+      {
+        title: "Interest group sponsorships",
+        description: "Sponsor an interest group and see its activity.",
+        href: "/dashboard/company/ig-sponsorship",
+        icon: Zap,
+      },
+    ],
+  },
+  {
+    id: "manage",
+    label: "Manage",
+    links: [
+      {
+        title: "Co-admins",
+        description: "Invite colleagues to help run the company.",
+        href: "/dashboard/company/admin",
+        icon: ShieldCheck,
+      },
+      {
+        title: "Impact and feedback",
+        description: "See your reach and what learners say.",
+        href: "/dashboard/company/feedback",
+        icon: HeartHandshake,
+      },
+      {
+        title: "Event templates",
+        description: "Save event details you use often.",
+        href: "/dashboard/company/event-templates",
+        icon: Layers,
+      },
+    ],
+  },
+];
+
+export default function CompanyDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Company Dashboard
         </h1>
-        <p className="text-muted-foreground mt-2">
-          Manage your job postings, track applicant progress, partner on
-          collaborations, and sponsor community learning tracks.
+        <p className="mt-1 text-sm text-muted-foreground">
+          Hire, work with the community and manage your company.
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {companyFeatures.map((feat) => {
-          const Icon = feat.icon;
-          return (
-            <Link
-              key={feat.href}
-              href={feat.href}
-              className="block group"
-              data-tour-id={feat.tourId}
+      <div className="max-w-3xl space-y-6">
+        {LINK_GROUPS.map((group) => (
+          <section
+            key={group.id}
+            aria-labelledby={`company-${group.id}`}
+            className="space-y-2"
+          >
+            <h2
+              id={`company-${group.id}`}
+              className="text-sm font-semibold text-foreground"
             >
-              <Card className="h-full transition-colors hover:bg-muted/50 flex flex-col justify-between">
-                <CardHeader>
-                  <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                    <Icon className="h-6 w-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-lg">{feat.title}</CardTitle>
-                  <CardDescription className="text-xs leading-relaxed">
-                    {feat.description}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-xs font-semibold text-primary flex items-center">
-                    {feat.action}
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          );
-        })}
+              {group.label}
+            </h2>
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+              {group.links.map(({ title, description, href, icon: Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                  >
+                    <Icon
+                      className="size-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-foreground">
+                        {title}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {description}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   );

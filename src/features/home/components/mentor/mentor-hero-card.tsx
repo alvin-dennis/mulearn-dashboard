@@ -1,9 +1,12 @@
 import { Calendar, CheckCircle2, Shield } from "lucide-react";
 import { useUserInfo } from "@/features/auth/hooks/use-session";
+import { formatShortDate } from "@/lib/datetime";
 import type { MentorNextSession } from "../../schemas/home.schema";
 
 type MentorHeroCardProps = {
   nextSession: MentorNextSession;
+  /** False while sessions load or after they failed to. */
+  sessionsKnown: boolean;
   isVerified: boolean;
 };
 
@@ -16,18 +19,16 @@ function getGreeting() {
 
 function formatSessionLabel(session: NonNullable<MentorNextSession>): string {
   const name = session.mentee_name || "a mentee";
-  const date = new Intl.DateTimeFormat("en-IN", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
+  const time = new Intl.DateTimeFormat("en-IN", {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(session.starts_at));
-  return `${name} — ${date}`;
+  return `${name} — ${formatShortDate(session.starts_at)}, ${time}`;
 }
 
 export function MentorHeroCard({
   nextSession,
+  sessionsKnown,
   isVerified,
 }: MentorHeroCardProps) {
   const { data: userInfo } = useUserInfo();
@@ -48,9 +49,9 @@ export function MentorHeroCard({
               Mentor
             </div>
           )}
-          <h2 className="text-2xl font-bold text-foreground">
+          <h1 className="text-2xl font-bold text-foreground">
             {getGreeting()}, <span className="text-primary">{firstName}.</span>
-          </h2>
+          </h1>
           {nextSession ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Calendar className="size-4 text-muted-foreground" />
@@ -59,11 +60,11 @@ export function MentorHeroCard({
                 {formatSessionLabel(nextSession)}
               </span>
             </p>
-          ) : (
+          ) : sessionsKnown ? (
             <p className="text-sm text-muted-foreground">
               No upcoming sessions scheduled.
             </p>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

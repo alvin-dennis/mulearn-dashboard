@@ -15,11 +15,13 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Bell,
-  BookOpen,
   Briefcase,
   Calendar,
+  CalendarCog,
   CalendarDays,
+  CircleDot,
   ClipboardCheck,
+  FilePenLine,
   FileText,
   Folder,
   Globe,
@@ -28,6 +30,7 @@ import {
   Home,
   Layers,
   LayoutDashboard,
+  Lightbulb,
   LineChart,
   Link,
   Map as MapIcon,
@@ -41,6 +44,7 @@ import {
   Trophy,
   User,
   UserCheck,
+  UserCog,
   Users,
   Zap,
 } from "lucide-react";
@@ -135,6 +139,29 @@ export interface NavItem {
    * should use the bare pathname (href).
    */
   linkHref?: string;
+  /** Small label beside the title, e.g. "Soon". */
+  badge?: string;
+  /** Hidden from signed-out visitors on public pages. */
+  signedInOnly?: boolean;
+}
+
+/**
+ * The one item to highlight for a path: the longest href that is the path or
+ * a parent of it, so detail pages keep their section lit. Home only matches
+ * itself, or it would light up for every page without an entry.
+ */
+export function findActiveHref(
+  pathname: string,
+  items: readonly Pick<NavItem, "href">[],
+): string | undefined {
+  let best: string | undefined;
+  for (const { href } of items) {
+    const matches =
+      pathname === href ||
+      (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+    if (matches && (!best || href.length > best.length)) best = href;
+  }
+  return best;
 }
 
 /**
@@ -263,10 +290,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/dashboard/profile",
     icon: User,
     section: "main",
+    signedInOnly: true,
   },
   {
     id: "mujourney",
-    title: "μJourney",
+    title: "µJourney",
     href: "/dashboard/mujourney",
     icon: MapIcon,
     section: "main",
@@ -283,7 +311,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: "learning-circle",
     title: "Learning Circle",
     href: "/dashboard/learning-circle",
-    icon: BookOpen,
+    icon: CircleDot,
     section: "main",
     dynamicCheck: (roles) => !roles.some((r) => r === ROLES.COMPANY),
   },
@@ -324,7 +352,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: "problem-statements",
     title: "Problem Statements",
     href: "/dashboard/problem-statements",
-    icon: BookOpen,
+    icon: Lightbulb,
     section: "main",
   },
   {
@@ -347,6 +375,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/dashboard/muverse",
     icon: Rocket,
     section: "main",
+    badge: "Soon",
   },
   // {
   //   id: "jobs",
@@ -428,9 +457,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
     // Company's own statements. Admin has a separate row in Platform
     // (admin-problem-statements) pointing at the same page.
     id: "company-problem-statements",
-    title: "Problem Statements",
+    title: "Edit Problem Statements",
     href: "/dashboard/manage-problem-statements",
-    icon: BookOpen,
+    icon: FilePenLine,
     section: "management",
     group: "company",
     subgroup: "operations",
@@ -536,12 +565,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
     roles: DISTRICT_ROLES,
   },
   {
-    // Distinct from the learner "interest-groups" row in the main list, so the
-    // tour's IG-lead step points at this one.
+    // Distinct from the learner "interest-groups" row in the main list.
     id: "interest-groups-manage",
-    title: "Interest Groups",
+    title: "Edit Interest Groups",
     href: "/dashboard/edit-ig",
-    icon: Users,
+    icon: UserCog,
     section: "management",
     group: "platform",
     roles: IG_ROLES,
@@ -589,9 +617,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     // Admin's row for the same page Company reaches via company-problem-statements.
     id: "admin-problem-statements",
-    title: "Problem Statements",
+    title: "Edit Problem Statements",
     href: "/dashboard/manage-problem-statements",
-    icon: BookOpen,
+    icon: FilePenLine,
     section: "management",
     group: "platform",
     roles: [ROLES.ADMIN],
@@ -607,7 +635,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ),
   {
     id: "url-shortener",
-    title: "Url Shortner",
+    title: "Short Links",
     href: "/dashboard/url-shortener",
     icon: Link,
     section: "management",
@@ -616,16 +644,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     id: "manage-events",
-    title: "Manage Events",
+    title: "Edit Events",
     href: "/dashboard/manage-events",
-    icon: LayoutDashboard,
+    icon: CalendarCog,
     section: "management",
     group: "platform",
     permission: "events:manage",
   },
   {
     id: "weekly-twitches-manage",
-    title: "Weekly Twitches",
+    title: "Edit Weekly Twitches",
     href: "/dashboard/management/weekly-twitches",
     icon: Radio,
     section: "management",
@@ -646,5 +674,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/dashboard/settings",
     icon: Settings,
     section: "bottom",
+    signedInOnly: true,
   },
 ] as const;

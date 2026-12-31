@@ -134,7 +134,10 @@ describe("IgCircleList", () => {
 
     const calls = mocks.getCircles.mock.calls.length;
     fireEvent.click(next);
-    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(mocks.getCircles).toHaveBeenCalledTimes(calls);
   });
 

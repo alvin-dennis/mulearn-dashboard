@@ -24,10 +24,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -119,14 +119,11 @@ export function SessionEditSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg flex flex-col overflow-y-auto p-0"
-      >
-        <SheetHeader className="px-6 py-5 border-b">
-          <SheetTitle className="text-xl">Edit Session</SheetTitle>
+      <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">Edit Session</SheetTitle>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
           {isReadOnly && (
             <div className="mb-4 flex items-center gap-2 rounded-lg border border-warning/20 bg-warning/10 p-3 text-xs text-foreground">
               <AlertCircle className="h-4 w-4 shrink-0 text-warning" />
@@ -136,7 +133,7 @@ export function SessionEditSheet({
             </div>
           )}
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+            <form id="edit-session-form" onSubmit={form.handleSubmit(onSubmit)}>
               <fieldset disabled={isReadOnly} className="space-y-5">
                 <FormField
                   control={form.control}
@@ -295,28 +292,25 @@ export function SessionEditSheet({
                   />
                 )}
               </fieldset>
-
-              <Separator />
-              <div className="flex justify-end gap-3 pt-2 pb-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-full px-6"
-                  onClick={() => onOpenChange(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isPending || isReadOnly}
-                  className="rounded-full px-6"
-                >
-                  {isPending ? "Saving..." : "Save Changes"}
-                </Button>
-              </div>
             </form>
           </Form>
         </div>
+        <SheetFooter className="shrink-0 flex-row justify-end border-t border-border px-6 py-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="edit-session-form"
+            disabled={isPending || isReadOnly}
+          >
+            {isPending ? "Saving..." : "Save Changes"}
+          </Button>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   );

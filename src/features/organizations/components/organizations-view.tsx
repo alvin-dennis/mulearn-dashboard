@@ -18,12 +18,6 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -33,6 +27,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   useAffiliations,
   useCountriesDropdown,
@@ -59,6 +60,13 @@ const TAB_ICONS: Record<OrgType, typeof Building> = {
   Company: Building2,
   Community: Users2,
   School: Building,
+};
+
+const ORG_TYPE_PLURALS: Record<OrgType, string> = {
+  College: "colleges",
+  Company: "companies",
+  Community: "communities",
+  School: "schools",
 };
 
 // ─── Column definitions per org type ──────────────────────────────────────────
@@ -250,8 +258,11 @@ function OrganizationsContent() {
                 <Building className="size-3.5" />
                 Management
               </div>
-              <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Organizations
+              <CardTitle
+                asChild
+                className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+              >
+                <h1>Organizations</h1>
               </CardTitle>
               <p className="text-sm text-muted-foreground">
                 Manage colleges, companies, communities, and schools.
@@ -303,56 +314,49 @@ function OrganizationsContent() {
             })}
           </div>
 
-          {/* TableTop: search + per-page */}
           <TableTop
             onSearchText={handleSearch}
-            onPerPageNumber={handlePerPage}
-            perPage={perPage}
-            perPageOptions={[5, 10, 20, 50, 100]}
-            CSV=""
-            onCsvDownload={undefined}
-            isCsvDownloading={isDownloading}
-            searchPlaceholder={`Search ${activeTab.toLowerCase()}s…`}
-            searchSize="md"
-            searchPosition="right"
-            searchInputClassName="h-10 text-sm"
+            searchValue={search}
+            searchPlaceholder={`Search ${ORG_TYPE_PLURALS[activeTab]}…`}
           />
 
           {/* Table */}
-          <div className="w-full overflow-x-auto">
-            <div className="min-w-[600px]">
+          <div className="w-full">
+            <div className="w-full">
               <Table
                 rows={rows}
                 isLoading={isLoading}
                 error={error}
                 onRetry={() => refetch()}
-                emptyMessage="No organizations found."
+                emptyMessage={
+                  search
+                    ? `No ${ORG_TYPE_PLURALS[activeTab]} match your search.`
+                    : `No ${ORG_TYPE_PLURALS[activeTab]} have been added yet.`
+                }
                 page={currentPage}
                 perPage={perPage}
                 columnOrder={columnOrder}
                 id={["code"]}
                 onEditClick={handleEditRow}
                 onDeleteClick={handleDeleteRow}
-                modalDeleteHeading={`Delete ${activeTab}`}
-                modalDeleteContent={`Are you sure you want to delete this ${activeTab.toLowerCase()}? This action cannot be undone.`}
+                modalDeleteHeading={`Delete this ${activeTab.toLowerCase()}?`}
+                modalDeleteContent="People linked to it may lose the connection. This can't be undone."
                 modalTypeContent="error"
               >
                 <THead
                   columnOrder={columnOrder}
                   onIconClick={handleSort}
                   action
+                  sort={sortBy}
                 />
                 <div>
                   {!isLoading && (
                     <Pagination
                       currentPage={currentPage}
                       totalPages={totalPages}
-                      handleNextClick={() =>
-                        setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                      }
-                      handlePreviousClick={() =>
-                        setCurrentPage((p) => Math.max(p - 1, 1))
-                      }
+                      onPageChange={setCurrentPage}
+                      onPerPageChange={handlePerPage}
+                      perPageOptions={[5, 10, 20, 50, 100]}
                       perPage={perPage}
                       totalCount={totalCount}
                     />
@@ -544,20 +548,24 @@ function OrgFormDialog({
     (selectedOrgType === "College" && affiliationsLoading);
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <SheetContent
         aria-describedby={undefined}
-        className="w-[95vw] max-w-lg rounded-xl overflow-visible max-h-[90vh] overflow-y-auto"
+        className="w-full gap-0 p-0 sm:max-w-xl"
       >
-        <DialogHeader>
-          <DialogTitle>
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">
             {isEditing
               ? `Edit ${org?.org_type || defaultOrgType}`
               : `Add ${selectedOrgType}`}
-          </DialogTitle>
-        </DialogHeader>
+          </SheetTitle>
+        </SheetHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
+        <form
+          id="org-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4"
+        >
           {/* Title */}
           <div className="space-y-1.5">
             <Label htmlFor="org-title">Organization Name</Label>
@@ -768,28 +776,31 @@ function OrgFormDialog({
               />
             </div>
           )}
-
-          {/* Actions */}
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting || isDropdownLoading}>
-              {isSubmitting
-                ? isEditing
-                  ? "Saving…"
-                  : "Creating…"
-                : isEditing
-                  ? "Save Changes"
-                  : "Create Organization"}
-            </Button>
-          </div>
         </form>
-      </DialogContent>
-    </Dialog>
+
+        <SheetFooter className="shrink-0 flex-col-reverse border-t border-border px-6 py-4 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="org-form"
+            disabled={isSubmitting || isDropdownLoading}
+          >
+            {isSubmitting
+              ? isEditing
+                ? "Saving…"
+                : "Creating…"
+              : isEditing
+                ? "Save Changes"
+                : "Create Organization"}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

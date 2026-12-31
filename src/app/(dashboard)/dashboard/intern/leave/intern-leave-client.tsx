@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import Pagination from "@/components/dashboard/table/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +20,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
@@ -41,6 +41,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  formatDateOnly,
+  InternDateInput,
   InternPageHeader,
   useCancelLeave,
   useLeaveBalance,
@@ -152,7 +154,6 @@ export function LeaveManagementPageClient() {
   return (
     <div className="space-y-4 mx-auto w-full">
       <InternPageHeader
-        data-tour-id="page:intern-leave:header"
         icon={PlaneTakeoff}
         iconTone="bg-warning/10 text-warning"
         eyebrow="Leave Desk"
@@ -165,7 +166,7 @@ export function LeaveManagementPageClient() {
         onValueChange={setActiveTab}
         className="w-full space-y-6"
       >
-        <TabsList data-tour-id="page:intern-leave:tabs">
+        <TabsList>
           <TabsTrigger value="balance" className="font-semibold px-6">
             Leave Balance
           </TabsTrigger>
@@ -176,10 +177,7 @@ export function LeaveManagementPageClient() {
 
         <TabsContent value="balance" className="space-y-6 outline-none">
           {/* Leave balance cards grid */}
-          <div
-            className="grid gap-6 sm:grid-cols-3"
-            data-tour-id="page:intern-leave:balance"
-          >
+          <div className="grid gap-6 sm:grid-cols-3">
             {balanceCategories.map((cat) => {
               const Icon = cat.icon;
               const used = cat.balance?.used ?? 0;
@@ -218,10 +216,7 @@ export function LeaveManagementPageClient() {
 
         <TabsContent value="history" className="outline-none">
           {/* Leave request history table */}
-          <Card
-            className="border-border/40 bg-card/40 backdrop-blur-md overflow-hidden shadow-xl"
-            data-tour-id="page:intern-leave:history"
-          >
+          <Card className="border-border/40 bg-card/40 backdrop-blur-md overflow-hidden shadow-xl">
             <CardHeader className="pb-4 border-b border-border/20">
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <FileText className="w-5 h-5 text-muted-foreground" />
@@ -277,24 +272,10 @@ export function LeaveManagementPageClient() {
                             </Badge>
                           </TableCell>
                           <TableCell className="p-4 text-xs">
-                            {new Date(req.start_date).toLocaleDateString(
-                              undefined,
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )}
+                            {formatDateOnly(req.start_date)}
                           </TableCell>
                           <TableCell className="p-4 text-xs">
-                            {new Date(req.end_date).toLocaleDateString(
-                              undefined,
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )}
+                            {formatDateOnly(req.end_date)}
                           </TableCell>
                           <TableCell className="p-4 text-xs text-brand-blue font-bold">
                             {req.duration_days
@@ -356,7 +337,7 @@ export function LeaveManagementPageClient() {
                               onRetry={() => refetchHistory()}
                             />
                           ) : (
-                            "No leave history found"
+                            "You haven't asked for leave yet."
                           )}
                         </TableCell>
                       </TableRow>
@@ -367,31 +348,15 @@ export function LeaveManagementPageClient() {
 
               {/* Pagination */}
               {history?.pagination && history.pagination.totalPages > 1 && (
-                <div className="p-4 border-t border-border/20 flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Showing {history.data.length} of {history.pagination.count}{" "}
-                    Requests
-                  </span>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!history.pagination.isPrev}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="text-xs font-semibold"
-                    >
-                      Prev
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!history.pagination.isNext}
-                      onClick={() => setCurrentPage((p) => p + 1)}
-                      className="text-xs font-semibold"
-                    >
-                      Next
-                    </Button>
-                  </div>
+                <div className="p-4 border-t border-border/20">
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={history.pagination.totalPages}
+                    perPage={perPage}
+                    totalCount={history.pagination.count}
+                    currentPageCount={history.data.length}
+                    onPageChange={setCurrentPage}
+                  />
                 </div>
               )}
             </CardContent>
@@ -401,10 +366,7 @@ export function LeaveManagementPageClient() {
 
       {/* ── Inline Leave Application Form ───────────────────────────── */}
       {activeTab === "balance" && (
-        <div
-          className="pt-4 border-t border-border/30"
-          data-tour-id="page:intern-leave:apply-form"
-        >
+        <div className="pt-4 border-t border-border/30">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 bg-brand-purple/10 rounded-xl">
               <CalendarDays className="w-5 h-5 text-brand-purple" />
@@ -460,30 +422,32 @@ export function LeaveManagementPageClient() {
 
                   {/* Start Date */}
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium text-muted-foreground">
+                    <Label
+                      htmlFor="leave-start-date"
+                      className="text-xs font-medium text-muted-foreground"
+                    >
                       Start Date <span className="text-destructive">*</span>
                     </Label>
-                    <Input
-                      type="date"
-                      required
+                    <InternDateInput
+                      id="leave-start-date"
                       value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="font-bold"
+                      onChange={setStartDate}
                     />
                   </div>
 
                   {/* End Date */}
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium text-muted-foreground">
+                    <Label
+                      htmlFor="leave-end-date"
+                      className="text-xs font-medium text-muted-foreground"
+                    >
                       End Date <span className="text-destructive">*</span>
                     </Label>
-                    <Input
-                      type="date"
-                      required
+                    <InternDateInput
+                      id="leave-end-date"
                       value={endDate}
                       min={startDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      className="font-bold"
+                      onChange={setEndDate}
                     />
                   </div>
                 </div>

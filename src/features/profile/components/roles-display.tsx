@@ -6,7 +6,9 @@
  * Shows user's roles/positions.
  */
 
-import { Shield } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { chipColor } from "@/lib/chip-colors";
+import { cn } from "@/lib/utils";
 
 interface RolesDisplayProps {
   roles: string[];
@@ -19,18 +21,20 @@ export function RolesDisplay({ roles }: RolesDisplayProps) {
 
   return (
     <div className="space-y-3">
-      <h3 className="font-semibold text-foreground">Roles</h3>
-      <div className="flex flex-wrap gap-2">
-        {roles.map((role) => (
-          <span
-            key={role}
-            className="inline-flex items-center gap-1.5 rounded-full bg-linear-to-r from-brand-purple/10 to-brand-blue/10 px-3 py-1.5 text-sm font-medium text-brand-purple ring-1 ring-inset ring-brand-purple/20"
-          >
-            <Shield className="h-3.5 w-3.5" />
-            {role}
-          </span>
+      <h2 className="text-base font-semibold text-foreground">Roles</h2>
+      <ul className="flex flex-wrap gap-2">
+        {roles.map((role, index) => (
+          // Coloured by position, so neighbours never share a colour.
+          <li key={role}>
+            <Badge
+              variant="secondary"
+              className={cn("border-transparent", chipColor(index))}
+            >
+              {role}
+            </Badge>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

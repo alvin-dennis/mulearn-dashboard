@@ -326,9 +326,9 @@ function CreateUserForm({ onClose }: { onClose: () => void }) {
           name="user"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>User (MUID or Email)</FormLabel>
+              <FormLabel>User (muid or email)</FormLabel>
               <FormControl>
-                <Input placeholder="Enter MUID or email address" {...field} />
+                <Input placeholder="Enter muid or email address" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -382,10 +382,10 @@ function EditUserForm({
           name="new_user"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>New User (MUID or Email)</FormLabel>
+              <FormLabel>New user (muid or email)</FormLabel>
               <FormControl>
                 <Input
-                  placeholder="Enter new MUID or email address"
+                  placeholder="Enter new muid or email address"
                   {...field}
                 />
               </FormControl>
@@ -426,11 +426,11 @@ function getDialogDescription(
   if (mode === "create") {
     return tab === "role"
       ? "Assign a role to a type category."
-      : "Assign a user to a type category using their MUID or email.";
+      : "Assign a user to a type category using their muid or email.";
   }
   return tab === "role"
     ? "Change the role for this type mapping."
-    : "Change the user (MUID or email) for this type mapping.";
+    : "Change the user (muid or email) for this type mapping.";
 }
 
 // ============================================

@@ -54,12 +54,7 @@ export function AttendeeReportView({ meetingId }: AttendeeReportViewProps) {
   }
 
   return (
-    <div
-      className="rounded-[20px] bg-card p-6 shadow-[0_2px_8px] shadow-overlay/5"
-      style={{
-        fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
-      }}
-    >
+    <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
       <div className="mb-5 flex items-center gap-3">
         <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-warning/10">
           <ClipboardList className="h-4 w-4 text-warning" />
@@ -81,7 +76,7 @@ export function AttendeeReportView({ meetingId }: AttendeeReportViewProps) {
           <div className="space-y-2">
             <Label
               htmlFor="attendee-report"
-              className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+              className="text-xs font-bold uppercase tracking-widest text-muted-foreground"
             >
               Report
             </Label>
@@ -98,7 +93,7 @@ export function AttendeeReportView({ meetingId }: AttendeeReportViewProps) {
           <div className="space-y-2">
             <Label
               htmlFor="attendee-report-link"
-              className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+              className="text-xs font-bold uppercase tracking-widest text-muted-foreground"
             >
               Report Link
             </Label>
@@ -134,7 +129,7 @@ export function AttendeeReportView({ meetingId }: AttendeeReportViewProps) {
         <div className="space-y-4">
           {report.report && (
             <div className="rounded-xl bg-muted/50 p-4">
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                 Report
               </p>
               <p className="text-[13px] leading-relaxed text-foreground">

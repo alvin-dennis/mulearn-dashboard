@@ -50,8 +50,11 @@ function DiscordModerationContent() {
             <Shield className="size-5" />
             System Management
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Discord Moderation
+          <CardTitle
+            asChild
+            className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+          >
+            <h1>Discord moderation</h1>
           </CardTitle>
         </div>
       </CardHeader>
@@ -65,7 +68,10 @@ function DiscordModerationContent() {
               value={option}
               onValueChange={(v) => setOption(v as LeaderboardOption)}
             >
-              <SelectTrigger className="w-44 h-10 rounded-xl text-base font-medium cursor-pointer">
+              <SelectTrigger
+                aria-label="Moderator type"
+                className="w-44 h-10 rounded-full text-base font-medium cursor-pointer"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -91,7 +97,7 @@ function DiscordModerationContent() {
               variant={activeTab === "leaderboard" ? "default" : "outline"}
               size="sm"
               onClick={() => setActiveTab("leaderboard")}
-              aria-label="Leaderboard tab"
+              aria-pressed={activeTab === "leaderboard"}
             >
               Leaderboard
             </Button>
@@ -99,7 +105,7 @@ function DiscordModerationContent() {
               variant={activeTab === "tasks" ? "default" : "outline"}
               size="sm"
               onClick={() => setActiveTab("tasks")}
-              aria-label="Tasks tab"
+              aria-pressed={activeTab === "tasks"}
             >
               Tasks
             </Button>

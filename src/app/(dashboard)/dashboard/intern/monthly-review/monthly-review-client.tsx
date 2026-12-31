@@ -24,7 +24,6 @@ export function MonthlyReviewPageClient() {
   return (
     <div className="w-full space-y-6">
       <InternPageHeader
-        data-tour-id="page:intern-monthly-review:header"
         icon={LineChart}
         iconTone="bg-brand-purple/10 text-brand-purple"
         title="Monthly Review"
@@ -44,10 +43,7 @@ export function MonthlyReviewPageClient() {
         }
       >
         {prefill && (
-          <div
-            className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3"
-            data-tour-id="page:intern-monthly-review:status"
-          >
+          <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3">
             <div className="p-2 bg-brand-blue/10 rounded-xl">
               <Trophy className="w-6 h-6 text-brand-blue" />
             </div>
@@ -76,10 +72,7 @@ export function MonthlyReviewPageClient() {
         )}
       </InternPageHeader>
 
-      <div
-        className="max-w-4xl mx-auto"
-        data-tour-id="page:intern-monthly-review:form"
-      >
+      <div className="max-w-4xl mx-auto">
         <MonthlyReviewForm />
       </div>
     </div>

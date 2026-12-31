@@ -5,27 +5,27 @@ import { useInternOverview, useLeaderboardMe } from "../hooks/use-intern";
 
 const RANK_MILESTONE_MESSAGES = {
   peak: [
-    "👑 Currently at the peak!",
-    "👑 King of the hill! Can anyone dethrone you?",
-    "👑 Number 1 and holding the line!",
+    "Currently at the peak!",
+    "You're in first place!",
+    "Number 1 and holding the line!",
   ],
   podium: [
-    "🏆 You're closing in on the Podium!",
-    "🏆 So close to the top 3, keep pushing!",
-    "🏆 Chasing the podium spots!",
-    "🏆 Nearly on the podium!",
+    "You're closing in on the Podium!",
+    "So close to the top 3, keep pushing!",
+    "Chasing the podium spots!",
+    "Nearly on the podium!",
   ],
   top10: [
-    "⚡ Striking distance from the Top 10!",
-    "⚡ Eyeing the Top 10. You've got this!",
-    "⚡ Guard your spot, the Top 10 is next!",
-    "⚡ Just a few more wins to crack the Top 10.",
+    "Striking distance from the Top 10!",
+    "Eyeing the Top 10. You've got this!",
+    "Guard your spot, the Top 10 is next!",
+    "Just a few more wins to crack the Top 10.",
   ],
   top50: [
-    "🚀 Climbing fast toward the Top 50!",
-    "🚀 On track for the Top 50.",
-    "🚀 Leaving the competition behind!",
-    "🚀 Pushing hard into the Top 50!",
+    "Climbing fast toward the Top 50!",
+    "On track for the Top 50.",
+    "Leaving the competition behind!",
+    "Pushing hard into the Top 50!",
   ],
 };
 
@@ -43,10 +43,10 @@ const getRankMilestone = (rank: number | string) => {
     const steps = r - 1;
     const stepWord = steps === 1 ? "step" : "steps";
     const rank1Messages = [
-      `🔥 Just ${steps} ${stepWord} away from the absolute peak!`,
-      "🔥 Rank 1 is within your grasp!",
-      "🔥 Next stop: The very top.",
-      "🔥 Hot on the trail of #1",
+      `Just ${steps} ${stepWord} away from the absolute peak!`,
+      "Rank 1 is within your grasp!",
+      "Next stop: The very top.",
+      "Hot on the trail of #1",
     ];
     return rank1Messages[r % rank1Messages.length];
   }
@@ -111,7 +111,7 @@ export function InternStatsCards() {
           <Star className="h-4 w-4 text-chart-1" />
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold font-mono text-foreground">
+          <div className="text-3xl font-bold tabular-nums text-foreground">
             {totalKarma.toLocaleString()}
           </div>
           <p className="text-xs text-muted-foreground mt-2 font-medium">
@@ -130,7 +130,7 @@ export function InternStatsCards() {
           <Trophy className="h-4 w-4 text-chart-2" />
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold font-mono text-foreground">
+          <div className="text-3xl font-bold tabular-nums text-foreground">
             #{userRank}
           </div>
           <p className="text-xs text-chart-2 mt-2 font-medium">
@@ -149,7 +149,7 @@ export function InternStatsCards() {
           <Target className="h-4 w-4 text-chart-4" />
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold font-mono text-foreground">
+          <div className="text-3xl font-bold tabular-nums text-foreground">
             {completedTasks}
           </div>
           <p className="text-xs text-muted-foreground mt-2 font-medium">

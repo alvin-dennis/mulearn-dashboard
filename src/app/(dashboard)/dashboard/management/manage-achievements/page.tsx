@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth/server";
 
 export const metadata = {
   title: "Manage Achievements | Management",
-  description: "Admin panel for managing MuLearn achievements.",
+  description: "Admin panel for managing µLearn achievements.",
 };
 
 export default async function ManageAchievementsPage() {

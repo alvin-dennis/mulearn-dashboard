@@ -8,7 +8,7 @@ vi.mock("../hooks", () => ({
   useResubmitApplication: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-import { ApplicationRow } from "./application-row";
+import { ApplicationActions } from "./application-row";
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
@@ -25,13 +25,13 @@ const application = (status: string) => ({
   job: { id: "job1", title: "Frontend intern", company_name: "Acme" },
 });
 
-describe("ApplicationRow — rate the company", () => {
+describe("ApplicationActions — rate the company", () => {
   it.each([
     "selected",
     "rejected",
     "Selected",
   ])("offers a rating once the outcome is final (%s)", (status) => {
-    render(<ApplicationRow application={application(status)} />, {
+    render(<ApplicationActions application={application(status)} />, {
       wrapper,
     });
     expect(
@@ -44,7 +44,7 @@ describe("ApplicationRow — rate the company", () => {
     "shortlisted",
     "withdrawn",
   ])("hides it while the application is %s", (status) => {
-    render(<ApplicationRow application={application(status)} />, {
+    render(<ApplicationActions application={application(status)} />, {
       wrapper,
     });
     expect(

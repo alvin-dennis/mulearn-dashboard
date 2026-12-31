@@ -12,21 +12,14 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { type Resolver, useForm } from "react-hook-form";
 import Table from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
 import { TaskDetailDialog } from "@/components/task-detail-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Form,
   FormControl,
@@ -43,6 +36,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -67,6 +68,7 @@ import type {
   MentorTaskFormValues,
 } from "@/features/mentor/tasks/schemas";
 import { MentorTaskFormSchema } from "@/features/mentor/tasks/schemas";
+import { formatShortDate } from "@/lib/datetime";
 
 // ─── Status Config ─────────────────────────────────────────────────────────────
 const STATUS_CONFIG: Record<
@@ -111,6 +113,7 @@ function TaskFormDialog({
   task?: MentorTask | null;
 }) {
   const isEdit = !!task;
+  const formId = useId();
   const { data: myIgs = EMPTY_ARRAY, isLoading: igsLoading } =
     useTaskIgDropdown();
   // A task must be attached to an IG the mentor is assigned to. When the mentor
@@ -221,19 +224,25 @@ function TaskFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Task" : "Submit New Task"}</DialogTitle>
-          <DialogDescription>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">
+            {isEdit ? "Edit Task" : "Submit New Task"}
+          </SheetTitle>
+          <SheetDescription>
             {isEdit
               ? "Saving sends this task back for admin approval and takes it offline until re-approved."
               : "Submit a new task for admin review and approval."}
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            id={formId}
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4"
+          >
             {/* No assigned IGs — gate the form rather than show an empty dropdown */}
             {noIgs && (
               <div className="flex items-start gap-2 rounded-lg border border-warning/20 bg-warning/10 p-3 text-sm text-foreground">
@@ -448,30 +457,30 @@ function TaskFormDialog({
                 </FormItem>
               )}
             />
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isPending || noIgs}>
-                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isPending
-                  ? isEdit
-                    ? "Updating..."
-                    : "Submitting..."
-                  : isEdit
-                    ? "Update & Re-submit"
-                    : "Submit Task"}
-              </Button>
-            </DialogFooter>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+
+        <SheetFooter className="shrink-0 flex-row justify-end border-t border-border px-6 py-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={isPending || noIgs}>
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isPending
+              ? isEdit
+                ? "Updating..."
+                : "Submitting..."
+              : isEdit
+                ? "Update & Re-submit"
+                : "Submit Task"}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -495,38 +504,15 @@ function DeleteConfirmDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-5 w-5" />
-            Delete Task
-          </DialogTitle>
-          <DialogDescription>
-            Are you sure you want to permanently delete{" "}
-            <strong>&ldquo;{task?.title}&rdquo;</strong>? This action cannot be
-            undone. Only pending tasks can be deleted.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={isPending}
-          >
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isPending ? "Deleting..." : "Delete"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      variant="destructive"
+      title={task ? `Delete ${task.title}?` : "Delete this task?"}
+      description="The task and its approval request are removed. This can't be undone."
+      isPending={isPending}
+      onConfirm={onConfirm}
+    />
   );
 }
 
@@ -588,8 +574,8 @@ function TasksTable({
         variant="no-tasks"
         size="sm"
         className="rounded-lg border border-dashed"
-        title="No task requests found"
-        description="There are currently no task requests in this status category."
+        title="No tasks here"
+        description="You have no tasks with this status."
       />
     );
   }
@@ -632,11 +618,7 @@ function TasksTable({
           );
         }
         if (column === "karma") {
-          return (
-            <span className="font-mono text-sm font-medium">
-              {task.karma} pts
-            </span>
-          );
+          return <span className="text-sm font-medium">{task.karma} pts</span>;
         }
         if (column === "status") {
           return (
@@ -660,11 +642,7 @@ function TasksTable({
         if (column === "submitted") {
           return (
             <span className="text-sm text-muted-foreground">
-              {task.requested_at
-                ? new Date(task.requested_at).toLocaleDateString()
-                : task.created_at
-                  ? new Date(task.created_at).toLocaleDateString()
-                  : "—"}
+              {formatShortDate(task.requested_at || task.created_at)}
             </span>
           );
         }
@@ -731,13 +709,18 @@ export function TaskRequestsPage() {
   const [editTask, setEditTask] = useState<MentorTask | null>(null);
   const [deleteTask, setDeleteTask] = useState<MentorTask | null>(null);
   const [viewTask, setViewTask] = useState<MentorTask | null>(null);
+  // Every task belongs to an interest group the mentor is assigned to.
+  const { data: myIgs } = useTaskIgDropdown();
+  const noIgs = myIgs?.length === 0;
+  // Each tab loads once it's opened. Pending always loads, for its count.
+  const [tab, setTab] = useState("all");
 
   const {
     data: allResult,
     isLoading: allLoading,
     error: allError,
     refetch: refetchAll,
-  } = useMentorTasks({});
+  } = useMentorTasks({}, tab === "all");
   const {
     data: pendingResult,
     isLoading: pendingLoading,
@@ -749,13 +732,13 @@ export function TaskRequestsPage() {
     isLoading: approvedLoading,
     error: approvedError,
     refetch: refetchApproved,
-  } = useMentorTasks({ approval_status: "approved" });
+  } = useMentorTasks({ approval_status: "approved" }, tab === "approved");
   const {
     data: rejectedResult,
     isLoading: rejectedLoading,
     error: rejectedError,
     refetch: refetchRejected,
-  } = useMentorTasks({ approval_status: "rejected" });
+  } = useMentorTasks({ approval_status: "rejected" }, tab === "rejected");
 
   const pendingCount = pendingResult?.data?.length ?? 0;
 
@@ -763,25 +746,37 @@ export function TaskRequestsPage() {
     <TooltipProvider delayDuration={200}>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">My Tasks</h1>
+            <h1 className="text-2xl font-bold">Task Requests</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               Submit and track tasks you've requested for admin approval.
             </p>
           </div>
-          <Button
-            onClick={() => setCreateOpen(true)}
-            data-tour-id="page:mentor-task-requests:submit"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Submit Task
-          </Button>
+          <div className="flex flex-col items-start gap-1 sm:items-end">
+            <Button
+              onClick={() => setCreateOpen(true)}
+              disabled={noIgs}
+              aria-describedby={noIgs ? "submit-task-hint" : undefined}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Submit Task
+            </Button>
+            {noIgs && (
+              <p
+                id="submit-task-hint"
+                className="max-w-xs text-xs text-muted-foreground sm:text-right"
+              >
+                You don't mentor an interest group yet. Ask a µLearn admin to
+                assign you to one.
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="all">
-          <TabsList data-tour-id="page:mentor-task-requests:tabs">
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList>
             <TabsTrigger value="all">All Tasks</TabsTrigger>
             <TabsTrigger value="pending">
               Pending
@@ -795,11 +790,7 @@ export function TaskRequestsPage() {
             <TabsTrigger value="rejected">Rejected</TabsTrigger>
           </TabsList>
 
-          <TabsContent
-            value="all"
-            className="mt-4"
-            data-tour-id="page:mentor-task-requests:all-tasks"
-          >
+          <TabsContent value="all" className="mt-4">
             <TasksTable
               tasks={allResult?.data}
               isLoading={allLoading}

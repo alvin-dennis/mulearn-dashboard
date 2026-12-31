@@ -2,14 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   ChevronDown,
   Download,
   Filter,
   GraduationCap,
   Search,
   Star,
-  User,
   Users,
   X,
 } from "lucide-react";
@@ -33,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
   Select,
   SelectContent,
@@ -41,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fetchAchievements } from "@/features/achievements";
 import {
@@ -121,16 +121,11 @@ function FiltersDropdown({ filters, onChange }: FiltersDropdownProps) {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-2 h-9 text-sm"
-          data-tour-id="page:talent-pool:filters"
-        >
+        <Button variant="outline" size="sm" className="gap-2 h-9 text-sm">
           <Filter className="h-3.5 w-3.5" />
           Filters
           {activeCount > 0 && (
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
               {activeCount}
             </span>
           )}
@@ -175,6 +170,8 @@ function FiltersDropdown({ filters, onChange }: FiltersDropdownProps) {
         <div className="flex gap-2 p-2">
           <Input
             placeholder="Min"
+            aria-label="Minimum karma"
+            inputMode="numeric"
             value={filters.min_karma || ""}
             onChange={(e) =>
               onChange({
@@ -188,6 +185,8 @@ function FiltersDropdown({ filters, onChange }: FiltersDropdownProps) {
           />
           <Input
             placeholder="Max"
+            aria-label="Maximum karma"
+            inputMode="numeric"
             value={filters.max_karma || ""}
             onChange={(e) =>
               onChange({
@@ -214,8 +213,11 @@ function FiltersDropdown({ filters, onChange }: FiltersDropdownProps) {
               setOpen(false);
             }}
           >
-            <SelectTrigger className="w-full h-8 text-xs bg-transparent">
-              <SelectValue placeholder="Min Level Order" />
+            <SelectTrigger
+              aria-label="Minimum level"
+              className="w-full h-8 text-xs bg-transparent"
+            >
+              <SelectValue placeholder="Any Level" />
             </SelectTrigger>
             <SelectContent
               position="popper"
@@ -262,8 +264,11 @@ function FiltersDropdown({ filters, onChange }: FiltersDropdownProps) {
               setOpen(false);
             }}
           >
-            <SelectTrigger className="w-full h-8 text-xs bg-transparent">
-              <SelectValue placeholder="Interest Group Name" />
+            <SelectTrigger
+              aria-label="Interest group"
+              className="w-full h-8 text-xs bg-transparent"
+            >
+              <SelectValue placeholder="Any Interest Group" />
             </SelectTrigger>
             <SelectContent
               position="popper"
@@ -306,8 +311,11 @@ function FiltersDropdown({ filters, onChange }: FiltersDropdownProps) {
               setOpen(false);
             }}
           >
-            <SelectTrigger className="w-full h-8 text-xs bg-transparent">
-              <SelectValue placeholder="Achievement UUID" />
+            <SelectTrigger
+              aria-label="Achievement"
+              className="w-full h-8 text-xs bg-transparent"
+            >
+              <SelectValue placeholder="Any Achievement" />
             </SelectTrigger>
             <SelectContent
               position="popper"
@@ -343,11 +351,13 @@ function FiltersDropdown({ filters, onChange }: FiltersDropdownProps) {
 
 // ─── Shortlisted Tab ──────────────────────────────────────────────────────────
 
-function ShortlistedTab() {
+function ShortlistedTab({ onDiscover }: { onDiscover: () => void }) {
   const {
     data: shortlisted = [],
     isLoading,
     isError,
+    error,
+    refetch,
   } = useShortlistedLearners();
   const { mutateAsync: removeLearner, isPending: isRemoving } =
     useRemoveLearnerFromShortlist();
@@ -376,36 +386,26 @@ function ShortlistedTab() {
 
   if (isError) {
     return (
-      <Card className="border-border">
-        <CardContent className="flex min-h-[200px] flex-col items-center justify-center gap-3 py-12">
-          <div className="rounded-full bg-destructive/10 p-3">
-            <AlertTriangle className="h-6 w-6 text-destructive" />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Failed to load shortlisted learners. Please try again.
-          </p>
-        </CardContent>
-      </Card>
+      <QueryErrorState
+        title="Couldn't load your shortlist"
+        error={error}
+        onRetry={() => refetch()}
+      />
     );
   }
 
   if (shortlisted.length === 0) {
     return (
-      <Card className="border-dashed border-border">
-        <CardContent className="flex min-h-[200px] flex-col items-center justify-center gap-3 py-12 text-center">
-          <div className="rounded-full bg-muted p-4">
-            <User className="h-8 w-8 text-muted-foreground" />
-          </div>
-          <div className="space-y-1">
-            <p className="font-medium text-foreground">
-              No shortlisted learners
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Shortlist learners from the Discover tab to see them here.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <StateDisplay
+        variant="no-results"
+        title="No shortlisted learners yet"
+        description="Learners you shortlist while browsing are kept here."
+        action={
+          <Button variant="outline" size="sm" onClick={onDiscover}>
+            Find learners
+          </Button>
+        }
+      />
     );
   }
 
@@ -439,6 +439,7 @@ function ShortlistedTab() {
                 size="icon"
                 className="h-7 w-7 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 title="Remove from shortlist"
+                aria-label={`Remove ${learner.full_name} from shortlist`}
                 onClick={() => removeLearner(learner.id)}
                 disabled={isRemoving}
               >
@@ -449,7 +450,7 @@ function ShortlistedTab() {
             {/* Note */}
             {learner.shortlist_note && (
               <div className="mt-3 rounded-lg bg-muted/50 px-3 py-2">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-1">
                   Note
                 </p>
                 <p className="text-xs text-foreground/80 italic line-clamp-3">
@@ -467,7 +468,13 @@ function ShortlistedTab() {
 // ─── Insights Tab ─────────────────────────────────────────────────────────────
 
 function InsightsTab() {
-  const { data: insights, isLoading, isError } = useTalentPoolInsights();
+  const {
+    data: insights,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useTalentPoolInsights();
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExport = async () => {
@@ -492,16 +499,11 @@ function InsightsTab() {
 
   if (isError || !insights) {
     return (
-      <Card className="border-border">
-        <CardContent className="flex min-h-[200px] flex-col items-center justify-center gap-3 py-12">
-          <div className="rounded-full bg-destructive/10 p-3">
-            <AlertTriangle className="h-6 w-6 text-destructive" />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Failed to load insights. Please try again.
-          </p>
-        </CardContent>
-      </Card>
+      <QueryErrorState
+        title="Couldn't load insights"
+        error={error}
+        onRetry={() => refetch()}
+      />
     );
   }
 
@@ -629,6 +631,7 @@ function InsightsTab() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export function TalentPoolPageClient() {
+  const [tab, setTab] = useState("discover");
   const [search, setSearch] = useState("");
   const [pageIndex, setPageIndex] = useState(1);
   const [filters, setFilters] = useState<ActiveFilters>({});
@@ -651,7 +654,8 @@ export function TalentPoolPageClient() {
     per_page: 24,
   };
 
-  const { data, isLoading, isError } = useLearnerDiscovery(params);
+  const { data, isLoading, isError, error, refetch } =
+    useLearnerDiscovery(params);
   const learners = data?.learners ?? [];
   const total = data?.pagination.count ?? 0;
 
@@ -668,7 +672,7 @@ export function TalentPoolPageClient() {
   const hasActive = !!search || Object.values(filters).some(Boolean);
 
   return (
-    <div className="space-y-6 p-1">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
@@ -679,13 +683,13 @@ export function TalentPoolPageClient() {
         </p>
       </div>
 
-      <Tabs defaultValue="discover" className="w-full">
-        <TabsList className="mb-4" data-tour-id="page:talent-pool:tabs">
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
+        <TabsList className="mb-4">
           <TabsTrigger value="discover">Discover</TabsTrigger>
           <TabsTrigger value="shortlisted" className="gap-1.5">
             Shortlisted
             {shortlistCount > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
                 {shortlistCount}
               </span>
             )}
@@ -699,10 +703,7 @@ export function TalentPoolPageClient() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full">
             {/* Summary badge */}
             {!isLoading && !isError && (
-              <div
-                className="flex h-9 shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm"
-                data-tour-id="page:talent-pool:count"
-              >
+              <div className="flex h-9 shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm">
                 <Users className="h-4 w-4 text-primary" />
                 <span className="font-semibold text-foreground">
                   {total.toLocaleString()}
@@ -712,10 +713,7 @@ export function TalentPoolPageClient() {
             )}
 
             {/* Search */}
-            <div
-              className="relative w-full sm:w-[300px]"
-              data-tour-id="page:talent-pool:search"
-            >
+            <div className="relative w-full sm:w-[300px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
                 id="talent-search"
@@ -724,16 +722,21 @@ export function TalentPoolPageClient() {
                   setSearch(e.target.value);
                   setPageIndex(1);
                 }}
-                placeholder="Search by name or MUID…"
-                className="h-9 pl-9 pr-8 text-sm w-full"
+                placeholder="Search by name or muid…"
+                aria-label="Search learners by name or muid"
+                className="h-9 rounded-full pl-9 pr-10 text-sm w-full"
               />
               {search && (
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  size="icon-sm"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearch("");
+                    setPageIndex(1);
+                  }}
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
                 </Button>
@@ -771,44 +774,34 @@ export function TalentPoolPageClient() {
               ))}
             </div>
           ) : isError ? (
-            <Card className="border-border">
-              <CardContent className="flex min-h-[200px] flex-col items-center justify-center gap-3 py-12">
-                <div className="rounded-full bg-destructive/10 p-3">
-                  <AlertTriangle className="h-6 w-6 text-destructive" />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Failed to load learners. Please try again.
-                </p>
-              </CardContent>
-            </Card>
+            <QueryErrorState
+              title="Couldn't load learners"
+              error={error}
+              onRetry={() => refetch()}
+            />
           ) : learners.length === 0 ? (
-            <Card className="border-dashed border-border">
-              <CardContent className="flex min-h-[200px] flex-col items-center justify-center gap-3 py-12 text-center">
-                <div className="rounded-full bg-muted p-4">
-                  <User className="h-8 w-8 text-muted-foreground" />
-                </div>
-                <div className="space-y-1">
-                  <p className="font-medium text-foreground">
-                    No learners found
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {hasActive
-                      ? "Try adjusting your filters."
-                      : "No learners available yet."}
-                  </p>
-                </div>
-                {hasActive && (
+            <StateDisplay
+              variant="no-results"
+              title={
+                hasActive
+                  ? "No learners match these filters"
+                  : "No learners in the pool yet"
+              }
+              description={
+                hasActive
+                  ? "Try a wider karma range or a lower level, or clear the filters."
+                  : "Learners show up here once they join µLearn."
+              }
+              action={
+                hasActive ? (
                   <Button variant="outline" size="sm" onClick={clearFilters}>
                     Clear filters
                   </Button>
-                )}
-              </CardContent>
-            </Card>
+                ) : undefined
+              }
+            />
           ) : (
-            <div
-              className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-              data-tour-id="page:talent-pool:results"
-            >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {learners.map((learner) => (
                 <LearnerCard key={learner.id} learner={learner} />
               ))}
@@ -848,7 +841,7 @@ export function TalentPoolPageClient() {
 
         {/* ── Shortlisted tab ── */}
         <TabsContent value="shortlisted" className="mt-0">
-          <ShortlistedTab />
+          <ShortlistedTab onDiscover={() => setTab("discover")} />
         </TabsContent>
 
         {/* ── Insights tab ── */}

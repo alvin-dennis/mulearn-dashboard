@@ -141,8 +141,9 @@ export function ImpactProjectsSection({
       <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Delete impact project?"
-        description={`This will permanently remove "${pendingDelete?.title}". This cannot be undone.`}
+        title={`Delete ${pendingDelete?.title ?? "this project"}?`}
+        description="The project will be removed from this interest group for good. This can't be undone."
+        variant="destructive"
         confirmLabel="Delete"
         isPending={isDeleting}
         onConfirm={confirmDelete}

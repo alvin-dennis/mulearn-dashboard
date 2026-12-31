@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  Briefcase,
-  Download,
-  Eye,
-  Pencil,
-  Plus,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Briefcase, Eye, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "@/components/dashboard/table/Modal";
 import Pagination from "@/components/dashboard/table/pagination";
@@ -159,39 +151,12 @@ export function HiringTable() {
                 <Briefcase className="size-3.5" />
                 Career Labs
               </div>
-              <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Hiring Postings
+              <CardTitle
+                asChild
+                className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+              >
+                <h1>Hiring postings</h1>
               </CardTitle>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={downloadCsv}
-                disabled={isDownloading}
-                aria-label="Export hiring postings CSV"
-              >
-                <Download className="size-3.5" />
-                {isDownloading ? "Exporting…" : "Export CSV"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setImportOpen(true)}
-                aria-label="Open bulk import dialog"
-              >
-                <Upload className="size-3.5" />
-                Bulk Import
-              </Button>
-              <Button
-                size="sm"
-                variant="default"
-                onClick={handleCreateOpen}
-                aria-label="Create new hiring posting"
-              >
-                <Plus className="size-3.5" />
-                Create
-              </Button>
             </div>
           </div>
         </CardHeader>
@@ -202,6 +167,7 @@ export function HiringTable() {
               <button
                 key={tab.value}
                 type="button"
+                aria-pressed={status === tab.value}
                 onClick={() => handleStatusChange(tab.value)}
                 className={`inline-flex items-center gap-1.5 shrink-0 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
                   status === tab.value
@@ -216,18 +182,25 @@ export function HiringTable() {
 
           <TableTop
             onSearchText={handleSearch}
-            onPerPageNumber={handlePerPageNumber}
-            perPage={perPage}
-            perPageOptions={[5, 10, 20, 50, 100]}
-            CSV=""
-            searchPlaceholder="Search hiring postings…"
-            searchSize="md"
-            searchPosition="right"
-            searchInputClassName="h-10 text-sm"
+            searchPlaceholder="Search hiring postings"
+            onCsvDownload={downloadCsv}
+            isCsvDownloading={isDownloading}
+            action={
+              <>
+                <Button variant="outline" onClick={() => setImportOpen(true)}>
+                  <Upload className="size-4" />
+                  Bulk import
+                </Button>
+                <Button onClick={handleCreateOpen}>
+                  <Plus className="size-4" />
+                  Create posting
+                </Button>
+              </>
+            }
           />
 
-          <div className="w-full overflow-x-auto">
-            <div className="min-w-[700px]">
+          <div className="w-full sm:overflow-x-auto">
+            <div className="sm:min-w-[700px]">
               <Table
                 rows={rows}
                 isLoading={isLoading}
@@ -252,7 +225,7 @@ export function HiringTable() {
                         size="icon"
                         className="text-muted-foreground hover:bg-muted hover:text-foreground"
                         onClick={() => setViewHiring(hiring)}
-                        aria-label="View hiring posting"
+                        aria-label={`View ${hiring.title}`}
                       >
                         <Eye className="size-4" />
                       </Button>
@@ -261,7 +234,7 @@ export function HiringTable() {
                         size="icon"
                         className="text-muted-foreground hover:bg-muted hover:text-foreground"
                         onClick={() => handleEditRow(hiring)}
-                        aria-label="Edit hiring posting"
+                        aria-label={`Edit ${hiring.title}`}
                       >
                         <Pencil className="size-4" />
                       </Button>
@@ -270,7 +243,7 @@ export function HiringTable() {
                         size="icon"
                         className="text-muted-foreground hover:bg-muted hover:text-foreground"
                         onClick={() => setDeleteId(hiring.id)}
-                        aria-label="Delete hiring posting"
+                        aria-label={`Delete ${hiring.title}`}
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -282,18 +255,16 @@ export function HiringTable() {
                   columnOrder={columnOrder}
                   onIconClick={handleSortChange}
                   action
+                  sort={sort}
                 />
                 <div>
                   {!isLoading && (
                     <Pagination
                       currentPage={currentPage}
                       totalPages={totalPages}
-                      handleNextClick={() =>
-                        setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                      }
-                      handlePreviousClick={() =>
-                        setCurrentPage((p) => Math.max(p - 1, 1))
-                      }
+                      onPageChange={setCurrentPage}
+                      onPerPageChange={handlePerPageNumber}
+                      perPageOptions={[5, 10, 20, 50, 100]}
                       perPage={perPage}
                       totalCount={totalCount}
                     />
@@ -325,8 +296,9 @@ export function HiringTable() {
           if (!open) setDeleteId(null);
         }}
         id={deleteId ?? ""}
-        heading="Delete Hiring Posting"
-        content="Are you sure you want to delete this hiring posting? This cannot be undone."
+        itemName={rows.find((row) => row.id === deleteId)?.title}
+        heading="Delete this hiring posting?"
+        content="It will be removed from the homepage for good. This can't be undone."
         type="error"
         click={async (id) => handleConfirmDelete(String(id))}
       />

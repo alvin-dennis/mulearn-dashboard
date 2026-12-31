@@ -2,7 +2,7 @@
 
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Menu, X } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -280,8 +280,18 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-      <span className="sr-only">Toggle Sidebar</span>
+      {isMobile ? (
+        isOpen ? (
+          <X className="w-5 h-5" />
+        ) : (
+          <Menu className="w-5 h-5" />
+        )
+      ) : isOpen ? (
+        <PanelLeftClose className="w-5 h-5" />
+      ) : (
+        <PanelLeftOpen className="w-5 h-5" />
+      )}
+      <span className="sr-only">{isOpen ? "Close menu" : "Open menu"}</span>
     </Button>
   );
 }

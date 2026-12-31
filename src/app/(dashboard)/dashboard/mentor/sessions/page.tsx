@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MentorApprovalGate } from "@/features/mentor/components/mentor-approval-gate";
 import { SessionsPage } from "@/features/mentor/sessions/components/sessions-page";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function MentorSessionsRoute() {
-  return <SessionsPage />;
+  return (
+    <MentorApprovalGate>
+      <SessionsPage />
+    </MentorApprovalGate>
+  );
 }

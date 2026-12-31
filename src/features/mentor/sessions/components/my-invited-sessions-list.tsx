@@ -9,12 +9,20 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import { StateDisplay } from "@/components/ui/state-display";
+import {
+  TICKET_GRID_CLASS,
+  TicketCard,
+  TicketGridSkeleton,
+} from "@/components/ui/ticket-card";
 import { RateCompanyDialog } from "@/features/company-jobs/components/feedback/rate-company-dialog";
+import { formatSessionRange } from "@/features/mentor/lib/session-time";
 import { SessionFeedbackDialog } from "@/features/mentor/mentees/components/session-feedback-dialog";
 import { chipColor } from "@/lib/chip-colors";
+import { formatTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { useParticipantHistory } from "../hooks/use-sessions";
 import type { SessionParticipant } from "../schemas";
@@ -24,38 +32,24 @@ import {
   venueDisplay,
 } from "./session-access";
 
-const STATUS_STYLES: Record<string, string> = {
-  SCHEDULED: "bg-success/15 text-success",
-  REQUESTED: "bg-warning/15 text-warning",
-  PENDING_APPROVAL: "bg-warning/15 text-warning",
-  COMPLETED: "bg-muted text-muted-foreground",
-  CANCELLED: "bg-destructive/15 text-destructive",
-  REJECTED: "bg-destructive/15 text-destructive",
+const PER_PAGE = 10;
+
+const STATUS_VARIANTS: Record<string, BadgeProps["variant"]> = {
+  SCHEDULED: "success",
+  REQUESTED: "warning",
+  PENDING_APPROVAL: "warning",
+  COMPLETED: "secondary",
+  CANCELLED: "destructive",
+  REJECTED: "destructive",
 };
+
+const OVER_STATUSES = ["COMPLETED", "CANCELLED", "REJECTED"];
 
 function prettyStatus(status: string): string {
   return status
     .split("_")
     .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
     .join(" ");
-}
-
-function formatRange(startIso?: string | null, endIso?: string | null): string {
-  if (!startIso) return "Time TBD";
-  const start = new Date(startIso);
-  const dateFmt = new Intl.DateTimeFormat("en-IN", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-  const timeFmt = new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  const datePart = dateFmt.format(start);
-  const startTime = timeFmt.format(start);
-  if (!endIso) return `${datePart} · ${startTime}`;
-  return `${datePart} · ${startTime} – ${timeFmt.format(new Date(endIso))}`;
 }
 
 function InviteCard({
@@ -84,125 +78,109 @@ function InviteCard({
   const hasAccess = !!(meetingUrl || mapUrl);
 
   return (
-    <Card className="flex h-full flex-col rounded-2xl border bg-card shadow-sm">
-      <CardContent className="flex flex-1 flex-col gap-3 p-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-col items-start gap-2">
-            <p className="font-semibold text-foreground">
-              {participant.session_title ?? "Session"}
-            </p>
-            {participant.session_entity_name && (
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-medium",
-                  chipColor(participant.session_entity_name),
-                )}
-              >
-                {participant.session_entity_name}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {status && (
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                  STATUS_STYLES[status] ?? "bg-muted text-muted-foreground",
-                )}
-              >
-                {prettyStatus(status)}
-              </span>
-            )}
-            {participant.attendance_status && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                {prettyStatus(participant.attendance_status)}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+    <TicketCard
+      date={participant.session_starts_at}
+      caption={formatTime(participant.session_starts_at)}
+      emptyLabel="Not set"
+      isMuted={OVER_STATUSES.includes(status)}
+    >
+      <h2 className="font-semibold text-foreground wrap-anywhere">
+        {participant.session_title ?? "Session"}
+      </h2>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <CalendarClock className="size-3.5" aria-hidden="true" />
+          {formatSessionRange(
+            participant.session_starts_at,
+            participant.session_ends_at,
+          )}
+        </span>
+        {isOnline && (
           <span className="flex items-center gap-1">
-            <CalendarClock className="size-3.5" />
-            {formatRange(
-              participant.session_starts_at,
-              participant.session_ends_at,
-            )}
+            <Video className="size-3.5" aria-hidden="true" />
+            Online
           </span>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            {isOnline && (
-              <span className="flex items-center gap-1">
-                <Video className="size-3.5" />
-                Online
-              </span>
+        )}
+        {isOffline && venueDisplay(participant.session_venue) && (
+          <span className="flex items-center gap-1">
+            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+            {venueDisplay(participant.session_venue)}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {participant.session_entity_name && (
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-xs font-medium",
+              chipColor(participant.session_entity_name),
             )}
-            {isOffline && venueDisplay(participant.session_venue) && (
-              <span className="flex items-center gap-1">
-                <MapPin className="size-3.5" />
-                {venueDisplay(participant.session_venue)}
-              </span>
-            )}
-          </div>
-        </div>
+          >
+            {participant.session_entity_name}
+          </span>
+        )}
+        {status && (
+          <Badge variant={STATUS_VARIANTS[status] ?? "secondary"}>
+            {prettyStatus(status)}
+          </Badge>
+        )}
+        {participant.attendance_status && (
+          <Badge variant="outline">
+            {prettyStatus(participant.attendance_status)}
+          </Badge>
+        )}
+      </div>
 
-        <div className="mt-auto flex flex-col gap-2 pt-1">
-          {isAttended && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full text-xs"
-              onClick={() => onGiveFeedback(participant)}
-            >
-              <MessageSquarePlus className="mr-1.5 size-3.5" />
-              Give Feedback
-            </Button>
-          )}
-
-          {canRateCompany && participant.session_id && (
-            <RateCompanyDialog
-              interaction="SESSION"
-              entityId={participant.session_id}
-              companyName={participant.session_entity_name ?? undefined}
-              trigger={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs"
-                >
-                  <Star className="mr-1.5 size-3.5" aria-hidden="true" />
-                  Rate company
-                </Button>
-              }
-            />
-          )}
-
-          {hasAccess ? (
-            <SessionAccessButtons
-              mode={participant.session_mode}
-              meetingLink={participant.session_meeting_link}
-              venue={participant.session_venue}
-              status={participant.session_status}
-            />
-          ) : (
-            <p className="text-[11px] text-muted-foreground">
-              {status === "SCHEDULED"
-                ? "Meeting details will appear here once the host adds them."
-                : "You'll be able to join once this session is scheduled."}
-            </p>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+        {hasAccess ? (
+          <SessionAccessButtons
+            mode={participant.session_mode}
+            meetingLink={participant.session_meeting_link}
+            venue={participant.session_venue}
+            status={participant.session_status}
+            className="flex-wrap"
+          />
+        ) : (
+          <p className="w-full text-xs text-muted-foreground">
+            {status === "SCHEDULED"
+              ? "Meeting details will appear here once the host adds them."
+              : "You'll be able to join once this session is scheduled."}
+          </p>
+        )}
+        {isAttended && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onGiveFeedback(participant)}
+          >
+            <MessageSquarePlus className="mr-1.5 size-3.5" />
+            Give Feedback
+          </Button>
+        )}
+        {canRateCompany && participant.session_id && (
+          <RateCompanyDialog
+            interaction="SESSION"
+            entityId={participant.session_id}
+            companyName={participant.session_entity_name ?? undefined}
+            trigger={
+              <Button type="button" variant="outline" size="sm">
+                <Star className="mr-1.5 size-3.5" aria-hidden="true" />
+                Rate company
+              </Button>
+            }
+          />
+        )}
+      </div>
+    </TicketCard>
   );
 }
 
 export function MyInvitedSessionsList() {
   const [page, setPage] = useState(1);
-  const { data, isLoading } = useParticipantHistory({
+  const { data, isLoading, error, refetch } = useParticipantHistory({
     pageIndex: page,
-    perPage: 10,
+    perPage: PER_PAGE,
   });
   const participants = data?.data ?? [];
   const totalPages = data?.totalPages ?? 1;
@@ -211,31 +189,31 @@ export function MyInvitedSessionsList() {
   const [feedbackParticipant, setFeedbackParticipant] =
     useState<SessionParticipant | null>(null);
 
-  if (isLoading) {
+  if (isLoading) return <TicketGridSkeleton />;
+
+  if (error && !data) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-40 w-full rounded-2xl" />
-        ))}
-      </div>
+      <QueryErrorState
+        title="We couldn't load your sessions"
+        error={error}
+        onRetry={() => refetch()}
+      />
     );
   }
 
   if (participants.length === 0) {
     return (
-      <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed text-muted-foreground">
-        <CalendarClock className="size-8 opacity-30" />
-        <p className="text-sm">No sessions yet.</p>
-        <p className="text-xs">
-          Sessions you join or are invited to will appear here.
-        </p>
-      </div>
+      <StateDisplay
+        variant="no-events"
+        title="No sessions yet"
+        description="Sessions you join or are invited to will show up here."
+      />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={TICKET_GRID_CLASS}>
         {participants.map((participant) => (
           <InviteCard
             key={participant.id ?? participant.session_id}
@@ -249,9 +227,8 @@ export function MyInvitedSessionsList() {
         <Pagination
           currentPage={page}
           totalPages={totalPages}
-          handleNextClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-          handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
-          perPage={10}
+          onPageChange={setPage}
+          perPage={PER_PAGE}
           totalCount={totalCount}
         />
       )}

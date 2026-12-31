@@ -49,7 +49,6 @@ export {
 // Types
 export type {
   Category,
-  CategorySelectorProps,
   GeneralToggleProps,
   LeaderboardCardProps,
   LeaderboardData,

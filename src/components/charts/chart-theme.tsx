@@ -81,7 +81,7 @@ export function ChartTooltip({
   return (
     <div className="rounded-xl border border-border bg-popover px-3 py-2 text-popover-foreground shadow-lg">
       {label != null && label !== "" && (
-        <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+        <p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">
           {label}
         </p>
       )}

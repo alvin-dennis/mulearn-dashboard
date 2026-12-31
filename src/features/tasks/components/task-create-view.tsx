@@ -46,8 +46,8 @@ export default function TaskCreateView() {
   return (
     <Card className="border-0 bg-transparent shadow-none rounded-none max-w-4xl mx-auto">
       <CardHeader className="px-0">
-        <CardTitle className="text-2xl font-bold text-foreground">
-          Create Task
+        <CardTitle asChild className="text-2xl font-bold text-foreground">
+          <h1>Create Task</h1>
         </CardTitle>
         <p className="text-sm text-muted-foreground mt-1">
           Configure a new task for users to complete

@@ -36,9 +36,12 @@ export function campaignAudienceLabel(c: Pick<PushCampaign, "audience">) {
 }
 
 export function formatCampaignTime(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
+  return new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 

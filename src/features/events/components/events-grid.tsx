@@ -6,8 +6,8 @@ import { EventCard } from "./event-card";
 interface EventsGridProps {
   events: EventListItem[];
   isManageView?: boolean;
-  onEventDeleted?: () => void;
-  onEventView?: (event: EventListItem) => void;
+  /** Where the cards link to, without the event id: "/dashboard/events". */
+  basePath: string;
   onCreateEvent?: () => void;
   emptyTitle?: string;
   emptyDescription?: string;
@@ -16,8 +16,7 @@ interface EventsGridProps {
 export function EventsGrid({
   events,
   isManageView,
-  onEventDeleted,
-  onEventView,
+  basePath,
   onCreateEvent,
   emptyTitle,
   emptyDescription,
@@ -26,7 +25,7 @@ export function EventsGrid({
     return (
       <StateDisplay
         variant={isManageView ? "no-events" : "no-results"}
-        className="rounded-2xl border border-dashed border-border bg-muted/40"
+        className="rounded-2xl border border-border bg-card"
         title={emptyTitle ?? (isManageView ? "No events yet" : undefined)}
         description={
           emptyDescription ??
@@ -44,16 +43,14 @@ export function EventsGrid({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {events.map((event, index) => (
-        <div key={event.id} style={{ animationDelay: `${index * 50}ms` }}>
-          <EventCard
-            event={event}
-            isManageView={isManageView}
-            onDelete={onEventDeleted}
-            onView={onEventView}
-          />
-        </div>
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      {events.map((event) => (
+        <EventCard
+          key={event.id}
+          event={event}
+          isManageView={isManageView}
+          href={`${basePath}/${event.id}`}
+        />
       ))}
     </div>
   );

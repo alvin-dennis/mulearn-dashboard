@@ -12,19 +12,15 @@ interface JourneyHeaderProps {
 }
 
 export function JourneyHeader({
-  title = "MuJourney",
+  title = "µJourney",
   subtitle = "Your Learning Path",
 }: JourneyHeaderProps) {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-          {title}
-        </h1>
-        <p className="text-base sm:text-lg text-muted-foreground mt-2">
-          {subtitle}
-        </p>
-      </div>
+    <div className="min-w-0">
+      <h1 className="text-3xl font-bold tracking-tight wrap-break-word text-brand-blue">
+        {title}
+      </h1>
+      <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
     </div>
   );
 }

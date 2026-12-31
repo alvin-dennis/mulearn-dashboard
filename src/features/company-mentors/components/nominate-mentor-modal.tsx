@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useNominateCompanyMentor } from "@/features/company-jobs/hooks/use-mentor-nominate";
 
 const nominateSchema = z.object({
-  muid: z.string().min(1, "MUID is required"),
+  muid: z.string().min(1, "Enter their muid"),
   reason: z
     .string()
     .min(10, "Please provide a detailed reason (min 10 characters)"),
@@ -82,16 +82,15 @@ export function NominateMentorModal({
                 name="muid"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>User MUID</FormLabel>
+                    <FormLabel>User muid</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="e.g. arjun-menon@mulearn"
                         {...field}
                       />
                     </FormControl>
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Enter the user's unique platform μLearn ID (MUID), not
-                      their email address.
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Enter their muid, not their email address.
                     </p>
                     <FormMessage />
                   </FormItem>

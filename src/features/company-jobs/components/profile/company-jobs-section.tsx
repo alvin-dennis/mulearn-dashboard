@@ -53,14 +53,14 @@ function OwnJobCard({ job }: { job: Job }) {
           </div>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${chipStyle}`}
+          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${chipStyle}`}
         >
           {job.job_type}
         </span>
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-        <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+        <span className="text-xs uppercase tracking-wider text-muted-foreground">
           {job.status}
         </span>
         <Button
@@ -115,7 +115,7 @@ function PublicJobCard({ job }: { job: PublicJobBySlug }) {
           </div>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${chipStyle}`}
+          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${chipStyle}`}
         >
           {job.job_type}
         </span>
@@ -126,7 +126,7 @@ function PublicJobCard({ job }: { job: PublicJobBySlug }) {
           {job.rules.map((rule) => (
             <span
               key={rule.id}
-              className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+              className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
             >
               {rule.rule_type}: {rule.rule_value}
             </span>
@@ -135,7 +135,7 @@ function PublicJobCard({ job }: { job: PublicJobBySlug }) {
       )}
 
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-        <span className="text-[11px] text-muted-foreground">{postedLabel}</span>
+        <span className="text-xs text-muted-foreground">{postedLabel}</span>
         <Button
           aria-label="Apply"
           size="sm"

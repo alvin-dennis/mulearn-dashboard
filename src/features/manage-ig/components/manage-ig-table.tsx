@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { DataTableErrorBoundary } from "@/components/dashboard/DataTableErrorBoundary";
 import Pagination from "@/components/dashboard/table/pagination";
@@ -11,7 +11,9 @@ import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageHeader } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
+import { formatShortDate } from "@/lib/datetime";
 import { useInterestGroupsAdmin } from "../hooks/use-manage-ig";
 import type { InterestGroup } from "../schemas";
 import { IGDetailPanel } from "./ig-detail-panel";
@@ -28,7 +30,9 @@ export function ManageIGTable() {
     totalCount,
     setPage,
     setPerPage,
+    search,
     setSearch,
+    sortBy,
     setSortBy,
     deleteInterestGroup,
     activateInterestGroup,
@@ -124,7 +128,7 @@ export function ManageIGTable() {
           checked={status === "active"}
           disabled={togglingId === ig.id}
           onCheckedChange={() => handleToggleActive(ig)}
-          aria-label={status === "active" ? "Deactivate" : "Activate"}
+          aria-label={`${ig.name} is active`}
         />
       );
     }
@@ -136,21 +140,11 @@ export function ManageIGTable() {
       );
     }
     if (column === "updated_at" || column === "created_at") {
-      const dateStr = String(row[column] || "");
-      if (!dateStr) return <span className="text-muted-foreground">—</span>;
-      try {
-        return (
-          <span className="text-sm tabular-nums">
-            {new Date(dateStr).toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
-        );
-      } catch {
-        return <span className="text-sm">{dateStr}</span>;
-      }
+      return (
+        <span className="text-sm tabular-nums">
+          {formatShortDate(String(row[column] || ""))}
+        </span>
+      );
     }
     return null;
   };
@@ -204,32 +198,23 @@ export function ManageIGTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Interest Groups</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Manage community interest groups, roles, and membership.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={exportCSV}>
-            <Download className="mr-2 size-4" /> Export CSV
-          </Button>
-          <Button onClick={handleCreate}>
-            <Plus className="mr-2 size-4" /> Create IG
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Interest groups"
+        description="Add, edit, turn on or off, and delete interest groups."
+      />
 
       <TableTop
-        onSearchText={setSearch}
-        onPerPageNumber={setPerPage}
-        CSV=""
-        perPage={perPage}
-        perPageOptions={[10, 25, 50]}
-        searchPlaceholder="Search Interest Groups..."
-        searchSize="md"
-        searchPosition="right"
+        onSearchText={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        searchPlaceholder="Search interest groups"
+        onCsvDownload={exportCSV}
+        action={
+          <Button onClick={handleCreate}>
+            <Plus className="size-4" /> Create interest group
+          </Button>
+        }
       />
 
       <DataTableErrorBoundary>
@@ -238,7 +223,11 @@ export function ManageIGTable() {
           isLoading={isLoading}
           error={error}
           onRetry={() => refresh()}
-          emptyMessage="No interest groups found."
+          emptyMessage={
+            search
+              ? "No interest groups match your search."
+              : "No interest groups yet."
+          }
           page={page}
           perPage={perPage}
           columnOrder={columnOrder}
@@ -280,6 +269,7 @@ export function ManageIGTable() {
             columnOrder={columnOrder}
             onIconClick={handleSortChange}
             action={true}
+            sort={sortBy}
           />
           <div className="p-4">
             <Pagination
@@ -287,10 +277,12 @@ export function ManageIGTable() {
               totalPages={Math.ceil(totalCount / perPage)}
               perPage={perPage}
               totalCount={totalCount}
-              handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-              handleNextClick={() =>
-                setPage((p) => Math.min(Math.ceil(totalCount / perPage), p + 1))
-              }
+              onPageChange={setPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setPage(1);
+              }}
+              perPageOptions={[10, 25, 50]}
             />
           </div>
         </Table>
@@ -317,12 +309,12 @@ export function ManageIGTable() {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-        title={`Delete "${deleteTarget?.name}"?`}
-        description="This will permanently delete this interest group and its associated roles (Member, IG Lead, Campus IG Lead and Co-Lead). This action cannot be undone."
+        title={`Delete ${deleteTarget?.name ?? "this interest group"}?`}
+        description="The group and its roles (Member, IG Lead, Campus IG Lead and Co-Lead) will be deleted for good. This can't be undone."
         onConfirm={handleDeleteConfirm}
         isPending={isDeleting}
         variant="destructive"
-        confirmLabel="Delete IG"
+        confirmLabel="Delete group"
       />
     </div>
   );

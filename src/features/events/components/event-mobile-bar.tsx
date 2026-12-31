@@ -1,3 +1,4 @@
+import { formatShortDate } from "@/lib/datetime";
 import { isHttpUrl } from "../lib/events.url";
 import type { EventDetail } from "../types";
 
@@ -17,19 +18,15 @@ export function EventMobileBar({ event }: EventMobileBarProps) {
   const isEnded = endTs < now;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-sm md:hidden">
       <div className="flex items-center justify-between gap-4">
         {/* Left — event context */}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-foreground">
             {event.title}
           </p>
-          <p className="text-[11px] text-muted-foreground">
-            {new Date(event.start_datetime).toLocaleDateString(undefined, {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
+          <p className="text-xs text-muted-foreground">
+            {formatShortDate(event.start_datetime)}
           </p>
         </div>
         {/* Right — CTA */}

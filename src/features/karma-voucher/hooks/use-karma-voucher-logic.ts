@@ -76,16 +76,8 @@ export function useKarmaVoucherLogic() {
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
 
-  const _handlePageChange = useCallback((page: number) => {
+  const handlePageChange = useCallback((page: number) => {
     setCurrentPage(page);
-  }, []);
-
-  const handleNextClick = useCallback(() => {
-    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
-  }, [totalPages]);
-
-  const handlePreviousClick = useCallback(() => {
-    setCurrentPage((prev) => Math.max(prev - 1, 1));
   }, []);
 
   const handleSearch = useCallback((value: string) => {
@@ -205,8 +197,7 @@ export function useKarmaVoucherLogic() {
     isUpdating,
 
     // Handlers
-    handleNextClick,
-    handlePreviousClick,
+    handlePageChange,
     handleSearch,
     handlePerPageChange,
     handleSortChange,

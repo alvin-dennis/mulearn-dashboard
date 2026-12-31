@@ -58,7 +58,7 @@ export function CompanyNoAccessState({
   return (
     <AccessState
       icon={Lock}
-      title="You're not part of a company on muLearn"
+      title="You're not part of a company on µLearn"
       extra={invitations}
     >
       Company pages are for company owners, co-admins and company mentors. If

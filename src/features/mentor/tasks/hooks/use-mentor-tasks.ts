@@ -40,8 +40,9 @@ const no403Retry = (failureCount: number, error: unknown) => {
 };
 
 // ─── #1 GET /tasks/ig-dropdown/ ──────────────────────────────────────────────
-export function useTaskIgDropdown() {
+export function useTaskIgDropdown(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: mentorTaskKeys.igDropdown(),
     queryFn: fetchTaskIgDropdown,
     staleTime: 5 * 60 * 1000,
@@ -78,8 +79,12 @@ interface UseMentorTasksParams {
   sortBy?: string;
 }
 
-export function useMentorTasks(params: UseMentorTasksParams = {}) {
+export function useMentorTasks(
+  params: UseMentorTasksParams = {},
+  enabled = true,
+) {
   return useQuery({
+    enabled,
     queryKey: mentorTaskKeys.list(params as Record<string, unknown>),
     queryFn: () => fetchMentorTasks(params),
     retry: no403Retry,

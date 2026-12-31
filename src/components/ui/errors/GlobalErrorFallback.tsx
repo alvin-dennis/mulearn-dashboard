@@ -37,7 +37,7 @@ export function GlobalErrorFallback({
             loading.
           </p>
           {process.env.NODE_ENV === "development" && (
-            <div className="bg-muted p-4 rounded-md text-left overflow-auto max-h-40 text-xs font-mono">
+            <div className="bg-muted p-4 rounded-md text-left overflow-auto max-h-40 text-xs">
               <p className="font-bold text-destructive mb-2">{err.name}</p>
               <p>{err.message}</p>
             </div>

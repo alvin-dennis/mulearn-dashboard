@@ -25,7 +25,8 @@ export function EventHeroBanner({
   const isLive = !isUpcoming && !isEnded;
 
   return (
-    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-overlay md:aspect-[4/1]">
+    // Grows with a long title; the top padding below keeps it off the buttons.
+    <div className="relative flex min-h-52 w-full flex-col justify-end overflow-hidden rounded-2xl bg-overlay md:min-h-72">
       <RemoteImage
         src={event.banner_image || event.cover_image}
         alt={event.title}
@@ -70,7 +71,7 @@ export function EventHeroBanner({
       </div>
 
       {/* Bottom Content */}
-      <div className="absolute inset-x-0 bottom-0 p-5 z-20">
+      <div className="relative z-20 p-5 pt-16">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             {event.is_featured && (
@@ -88,7 +89,7 @@ export function EventHeroBanner({
                 </span>
               ))}
           </div>
-          <h1 className="text-3xl font-black tracking-tight text-on-overlay sm:text-4xl">
+          <h1 className="text-2xl font-bold tracking-tight text-on-overlay wrap-anywhere sm:text-4xl">
             {event.title}
           </h1>
         </div>

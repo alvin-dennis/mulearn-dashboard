@@ -10,6 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { IssueVCDialogListener } from "./issue-vc-dialog-listener";
 
 const BASE = "/dashboard/management/manage-achievements";
@@ -66,14 +67,10 @@ export function AchievementHub() {
       {/* Global VC dialog listener — opens IssueVCDialog when a claim returns vc_pending:true */}
       <IssueVCDialogListener />
       {/* Page header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Manage Achievements
-        </h1>
-        <p className="mt-1 text-muted-foreground">
-          Configure achievements, rules, simulation, and issuance.
-        </p>
-      </div>
+      <PageHeader
+        title="Manage achievements"
+        description="Set up achievements and rules, test them, and issue them."
+      />
 
       {/* Hub cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

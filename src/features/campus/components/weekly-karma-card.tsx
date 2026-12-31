@@ -4,6 +4,7 @@ import { format, parseISO } from "date-fns";
 import { Activity } from "lucide-react";
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatShortDate } from "@/lib/datetime";
 import type { WeeklyKarmaCardProps } from "../types";
 
 export const WeeklyKarmaCard = ({ data = [] }: WeeklyKarmaCardProps) => {
@@ -16,7 +17,7 @@ export const WeeklyKarmaCard = ({ data = [] }: WeeklyKarmaCardProps) => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Weekly Karma Trend</CardTitle>
-        <div className="text-[10px] bg-muted px-2 py-1 rounded-full text-muted-foreground uppercase">
+        <div className="text-xs bg-muted px-2 py-1 rounded-full text-muted-foreground uppercase">
           Last 7 days
         </div>
       </CardHeader>
@@ -43,11 +44,11 @@ export const WeeklyKarmaCard = ({ data = [] }: WeeklyKarmaCardProps) => {
                         className="w-full bg-primary transition-all rounded-t-md relative cursor-default border-t border-x border-primary/10"
                         style={{ height: `${Math.max(height, 2)}%` }}
                       >
-                        <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-popover text-popover-foreground text-[10px] font-bold px-2 py-1.5 rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 border pointer-events-none">
+                        <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-popover text-popover-foreground text-xs font-bold px-2 py-1.5 rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 border pointer-events-none">
                           {day.value} Karma
                           <br />
                           <span className="text-muted-foreground font-normal">
-                            {format(dateObj, "MMM d, yyyy")}
+                            {formatShortDate(dateObj.toISOString())}
                           </span>
                         </div>
                       </div>
@@ -56,7 +57,7 @@ export const WeeklyKarmaCard = ({ data = [] }: WeeklyKarmaCardProps) => {
                       <span className="text-[12px] text-muted-foreground font-bold uppercase tracking-widest">
                         {format(dateObj, "EEE")}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {format(dateObj, "MM/dd")}
                       </span>
                     </div>

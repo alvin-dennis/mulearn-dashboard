@@ -94,7 +94,7 @@ export function TransferLeadDialog({ trigger }: TransferLeadDialogProps) {
               selectedUser={selectedUser}
               onClear={handleClear}
               keepOpen
-              placeholder="Search by name or MUID..."
+              placeholder="Search by name or muid..."
               disabled={isPending}
             />
             {form.formState.errors.muid && (
@@ -121,12 +121,12 @@ export function TransferLeadDialog({ trigger }: TransferLeadDialogProps) {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Are you absolutely sure?"
-        description="This will transfer the Campus Lead role to the selected member. You will lose campus management access immediately."
-        confirmLabel={isPending ? "Transferring..." : "Yes, transfer"}
+        title={`Make ${selectedUser?.name ?? "this member"} the Campus Lead?`}
+        description="You will lose the Campus Lead role and access to this page right away."
+        confirmLabel="Transfer role"
         onConfirm={handleConfirm}
         isPending={isPending}
-        variant="destructive"
+        variant="warning"
       />
     </>
   );

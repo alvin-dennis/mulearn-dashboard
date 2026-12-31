@@ -18,42 +18,31 @@ export function InternDashboardPageClient() {
   return (
     <div className="w-full space-y-4">
       {/* Header Section */}
-      <div data-tour-id="page:intern-dashboard:header">
-        <ErrorBoundary FallbackComponent={SectionErrorFallback}>
-          <InternHeader />
-        </ErrorBoundary>
-      </div>
+      <ErrorBoundary FallbackComponent={SectionErrorFallback}>
+        <InternHeader />
+      </ErrorBoundary>
 
       {/* KPI Overview Cards */}
-      <div data-tour-id="page:intern-dashboard:stats">
-        <ErrorBoundary FallbackComponent={SectionErrorFallback}>
-          <InternStatsCards />
-        </ErrorBoundary>
-      </div>
+      <ErrorBoundary FallbackComponent={SectionErrorFallback}>
+        <InternStatsCards />
+      </ErrorBoundary>
 
       <div className="grid gap-6 md:grid-cols-7">
         {/* Main Content Column (2/3 width) */}
         <div className="md:col-span-4 lg:col-span-5 space-y-8">
           {/* Active Quests (Quick Actions) */}
-          <div data-tour-id="page:intern-dashboard:active-quests">
-            <ErrorBoundary FallbackComponent={SectionErrorFallback}>
-              <ActiveQuests />
-            </ErrorBoundary>
-          </div>
+          <ErrorBoundary FallbackComponent={SectionErrorFallback}>
+            <ActiveQuests />
+          </ErrorBoundary>
 
           {/* Elite Leaders (Table Integration) */}
-          <div data-tour-id="page:intern-dashboard:leaderboard-preview">
-            <ErrorBoundary FallbackComponent={SectionErrorFallback}>
-              <EliteLeaders />
-            </ErrorBoundary>
-          </div>
+          <ErrorBoundary FallbackComponent={SectionErrorFallback}>
+            <EliteLeaders />
+          </ErrorBoundary>
         </div>
 
         {/* Sidebar Column (1/3 width) */}
-        <div
-          className="md:col-span-3 lg:col-span-2"
-          data-tour-id="page:intern-dashboard:quest-log"
-        >
+        <div className="md:col-span-3 lg:col-span-2">
           <ErrorBoundary FallbackComponent={SectionErrorFallback}>
             <QuestLog />
           </ErrorBoundary>

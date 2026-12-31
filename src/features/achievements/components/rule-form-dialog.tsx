@@ -291,7 +291,7 @@ export function RuleFormDialog({
 
       case "skill": {
         if (!values.skill_id?.trim()) {
-          form.setError("skill_id", { message: "Skill ID is required" });
+          form.setError("skill_id", { message: "Choose a skill" });
           return;
         }
         if (

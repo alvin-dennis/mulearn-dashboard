@@ -12,7 +12,7 @@ import { CircleList } from "@/features/learning-circle";
 import { LearningCircleHeader } from "./learning-circle-header";
 
 export const metadata: Metadata = {
-  title: "Learning Circles",
+  title: "Learning Circle",
   description: "Join or create learning circles to collaborate with others.",
 };
 
@@ -20,8 +20,8 @@ export default function LearningCirclePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Learning Circles"
-        description="Join or create learning circles to collaborate with others"
+        title="Learning Circle"
+        description="Join or create a circle and learn with others"
         action={<LearningCircleHeader />}
       />
 

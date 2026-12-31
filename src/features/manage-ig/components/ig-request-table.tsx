@@ -9,6 +9,7 @@ import Table from "@/components/dashboard/table/Table";
 import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ import {
 import { ImageUpload } from "@/components/ui/image-upload";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -33,12 +35,22 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatShortDate } from "@/lib/datetime";
 import {
   IG_COVER_IMAGE_ASPECT,
   IG_ICON_IMAGE_ASPECT,
   IG_IMAGE_MAX_MB,
 } from "../constants/ig-images.constants";
 import { useIGRequests } from "../hooks/use-ig-requests";
+
+const igNameOf = (row: Data): string => {
+  const request = row as {
+    ig_name?: string;
+    name?: string;
+    interestGroup?: { name?: string };
+  };
+  return request.ig_name || request.name || request.interestGroup?.name || "";
+};
 
 export function IGRequestTable() {
   const {
@@ -55,6 +67,7 @@ export function IGRequestTable() {
     setSearch,
     status,
     setStatus,
+    sortBy,
     setSortBy,
     updateStatus,
     submitRequest,
@@ -72,6 +85,10 @@ export function IGRequestTable() {
   // Guards the Approve/Reject/Cancel buttons against rapid double-clicks
   // firing the status-update mutation (and its toast) twice.
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const handleUpdateStatus = async (
     id: string,
@@ -80,6 +97,7 @@ export function IGRequestTable() {
     setIsUpdatingStatus(true);
     try {
       await updateStatus(id, newStatus);
+      setRejectTarget(null);
     } catch {
       // Error toast handled by the hook
     } finally {
@@ -137,18 +155,7 @@ export function IGRequestTable() {
       );
     }
     if (column === "ig_name") {
-      const igName =
-        (
-          row as {
-            ig_name?: string;
-            name?: string;
-            interestGroup?: { name?: string };
-          }
-        ).ig_name ||
-        (row as { name?: string }).name ||
-        (row as { interestGroup?: { name?: string } }).interestGroup?.name ||
-        "";
-      return <span className="font-medium">{igName}</span>;
+      return <span className="font-medium">{igNameOf(row)}</span>;
     }
     if (column === "user_full_name") {
       const r = row as {
@@ -169,21 +176,11 @@ export function IGRequestTable() {
       );
     }
     if (column === "created_at") {
-      const dateStr = String(row.created_at || "");
-      if (!dateStr) return <span className="text-muted-foreground">—</span>;
-      try {
-        return (
-          <span className="text-sm tabular-nums">
-            {new Date(dateStr).toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
-        );
-      } catch {
-        return <span className="text-sm">{dateStr}</span>;
-      }
+      return (
+        <span className="text-sm tabular-nums">
+          {formatShortDate(String(row.created_at || ""))}
+        </span>
+      );
     }
     return null;
   };
@@ -204,6 +201,7 @@ export function IGRequestTable() {
                 size="sm"
                 variant="outline"
                 className="h-8 px-2.5 text-primary border-primary/30 hover:bg-primary/10 hover:text-primary dark:text-primary dark:border-primary/40 dark:hover:bg-primary/15"
+                aria-label={`Approve ${igNameOf(row)}`}
                 onClick={() => handleUpdateStatus(String(row.id), "active")}
                 disabled={isUpdatingStatus}
               >
@@ -219,7 +217,10 @@ export function IGRequestTable() {
                 size="sm"
                 variant="outline"
                 className="h-8 px-2.5 text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive dark:text-destructive dark:border-destructive/40 dark:hover:bg-destructive/15"
-                onClick={() => handleUpdateStatus(String(row.id), "rejected")}
+                aria-label={`Reject ${igNameOf(row)}`}
+                onClick={() =>
+                  setRejectTarget({ id: String(row.id), name: igNameOf(row) })
+                }
                 disabled={isUpdatingStatus}
               >
                 <X className="size-4" />
@@ -234,6 +235,7 @@ export function IGRequestTable() {
                 size="sm"
                 variant="outline"
                 className="h-8 px-2.5 text-muted-foreground border-border hover:bg-muted/40 hover:text-foreground"
+                aria-label={`Cancel request for ${igNameOf(row)}`}
                 onClick={() => handleUpdateStatus(String(row.id), "cancelled")}
                 disabled={isUpdatingStatus}
               >
@@ -265,49 +267,43 @@ export function IGRequestTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">IG Requests</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Review and manage interest group creation requests.
-          </p>
-        </div>
-        <Button onClick={() => setIsRequestDialogOpen(true)}>
-          <Plus className="mr-2 size-4" /> Submit Request
-        </Button>
-      </div>
-
-      <TableTop
-        onSearchText={setSearch}
-        onPerPageNumber={setPerPage}
-        CSV=""
-        perPage={perPage}
-        perPageOptions={[10, 25, 50]}
-        searchPlaceholder="Search Requests..."
-        searchSize="md"
-        searchPosition="right"
+      <PageHeader
+        title="Interest group requests"
+        description="Approve or reject requests for new interest groups."
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-          Status
-        </Label>
-        <Select
-          value={status || "all"}
-          onValueChange={(val) => setStatus(val === "all" ? "" : val)}
-        >
-          <SelectTrigger className="h-8 w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="requested">Requested</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="rejected">Rejected</SelectItem>
-            <SelectItem value="cancelled">Cancelled</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <TableTop
+        onSearchText={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        searchPlaceholder="Search requests"
+        filters={
+          <Select
+            value={status || "all"}
+            onValueChange={(val) => {
+              setStatus(val === "all" ? "" : val);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-44" aria-label="Filter by status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="requested">Requested</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+        }
+        action={
+          <Button onClick={() => setIsRequestDialogOpen(true)}>
+            <Plus className="size-4" /> Submit request
+          </Button>
+        }
+      />
 
       <DataTableErrorBoundary>
         <Table
@@ -331,6 +327,7 @@ export function IGRequestTable() {
             columnOrder={columnOrder}
             onIconClick={handleSortChange}
             action={true}
+            sort={sortBy}
           />
           <div className="p-4">
             <Pagination
@@ -338,14 +335,32 @@ export function IGRequestTable() {
               totalPages={Math.ceil(totalCount / perPage)}
               perPage={perPage}
               totalCount={totalCount}
-              handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-              handleNextClick={() =>
-                setPage((p) => Math.min(Math.ceil(totalCount / perPage), p + 1))
-              }
+              onPageChange={setPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setPage(1);
+              }}
+              perPageOptions={[10, 25, 50]}
             />
           </div>
         </Table>
       </DataTableErrorBoundary>
+
+      <ConfirmDialog
+        open={Boolean(rejectTarget)}
+        onOpenChange={(open) => {
+          if (!open) setRejectTarget(null);
+        }}
+        variant="warning"
+        title={`Reject ${rejectTarget?.name || "this group"}?`}
+        description="The group won't be created. The request stays in the list, marked as rejected."
+        confirmLabel="Reject request"
+        cancelLabel="Keep request"
+        isPending={isUpdatingStatus}
+        onConfirm={() => {
+          if (rejectTarget) handleUpdateStatus(rejectTarget.id, "rejected");
+        }}
+      />
 
       {/* Submit IG Request Dialog */}
       <Dialog open={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen}>

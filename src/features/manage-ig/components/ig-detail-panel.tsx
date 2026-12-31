@@ -56,10 +56,10 @@ function parseStringList(
 function formatDate(dateStr?: string): string {
   if (!dateStr) return "—";
   try {
-    return new Date(dateStr).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
+    return new Date(dateStr).toLocaleString("en-IN", {
       day: "numeric",
+      month: "short",
+      year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -229,7 +229,7 @@ export function IGDetailPanel({ isOpen, onClose, ig, onEdit }: Props) {
                 <SheetTitle className="text-lg break-words">
                   {ig.name}
                 </SheetTitle>
-                <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {ig.code}
                 </p>
               </div>
@@ -378,7 +378,7 @@ export function IGDetailPanel({ isOpen, onClose, ig, onEdit }: Props) {
                     </span>
                     {person.muid && (
                       <span className="text-muted-foreground text-xs">
-                        MUID: {person.muid}
+                        muid: {person.muid}
                       </span>
                     )}
                   </div>
@@ -405,7 +405,7 @@ export function IGDetailPanel({ isOpen, onClose, ig, onEdit }: Props) {
                         </span>
                         {lead.muid && (
                           <span className="text-muted-foreground text-xs">
-                            MUID: {lead.muid}
+                            muid: {lead.muid}
                           </span>
                         )}
                       </div>
@@ -426,7 +426,7 @@ export function IGDetailPanel({ isOpen, onClose, ig, onEdit }: Props) {
                         </span>
                         {mentor.muid && (
                           <span className="text-muted-foreground text-xs block">
-                            MUID: {mentor.muid}
+                            muid: {mentor.muid}
                           </span>
                         )}
                       </div>

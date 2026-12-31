@@ -7,7 +7,6 @@
  */
 
 import {
-  ArrowLeft,
   Award,
   Ban,
   Briefcase,
@@ -24,9 +23,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { useState } from "react";
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
+import { formatShortDate } from "@/lib/datetime";
 import { JOB_STATUS_CONFIG } from "../constants";
 import { useUpdateJob } from "../hooks";
 import type { RuleFormValues } from "../schemas";
@@ -40,7 +41,6 @@ import { RuleAddDialog, RuleList } from "./rules";
 
 interface JobDetailViewProps {
   job: Job;
-  onBack: () => void;
   onEdit: (jobId: string) => void;
   onDelete: (jobId: string) => void;
   onAddRule: (values: RuleFormValues) => void;
@@ -52,7 +52,6 @@ interface JobDetailViewProps {
 
 export function JobDetailView({
   job,
-  onBack,
   onEdit,
   onDelete,
   onAddRule,
@@ -80,37 +79,9 @@ export function JobDetailView({
     JOB_STATUS_CONFIG[job.status as keyof typeof JOB_STATUS_CONFIG] ??
     JOB_STATUS_CONFIG.Active;
 
-  const createdDateObj = job.created_at ? new Date(job.created_at) : null;
-  const formattedCreated =
-    createdDateObj && !Number.isNaN(createdDateObj.getTime())
-      ? createdDateObj.toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })
-      : "N/A";
-
-  const updatedDateObj = job.updated_at ? new Date(job.updated_at) : null;
-  const formattedUpdated =
-    updatedDateObj && !Number.isNaN(updatedDateObj.getTime())
-      ? updatedDateObj.toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })
-      : null;
-
   return (
     <div className="space-y-6">
-      {/* Back button */}
-      <Button
-        variant="ghost"
-        onClick={onBack}
-        className="gap-2 text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Jobs
-      </Button>
+      <BackLink href="/dashboard/company/jobs">Jobs</BackLink>
 
       {/* Header card */}
       <div className="rounded-xl border border-border bg-card p-6">
@@ -361,11 +332,11 @@ export function JobDetailView({
       <div className="flex items-center gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1">
           <Calendar className="h-3 w-3" />
-          Created: {formattedCreated}
+          Created: {formatShortDate(job.created_at)}
         </div>
         <div className="flex items-center gap-1">
           <Calendar className="h-3 w-3" />
-          Updated: {formattedUpdated}
+          Updated: {formatShortDate(job.updated_at)}
         </div>
       </div>
 

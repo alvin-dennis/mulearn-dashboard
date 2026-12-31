@@ -145,7 +145,7 @@ export function TransferIgRoleDialog({
                 selectedUser={selectedUser}
                 onClear={handleClear}
                 keepOpen
-                placeholder="Search by name or MUID..."
+                placeholder="Search by name or muid..."
                 disabled={isPending}
                 searchOptions={{
                   endpoint: endpoints.campusManage.execomSearch,
@@ -177,12 +177,12 @@ export function TransferIgRoleDialog({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Are you absolutely sure?"
-        description="This will transfer the IG Lead role to the selected member. The current IG Lead will lose that role immediately."
-        confirmLabel={isPending ? "Transferring..." : "Yes, transfer"}
+        title={`Make ${selectedUser?.name ?? "this member"} the ${pendingValues?.igCode ?? ""} IG Lead?`}
+        description="The current IG Lead will lose the role right away."
+        confirmLabel="Transfer role"
         onConfirm={handleConfirm}
         isPending={isPending}
-        variant="destructive"
+        variant="warning"
       />
     </>
   );

@@ -110,7 +110,7 @@ export function CompanyProfileHeader({
                     {profile.name}
                   </h1>
                   {isVerified && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/30 px-2 py-0.5 text-[10px] font-semibold text-on-overlay backdrop-blur-sm sm:text-xs">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/30 px-2 py-0.5 text-xs font-semibold text-on-overlay backdrop-blur-sm">
                       <CheckCircle2 className="size-3" />
                       Verified
                     </span>
@@ -120,38 +120,38 @@ export function CompanyProfileHeader({
                 {/* Meta chips */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   {profile.industry_sector && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-on-overlay/75 sm:text-xs">
+                    <span className="flex items-center gap-1 text-xs font-medium text-on-overlay/75">
                       <Building2 className="size-3 shrink-0" />
                       {profile.industry_sector}
                     </span>
                   )}
                   {profile.company_size && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-on-overlay/75 sm:text-xs">
+                    <span className="flex items-center gap-1 text-xs font-medium text-on-overlay/75">
                       <Users className="size-3 shrink-0" />
                       {profile.company_size}
                     </span>
                   )}
                   {profile.location && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-on-overlay/75 sm:text-xs">
+                    <span className="flex items-center gap-1 text-xs font-medium text-on-overlay/75">
                       <MapPin className="size-3 shrink-0" />
                       {profile.location}
                     </span>
                   )}
                   {foundedYear && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-on-overlay/75 sm:text-xs">
+                    <span className="flex items-center gap-1 text-xs font-medium text-on-overlay/75">
                       <CalendarDays className="size-3 shrink-0" />
                       Est. {foundedYear}
                     </span>
                   )}
                   {remotePolicy && (
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm sm:text-xs ${REMOTE_POLICY_STYLES[remotePolicy as RemotePolicy] ?? "bg-on-overlay/20 text-on-overlay"}`}
+                      className={`rounded-full px-2 py-0.5 text-xs font-semibold backdrop-blur-sm ${REMOTE_POLICY_STYLES[remotePolicy as RemotePolicy] ?? "bg-on-overlay/20 text-on-overlay"}`}
                     >
                       {remotePolicy}
                     </span>
                   )}
                   {memberSince && (
-                    <span className="text-[11px] text-on-overlay/50 sm:text-xs">
+                    <span className="text-xs text-on-overlay/50">
                       Member since {memberSince}
                     </span>
                   )}
@@ -249,7 +249,7 @@ export function CompanyProfileHeader({
                   >
                     View Open Roles
                     {activeJobsCount > 0 && (
-                      <span className="ml-0.5 flex size-4 items-center justify-center rounded-full bg-success text-[9px] font-bold text-on-brand">
+                      <span className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-success px-1 text-xs font-bold text-on-brand">
                         {activeJobsCount}
                       </span>
                     )}

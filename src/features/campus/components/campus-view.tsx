@@ -13,7 +13,12 @@ import {
   Youtube,
   Zap,
 } from "lucide-react";
+import {
+  isNotFoundError,
+  QueryErrorState,
+} from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import { useCampusInfo, useWeeklyKarma } from "../hooks";
 import type { CampusDashboardProps } from "../types";
 import {
@@ -27,80 +32,31 @@ import {
 } from ".";
 
 const SOCIAL_PLATFORMS = [
-  {
-    id: "instagram",
-    label: "Instagram",
-    icon: Instagram,
-    color: "text-chart-5",
-    bg: "bg-chart-5/10",
-  },
-  {
-    id: "linkedin",
-    label: "LinkedIn",
-    icon: Linkedin,
-    color: "text-brand-blue",
-    bg: "bg-brand-blue/10",
-  },
-  {
-    id: "twitter",
-    label: "Twitter",
-    icon: Twitter,
-    color: "text-chart-2",
-    bg: "bg-chart-2/10",
-  },
-  {
-    id: "facebook",
-    label: "Facebook",
-    icon: Facebook,
-    color: "text-brand-blue",
-    bg: "bg-brand-blue/10",
-  },
-  {
-    id: "youtube",
-    label: "YouTube",
-    icon: Youtube,
-    color: "text-destructive",
-    bg: "bg-destructive/10",
-  },
-  {
-    id: "discord",
-    label: "Discord",
-    icon: MessageSquare,
-    color: "text-brand-purple",
-    bg: "bg-brand-purple/10",
-  },
-  {
-    id: "github",
-    label: "GitHub",
-    icon: Github,
-    color: "text-foreground",
-    bg: "bg-muted",
-  },
-  {
-    id: "website",
-    label: "Website",
-    icon: Globe,
-    color: "text-primary",
-    bg: "bg-primary/10",
-  },
-  {
-    id: "other",
-    label: "Other",
-    icon: Link2,
-    color: "text-warning",
-    bg: "bg-warning/10",
-  },
+  { id: "instagram", label: "Instagram", icon: Instagram },
+  { id: "linkedin", label: "LinkedIn", icon: Linkedin },
+  { id: "twitter", label: "Twitter", icon: Twitter },
+  { id: "facebook", label: "Facebook", icon: Facebook },
+  { id: "youtube", label: "YouTube", icon: Youtube },
+  { id: "discord", label: "Discord", icon: MessageSquare },
+  { id: "github", label: "GitHub", icon: Github },
+  { id: "website", label: "Website", icon: Globe },
+  { id: "other", label: "Other", icon: Link2 },
 ] as const;
 
 export const CampusView = ({ id }: CampusDashboardProps) => {
-  const { data: info, isLoading: isInfoLoading } = useCampusInfo(id);
+  const {
+    data: info,
+    isLoading: isInfoLoading,
+    error: infoError,
+    refetch: refetchInfo,
+  } = useCampusInfo(id);
   const { data: weeklyData = [], isLoading: isWeeklyLoading } =
     useWeeklyKarma(id);
 
   if (isInfoLoading || isWeeklyLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-44 w-full rounded-3xl" />
+        <Skeleton className="h-36 w-full rounded-2xl" />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[...Array(4)].map((_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: Skeletons don't have stable IDs
@@ -112,32 +68,34 @@ export const CampusView = ({ id }: CampusDashboardProps) => {
     );
   }
 
+  if (infoError && !info && !isNotFoundError(infoError)) {
+    return (
+      <QueryErrorState
+        title="We couldn't load this campus"
+        error={infoError}
+        onRetry={() => refetchInfo()}
+      />
+    );
+  }
+
   if (!info) {
     return (
-      <div className="flex flex-col items-center justify-center p-20 text-center">
-        <div className="text-destructive p-4 rounded-full mb-4">
-          <Zap className="h-10 w-10" />
-        </div>
-        <h2 className="text-xl font-bold">Campus Not Found</h2>
-        <p className="text-muted-foreground mt-2">
-          We couldn't find any information for the campus with ID: {id}
-        </p>
-      </div>
+      <StateDisplay
+        variant="not-found"
+        titleAs="h1"
+        title="Campus not found"
+        description="The link may be old or mistyped."
+      />
     );
   }
 
   return (
-    <div className="space-y-8 pb-10">
-      {/* Premium Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-card p-6 md:p-8 shadow-sm">
-        {/* Subtle Decorative Gradient background */}
-        <div className="absolute right-0 top-0 -z-10 h-72 w-72 rounded-full bg-brand-purple/5 blur-3xl" />
-        <div className="absolute left-1/3 bottom-0 -z-10 h-48 w-48 rounded-full bg-brand-blue/5 blur-3xl" />
-
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-4">
             <div className="space-y-2">
-              <h1 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-foreground">
+              <h1 className="text-2xl font-bold text-foreground wrap-anywhere md:text-3xl">
                 {info.college_name}
               </h1>
             </div>
@@ -167,8 +125,6 @@ export const CampusView = ({ id }: CampusDashboardProps) => {
                   ) || {
                     label: link.platform,
                     icon: Link2,
-                    color: "text-muted-foreground",
-                    bg: "bg-muted",
                   };
 
                   const IconComponent = platformConfig.icon;
@@ -181,11 +137,9 @@ export const CampusView = ({ id }: CampusDashboardProps) => {
                       rel="noopener noreferrer"
                       title={platformConfig.label}
                       aria-label={platformConfig.label}
-                      className={`flex items-center justify-center size-10 rounded-xl border border-border/80 transition-all duration-200 hover:scale-[1.08] cursor-pointer shadow-sm ${platformConfig.bg} hover:border-foreground/20`}
+                      className="flex size-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-brand-blue/50 hover:text-brand-blue"
                     >
-                      <IconComponent
-                        className={`size-5 ${platformConfig.color}`}
-                      />
+                      <IconComponent className="size-5" />
                     </a>
                   );
                 })}

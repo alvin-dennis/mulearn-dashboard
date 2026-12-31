@@ -1,10 +1,10 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/ui/back-link";
 import { hasAnyRole } from "@/lib/auth/permissions";
 import { requireAuth } from "@/lib/auth/server";
 import { VERIFICATION_ITEMS } from "@/lib/management-sections";
+import { ManagementList, ManagementRow } from "../management-list";
 
 export const metadata: Metadata = {
   title: "Verification Portal | Management",
@@ -24,15 +24,8 @@ export default async function VerificationPortalPage() {
 
   return (
     <div className="space-y-8 py-6">
-      {/* Breadcrumb Header */}
       <div className="space-y-4">
-        <Link
-          href="/dashboard/management"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          Back to Management
-        </Link>
+        <BackLink href="/dashboard/management">Management</BackLink>
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
             Verification Portal
@@ -43,43 +36,11 @@ export default async function VerificationPortalPage() {
         </div>
       </div>
 
-      {/* Grid of Sub-Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleItems.map((card) => (
-          <Link
-            key={card.href}
-            href={card.href}
-            className="group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-1 hover:ring-inset hover:ring-border"
-          >
-            <div className="flex flex-1 flex-col gap-3 p-5 pt-6">
-              {/* Icon badge */}
-              <div
-                className={`flex h-10 w-10 items-center justify-center rounded-lg ${card.iconBg} transition-transform duration-200 group-hover:scale-105`}
-              >
-                <card.icon className="h-5 w-5" strokeWidth={1.75} />
-              </div>
-
-              {/* Text */}
-              <div className="flex-1">
-                <p className="text-sm font-semibold leading-snug text-foreground">
-                  {card.title}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
-                  {card.description}
-                </p>
-              </div>
-
-              {/* Footer arrow */}
-              <div className="flex items-center justify-end">
-                <ChevronRight
-                  className="h-4 w-4 text-muted-foreground/50 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-muted-foreground"
-                  strokeWidth={2}
-                />
-              </div>
-            </div>
-          </Link>
+      <ManagementList>
+        {visibleItems.map((item) => (
+          <ManagementRow key={item.href} item={item} />
         ))}
-      </div>
+      </ManagementList>
     </div>
   );
 }

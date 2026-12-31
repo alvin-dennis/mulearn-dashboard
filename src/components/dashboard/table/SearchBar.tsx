@@ -14,6 +14,8 @@ type Props = {
   className?: string;
   showButton: boolean;
   inputClassName?: string;
+  /** The page's search state, so it can also set or clear the box. */
+  value?: string;
 };
 
 export const SearchBar = ({
@@ -24,10 +26,19 @@ export const SearchBar = ({
   className,
   showButton,
   inputClassName,
+  value,
 }: Props) => {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(value ?? "");
   const debouncedSearch = useDebounce(search, 300);
-  const prevSearchRef = useRef("");
+  const prevSearchRef = useRef(value ?? "");
+
+  // The page changed the search itself, e.g. with "Clear filters". Values that
+  // just echo what was typed here are ignored, so typing is never overwritten.
+  useEffect(() => {
+    if (value === undefined || value === prevSearchRef.current) return;
+    prevSearchRef.current = value;
+    setSearch(value);
+  }, [value]);
 
   useEffect(() => {
     const trimmed = debouncedSearch.trim();
@@ -79,11 +90,7 @@ export const SearchBar = ({
           onChange={onChangeSearch}
           value={search}
           aria-label={placeholder}
-          className={cn(
-            "rounded-xl border-border/60 pl-9 pr-9",
-            sizeClass,
-            inputClassName,
-          )}
+          className={cn("rounded-full pl-9 pr-9", sizeClass, inputClassName)}
         />
         {search && (
           <Button

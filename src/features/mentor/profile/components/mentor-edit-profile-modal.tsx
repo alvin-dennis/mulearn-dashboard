@@ -18,14 +18,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Form,
   FormControl,
   FormDescription,
@@ -43,6 +35,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { TagInput } from "@/components/ui/tag-input";
 import { Textarea } from "@/components/ui/textarea";
 import { PreferredIgSelect } from "@/features/mentor/components/preferred-ig-select";
@@ -269,22 +269,22 @@ export function MentorEditProfileModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col gap-0 p-0 max-w-lg">
-        <DialogHeader className="shrink-0 px-4 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-4">
-          <DialogTitle>Edit Mentor Profile</DialogTitle>
-          <DialogDescription>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-4 sm:pl-6">
+          <SheetTitle className="text-lg">Edit Mentor Profile</SheetTitle>
+          <SheetDescription>
             Update your public-facing mentor profile. Tier and verification
             status can only be changed by an admin.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
-            className="flex flex-col min-h-0"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="overflow-y-auto px-4 py-4 sm:px-6 space-y-5">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
               {/* Profile photo */}
               <div className="flex flex-wrap items-center gap-4">
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border bg-muted">
@@ -543,7 +543,7 @@ export function MentorEditProfileModal({
               )}
             </div>
 
-            <DialogFooter className="shrink-0 px-4 py-4 sm:px-6 border-t border-border">
+            <SheetFooter className="shrink-0 border-t border-border px-4 py-4 sm:flex-row sm:justify-end sm:px-6">
               <Button
                 type="button"
                 variant="outline"
@@ -561,10 +561,10 @@ export function MentorEditProfileModal({
                 {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Save Changes
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

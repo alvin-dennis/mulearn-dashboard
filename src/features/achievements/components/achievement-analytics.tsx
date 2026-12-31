@@ -1,14 +1,15 @@
 "use client";
 
-import { format } from "date-fns";
 import { Award, ShieldCheck, Trophy } from "lucide-react";
 import * as React from "react";
 
 import ReusableTable from "@/components/dashboard/table/Table";
+import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { formatShortDate } from "@/lib/datetime";
 import { useAchievements } from "../hooks/use-achievements";
 import type { Achievement } from "../schemas";
 import { AchievementIcon } from "./achievement-icon";
@@ -74,6 +75,7 @@ export function AchievementAnalytics() {
   }, [achievements, search, sortConfig]);
 
   // Compute stats
+  const hasStats = !isLoading && (!error || achievements.length > 0);
   const totalCount = achievements.length;
   const vcCount = achievements.filter((a) => a.has_vc).length;
   const standardCount = totalCount - vcCount;
@@ -126,24 +128,22 @@ export function AchievementAnalytics() {
       );
     }
     if (column === "created_at") {
-      const createdAt = row.created_at;
-      if (!createdAt)
-        return <span className="text-sm text-muted-foreground">—</span>;
-      try {
-        return (
-          <span className="text-sm text-muted-foreground">
-            {format(new Date(createdAt as string), "dd MMM yyyy")}
-          </span>
-        );
-      } catch {
-        return <span className="text-sm text-muted-foreground">—</span>;
-      }
+      return (
+        <span className="text-sm text-muted-foreground">
+          {formatShortDate(row.created_at as string | null | undefined)}
+        </span>
+      );
     }
     return null;
   };
 
   return (
     <div className="space-y-6" data-testid="achievement-analytics">
+      <PageHeader
+        title="Achievement analytics"
+        description="Every achievement, and how many come with a verifiable credential (VC)."
+      />
+
       {/* Stats Cards Grid */}
       <div className="grid gap-4 sm:grid-cols-3">
         {/* Total Achievements */}
@@ -155,7 +155,7 @@ export function AchievementAnalytics() {
                   Total Achievements
                 </p>
                 <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                  {isLoading ? "..." : totalCount}
+                  {hasStats ? totalCount : "—"}
                 </p>
               </div>
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-warning/10 text-warning">
@@ -174,7 +174,7 @@ export function AchievementAnalytics() {
                   VC Enabled
                 </p>
                 <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                  {isLoading ? "..." : vcCount}
+                  {hasStats ? vcCount : "—"}
                 </p>
               </div>
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-success/10 text-success">
@@ -193,7 +193,7 @@ export function AchievementAnalytics() {
                   Standard/Classic
                 </p>
                 <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                  {isLoading ? "..." : standardCount}
+                  {hasStats ? standardCount : "—"}
                 </p>
               </div>
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
@@ -206,19 +206,14 @@ export function AchievementAnalytics() {
 
       {/* Header & Table section */}
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b pb-3">
-          <h3 className="text-lg font-semibold text-foreground">
-            All Achievements
-          </h3>
-          <div className="flex items-center w-full sm:w-auto">
-            <Input
-              placeholder="Search achievements..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="max-w-xs h-9 bg-background/50"
-            />
-          </div>
-        </div>
+        <h2 className="border-b pb-3 text-lg font-semibold text-foreground">
+          All achievements
+        </h2>
+
+        <TableTop
+          onSearchText={setSearch}
+          searchPlaceholder="Search achievements"
+        />
 
         <ReusableTable
           // biome-ignore lint/suspicious/noExplicitAny: third-party types
@@ -232,15 +227,19 @@ export function AchievementAnalytics() {
               : "No achievements created yet."
           }
           page={1}
-          perPage={filteredAndSorted.length || 1}
+          perPage={filteredAndSorted.length || 10}
           columnOrder={COLUMN_ORDER}
-          id={["id"]}
           customCellRender={customCellRender}
         >
           <THead
             columnOrder={COLUMN_ORDER}
             onIconClick={handleSort}
             action={false}
+            sort={
+              sortConfig
+                ? `${sortConfig.direction === "desc" ? "-" : ""}${sortConfig.key}`
+                : undefined
+            }
           />
           <div />
           <div />

@@ -1,26 +1,21 @@
 "use client";
 
-import {
-  CheckCircle2,
-  Loader2,
-  Search,
-  Send,
-  ShieldOff,
-  X,
-} from "lucide-react";
+import { CheckCircle2, Send, ShieldOff } from "lucide-react";
 import * as React from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
   Select,
   SelectContent,
@@ -31,7 +26,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useSearch } from "@/hooks/use-search";
+import type { UserResult } from "@/hooks/use-search";
 import {
   useManualIssue,
   useRevokeAchievement,
@@ -43,6 +38,7 @@ import {
 } from "../hooks/use-achievements";
 import type { UserAchievement } from "../schemas";
 import { AchievementIcon } from "./achievement-icon";
+import { UserPicker } from "./user-picker";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Action Dialog
@@ -55,6 +51,7 @@ interface ActionDialogProps {
   achievement: UserAchievement | null;
   muid: string;
   userId: string;
+  userName: string;
   onSuccess: () => void;
 }
 
@@ -65,6 +62,7 @@ function ActionDialog({
   achievement,
   muid,
   userId,
+  userName,
   onSuccess,
 }: ActionDialogProps) {
   const [message, setMessage] = React.useState("");
@@ -131,8 +129,13 @@ function ActionDialog({
             ) : (
               <ShieldOff className="h-5 w-5 text-destructive" />
             )}
-            {isIssue ? "Issue Achievement" : "Revoke Achievement"}
+            {isIssue ? "Issue achievement?" : "Revoke achievement?"}
           </DialogTitle>
+          <DialogDescription>
+            {isIssue
+              ? `${userName} (${muid}) will get this achievement.`
+              : `${userName} (${muid}) will lose this achievement.`}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
@@ -186,8 +189,8 @@ function ActionDialog({
                 ? "Issuing..."
                 : "Revoking..."
               : isIssue
-                ? "Confirm Issue"
-                : "Confirm Revoke"}
+                ? "Issue"
+                : "Revoke"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -274,36 +277,22 @@ function AchievementRow({
 // Main Panel
 // ─────────────────────────────────────────────────────────────────────────────
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(" ").filter(Boolean);
-  if (parts.length === 0) return "U";
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
-
 export function IssueRevokePanel() {
-  const [selectedUser, setSelectedUser] = React.useState<{
-    id: string; // UUID — used with GET /list/?user_id=<uuid>
-    muid: string;
-    name: string;
-    profile_pic?: string | null;
-  } | null>(null);
+  const [selectedUser, setSelectedUser] = React.useState<UserResult | null>(
+    null,
+  );
   const userId = selectedUser?.id ?? "";
   const muid = selectedUser?.muid ?? "";
 
   // Use the correct endpoint: returns ALL achievements with has_achievement flag
-  const { data: achievements = [], isLoading: isLoadingAchievements } =
-    useAllAchievementsForUser(userId);
+  const {
+    data: achievements = [],
+    isLoading: isLoadingAchievements,
+    error: loadError,
+    refetch,
+  } = useAllAchievementsForUser(userId);
 
   const [search, setSearch] = React.useState("");
-  const [searchOpen, setSearchOpen] = React.useState(false);
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const {
-    results: searchResults,
-    isLoading: isSearching,
-    handleSearch,
-    clearResults,
-  } = useSearch();
 
   // Dialog state
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -368,112 +357,18 @@ export function IssueRevokePanel() {
   return (
     <div className="space-y-6" data-testid="issue-revoke-panel">
       {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">Issue / Revoke</h2>
-        <p className="text-sm text-muted-foreground">
-          Select a user to view all achievements, then issue or revoke
-          individually.
-        </p>
-      </div>
+      <PageHeader
+        title="Issue or revoke"
+        description="Pick someone to see every achievement, then issue or revoke them one at a time."
+      />
 
       {/* User Search */}
-      <div className="max-w-md space-y-2">
-        <Label>Select User</Label>
-        {!selectedUser ? (
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                handleSearch(e.target.value);
-                setSearchOpen(e.target.value.length >= 2);
-              }}
-              onFocus={() => {
-                if (searchQuery.length >= 2) setSearchOpen(true);
-              }}
-              onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
-              placeholder="Search by name or MUID..."
-              className="pl-11 h-11 bg-background/50 border-border/50 font-medium rounded-xl focus-visible:ring-brand-blue transition-all duration-200"
-            />
-            {searchOpen && (
-              <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-border bg-popover p-1 shadow-md">
-                {isSearching && (
-                  <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
-                    <Loader2 className="size-3.5 animate-spin" /> Searching…
-                  </div>
-                )}
-                {!isSearching && searchResults.length === 0 && (
-                  <p className="px-3 py-2 text-sm text-muted-foreground">
-                    No users found.
-                  </p>
-                )}
-                {!isSearching &&
-                  searchResults.map((user) => (
-                    <button
-                      key={user.id}
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        setSelectedUser({
-                          id: user.id,
-                          muid: user.muid,
-                          name: user.full_name,
-                          profile_pic: user.profile_pic,
-                        });
-                        setSearchQuery("");
-                        clearResults();
-                        setSearchOpen(false);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-muted/60 transition-colors"
-                    >
-                      <Avatar className="size-8 shrink-0">
-                        <AvatarImage src={user.profile_pic ?? undefined} />
-                        <AvatarFallback>
-                          {getInitials(user.full_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
-                          {user.full_name}
-                        </p>
-                        <p className="font-mono text-xs text-muted-foreground">
-                          {user.muid}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3">
-            <Avatar className="size-9 shrink-0">
-              <AvatarImage src={selectedUser.profile_pic ?? undefined} />
-              <AvatarFallback>{getInitials(selectedUser.name)}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">
-                {selectedUser.name}
-              </p>
-              <p className="font-mono text-xs text-muted-foreground">
-                {selectedUser.muid}
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 shrink-0"
-              onClick={() => {
-                setSelectedUser(null);
-                setSearchQuery("");
-              }}
-            >
-              <X className="size-4" />
-              <span className="sr-only">Clear user selection</span>
-            </Button>
-          </div>
-        )}
+      <div className="max-w-md">
+        <UserPicker
+          label="Person"
+          user={selectedUser}
+          onUserChange={setSelectedUser}
+        />
       </div>
 
       {/* Placeholder empty state when no user is selected */}
@@ -483,12 +378,11 @@ export function IssueRevokePanel() {
             className="size-12 text-muted-foreground/60"
             aria-hidden="true"
           />
-          <h3 className="text-lg font-semibold text-foreground">
-            Issue or Revoke Achievements
-          </h3>
+          <h2 className="text-lg font-semibold text-foreground">
+            No one picked yet
+          </h2>
           <p className="text-sm text-muted-foreground max-w-sm">
-            Select a user above to view their achievements and manually issue or
-            revoke them.
+            Pick someone above to see their achievements.
           </p>
         </div>
       )}
@@ -500,12 +394,14 @@ export function IssueRevokePanel() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-sm font-semibold text-foreground">
-                Achievements List
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {filteredAchievements.length} of {achievements?.length ?? 0}
-              </span>
+              <h2 className="text-sm font-semibold text-foreground">
+                Achievements
+              </h2>
+              {!isLoadingAchievements && !loadError && (
+                <span className="text-xs text-muted-foreground">
+                  {filteredAchievements.length} of {achievements.length}
+                </span>
+              )}
             </div>
 
             {/* Filters (Search, Type, & Status Select) */}
@@ -556,11 +452,17 @@ export function IssueRevokePanel() {
                     <Skeleton key={i} className="h-16 w-full rounded-lg" />
                   ))}
                 </div>
+              ) : loadError ? (
+                <QueryErrorState
+                  title={`We couldn't load achievements for ${selectedUser.full_name}`}
+                  error={loadError}
+                  onRetry={() => refetch()}
+                />
               ) : filteredAchievements.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-8 text-center">
-                  {search
-                    ? "No achievements match your filter."
-                    : "No achievements found."}
+                  {achievements.length > 0
+                    ? "No achievements match your filters."
+                    : "No achievements have been created yet."}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -587,6 +489,7 @@ export function IssueRevokePanel() {
         achievement={dialogAchievement}
         muid={muid}
         userId={userId}
+        userName={selectedUser?.full_name ?? ""}
         onSuccess={() => {
           // Optionally reset state after success
         }}

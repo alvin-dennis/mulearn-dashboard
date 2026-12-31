@@ -19,7 +19,7 @@
 
 "use client";
 
-import { AlertTriangle, Download, FileText, Trash2 } from "lucide-react";
+import { Download, FileText, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Blank } from "@/components/dashboard/table/Blank";
 import Pagination from "@/components/dashboard/table/pagination";
@@ -27,6 +27,8 @@ import Table from "@/components/dashboard/table/Table";
 import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   useClearLog,
   useDismissLogEntry,
@@ -56,7 +58,7 @@ const COLUMN_ORDER = [
   { column: "method", Label: "Method", isSortable: false, width: "w-24" },
   { column: "path", Label: "Path", isSortable: false, width: "w-80" },
   { column: "timestamp", Label: "Timestamp", isSortable: false, width: "w-48" },
-  { column: "muid", Label: "MUID", isSortable: false, width: "w-64" },
+  { column: "muid", Label: "muid", isSortable: false, width: "w-64" },
 ];
 
 // ============================================
@@ -73,6 +75,9 @@ export function ErrorLogPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
+  const [clearTarget, setClearTarget] = useState<
+    (typeof LOG_TYPES)[number] | null
+  >(null);
 
   // Client-side search — no server-side pagination (API returns all)
   const filtered = useMemo(
@@ -89,7 +94,10 @@ export function ErrorLogPage() {
   );
 
   const totalPages = Math.ceil(filtered.length / perPage);
-  const pageSlice = filtered.slice((page - 1) * perPage, page * perPage);
+  const pageSlice = filtered
+    .slice((page - 1) * perPage, page * perPage)
+    // Names the row in the delete dialog and in button labels.
+    .map((row) => ({ ...row, title: row.message.slice(0, 120) }));
 
   const handleDelete = (id: string | undefined) => {
     if (id) dismissEntry(id);
@@ -98,16 +106,10 @@ export function ErrorLogPage() {
   return (
     <div className="space-y-6">
       {/* ── Page header ─────────────────────────────────────── */}
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <AlertTriangle className="h-6 w-6 text-destructive" />
-          System Error Log
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          View, download, and clear backend error logs. Delete individual
-          entries to keep your log clean.
-        </p>
-      </div>
+      <PageHeader
+        title="System error log"
+        description="Read, download and clear the server's error logs."
+      />
 
       {/* ── Log type action toolbar ──────────────────────────── */}
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
@@ -143,7 +145,7 @@ export function ErrorLogPage() {
                 size="sm"
                 className="flex-1 xs:flex-none"
                 disabled={isClearing}
-                onClick={() => clearLog(type)}
+                onClick={() => setClearTarget({ type, label })}
                 aria-label={`Clear ${label} log`}
               >
                 <Trash2 className="h-3.5 w-3.5 mr-1" />
@@ -154,22 +156,12 @@ export function ErrorLogPage() {
         ))}
       </div>
 
-      {/* ── Search + per-page control ────────────────────────── */}
       <TableTop
         onSearchText={(text) => {
           setSearch(text);
           setPage(1);
         }}
-        onPerPageNumber={(n) => {
-          setPerPage(n);
-          setPage(1);
-        }}
-        CSV=""
-        perPage={perPage}
-        perPageOptions={[10, 25, 50, 100]}
-        searchPlaceholder="Search by type, message, method, path, or MUID…"
-        searchSize="sm"
-        searchPosition="right"
+        searchPlaceholder="Search by message, path or muid"
       />
 
       {/* ── Log entries table ────────────────────────────────── */}
@@ -186,8 +178,8 @@ export function ErrorLogPage() {
         columnOrder={COLUMN_ORDER}
         id={["id"]}
         onDeleteClick={handleDelete}
-        modalDeleteHeading="Dismiss Log Entry"
-        modalDeleteContent="Are you sure you want to dismiss this log entry? This cannot be undone."
+        modalDeleteHeading="Delete this log entry?"
+        modalDeleteContent="It will be removed from the log for good. This can't be undone."
         modalTypeContent="error"
       >
         <THead columnOrder={COLUMN_ORDER} onIconClick={() => {}} action />
@@ -196,10 +188,12 @@ export function ErrorLogPage() {
             <Pagination
               currentPage={page}
               totalPages={totalPages}
-              handleNextClick={() =>
-                setPage((p) => Math.min(p + 1, totalPages || 1))
-              }
-              handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
+              onPageChange={setPage}
+              onPerPageChange={(n) => {
+                setPerPage(n);
+                setPage(1);
+              }}
+              perPageOptions={[10, 25, 50, 100]}
               perPage={perPage}
               totalCount={filtered.length}
             />
@@ -207,6 +201,22 @@ export function ErrorLogPage() {
         </div>
         <Blank />
       </Table>
+
+      <ConfirmDialog
+        open={Boolean(clearTarget)}
+        onOpenChange={(open) => !open && setClearTarget(null)}
+        variant="destructive"
+        title={`Clear the ${clearTarget?.label ?? ""} log?`}
+        description="Every entry in this log file will be deleted for good. Download it first if you may need it."
+        confirmLabel="Clear log"
+        isPending={isClearing}
+        onConfirm={() => {
+          if (!clearTarget) return;
+          clearLog(clearTarget.type, {
+            onSuccess: () => setClearTarget(null),
+          });
+        }}
+      />
     </div>
   );
 }

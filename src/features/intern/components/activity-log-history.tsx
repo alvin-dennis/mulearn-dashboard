@@ -1,9 +1,8 @@
 "use client";
 
-import { Calendar, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Calendar, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import Pagination from "@/components/dashboard/table/pagination";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -29,6 +28,7 @@ import {
   useTimesheetHistory,
 } from "../hooks/use-intern";
 import type { TInternTask } from "../types";
+import { formatDateWithTime } from "../utils/intern-helpers";
 import {
   ActivityDetailDialog,
   getActivityBadge,
@@ -38,15 +38,6 @@ import {
 } from "./activity-detail-dialog";
 import { KarmaHistory } from "./karma-history";
 import { TaskKarmaChip } from "./task-state-badge";
-
-const LONG_DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  weekday: "short",
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-};
 
 type TFilterType = "all" | "timesheet" | "review" | "task";
 type TFilterStatus =
@@ -147,31 +138,15 @@ export function QuestLogHistory() {
   const completedTasks = tasks.filter((t) => t.status === "COMPLETED");
 
   const allActivities: UnifiedActivity[] = [
-    ...timesheets.map((ts) => timesheetToActivity(ts, LONG_DATE_FORMAT)),
-    ...reviews.map((mr) => monthlyReviewToActivity(mr, LONG_DATE_FORMAT)),
+    ...timesheets.map(timesheetToActivity),
+    ...reviews.map(monthlyReviewToActivity),
     ...completedTasks.map(
       (task): UnifiedActivity => ({
         id: task.id,
         type: "completed_task",
         title: `Task Completed: ${task.title}`,
         description: task.description || "",
-        dateStr: task.updated_at
-          ? new Date(task.updated_at).toLocaleDateString(undefined, {
-              weekday: "short",
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          : new Date(task.created_at).toLocaleDateString(undefined, {
-              weekday: "short",
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
+        dateStr: formatDateWithTime(task.updated_at || task.created_at),
         rawDate: task.updated_at
           ? new Date(task.updated_at)
           : new Date(task.created_at),
@@ -198,8 +173,8 @@ export function QuestLogHistory() {
     return matchesSearch && matchesType && matchesStatus;
   });
 
-  const serverActivities = (pagedTimesheets?.data ?? []).map((ts) =>
-    timesheetToActivity(ts, LONG_DATE_FORMAT),
+  const serverActivities = (pagedTimesheets?.data ?? []).map(
+    timesheetToActivity,
   );
 
   const totalPages = isTimesheetMode
@@ -214,38 +189,24 @@ export function QuestLogHistory() {
 
   return (
     <div className="flex-1 space-y-4 mx-auto w-full">
-      <div
-        className="flex flex-col md:flex-row md:items-center justify-between gap-6"
-        data-tour-id="page:intern-quest-log:header"
-      >
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <div className="flex items-center gap-2 mb-2">
-            <Badge
-              variant="default"
-              className="px-3 py-1 rounded-full font-semibold text-xs"
-            >
-              Activity Log
-            </Badge>
-          </div>
-          <h2 className="text-2xl font-bold text-foreground">Activity Log</h2>
-          <p className="text-muted-foreground mt-1 font-medium italic">
-            Review your submissions, check validation remarks, and edit rejected
-            ones.
+          <h1 className="text-2xl font-bold text-foreground">Activity Log</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            See what you submitted, read reviewer notes and edit anything that
+            was rejected.
           </p>
         </div>
       </div>
 
-      <div
-        className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-card/20 backdrop-blur-md p-4 rounded-xl border border-border/20"
-        data-tour-id="page:intern-quest-log:filters"
-      >
+      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-card/20 backdrop-blur-md p-4 rounded-xl border border-border/20">
         <div className="relative w-full sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             placeholder={
               isTimesheetMode
                 ? "Search by date (YYYY-MM-DD) or status..."
-                : "Search by quest or description..."
+                : "Search by title or description..."
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -324,10 +285,7 @@ export function QuestLogHistory() {
       )}
 
       <div className="space-y-4">
-        <Card
-          className="border-border/40 bg-card/40 backdrop-blur-md overflow-hidden"
-          data-tour-id="page:intern-quest-log:table"
-        >
+        <Card className="border-border/40 bg-card/40 backdrop-blur-md overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/10 border-b border-border/20 hover:bg-transparent">
@@ -396,11 +354,11 @@ export function QuestLogHistory() {
                 <TableRow>
                   <TableCell
                     colSpan={4}
-                    className="text-center py-12 text-sm text-muted-foreground italic"
+                    className="text-center py-12 text-sm text-muted-foreground"
                   >
                     {hasAnyActivity
-                      ? "No matching quests found."
-                      : "No quests logged yet."}
+                      ? "Nothing matches your search or filters."
+                      : "No activity yet. Submit a timesheet or task to see it here."}
                   </TableCell>
                 </TableRow>
               )}
@@ -409,38 +367,22 @@ export function QuestLogHistory() {
         </Card>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-4">
-            <Button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              variant="outline"
-              size="default"
-              className="rounded-full text-xs font-semibold"
-            >
-              <ChevronLeft className="w-4 h-4 mr-1" /> Prev
-            </Button>
-            <span className="text-xs font-medium text-muted-foreground flex items-center gap-2">
-              Page {page} of {totalPages}
-              {isTimesheetMode && isPagedFetching && (
-                <Spinner className="w-3 h-3" />
-              )}
-            </span>
-            <Button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-              variant="outline"
-              size="default"
-              className="rounded-full text-xs font-semibold"
-            >
-              Next <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
-          </div>
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            perPage={perPage}
+            totalCount={
+              isTimesheetMode
+                ? pagedTimesheets?.pagination.count
+                : filteredActivities.length
+            }
+            onPageChange={setPage}
+            disabled={isTimesheetMode && isPagedFetching}
+          />
         )}
       </div>
 
-      <div data-tour-id="page:intern-quest-log:karma-history">
-        <KarmaHistory />
-      </div>
+      <KarmaHistory />
 
       <ActivityDetailDialog
         selectedItem={selectedItem}

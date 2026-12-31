@@ -68,9 +68,7 @@ export function TaskDetailDialog({
             </div>
           </div>
           {task.hashtag && (
-            <p className="text-xs font-mono text-brand-blue break-all">
-              {task.hashtag}
-            </p>
+            <p className="text-xs text-brand-blue break-all">{task.hashtag}</p>
           )}
           <DialogDescription className="hidden">
             Task details and description view

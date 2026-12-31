@@ -2,15 +2,10 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -19,6 +14,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMutations, useSmtMutations } from "../hooks";
 import { normalizeZone, ZONE_OPTIONS } from "../lib/zones";
@@ -62,6 +64,7 @@ export function CampusContentForm({
   contentType,
   initialData,
 }: Props) {
+  const formId = useId();
   const smtMutations = useSmtMutations();
   const isMutations = useIsMutations();
   const mutations = contentType === "smt" ? smtMutations : isMutations;
@@ -108,17 +111,21 @@ export function CampusContentForm({
   const label = LABELS[contentType];
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none border-0 sm:h-auto sm:w-[94vw] sm:max-w-[580px] sm:rounded-2xl sm:border">
-        <DialogHeader className="pb-2">
-          <DialogTitle>
+    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className="max-w-none gap-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border px-6 py-5 pr-14">
+          <SheetTitle className="text-lg">
             {initialData ? `Edit ${label.title}` : `Add ${label.title}`}
-          </DialogTitle>
-        </DialogHeader>
+          </SheetTitle>
+          <SheetDescription>
+            Shown to everyone on the Weekly Twitches page.
+          </SheetDescription>
+        </SheetHeader>
 
         <form
+          id={formId}
           onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-4 overflow-y-auto p-1 pb-4"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5"
         >
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
@@ -185,10 +192,19 @@ export function CampusContentForm({
               <p className="text-sm font-medium text-foreground">
                 Date <span className="text-destructive">*</span>
               </p>
-              <Input
-                type="date"
-                className="rounded-xl border-border bg-background"
-                {...register("date")}
+              {/* The API takes a plain YYYY-MM-DD date. */}
+              <Controller
+                control={control}
+                name="date"
+                render={({ field }) => (
+                  <CustomDateTimePicker
+                    hideTime
+                    value={field.value}
+                    onChange={(value) => field.onChange(value.slice(0, 10))}
+                    aria-label="Date"
+                    aria-invalid={!!errors.date}
+                  />
+                )}
               />
               {errors.date && (
                 <p className="text-xs text-destructive">
@@ -244,23 +260,23 @@ export function CampusContentForm({
               <p className="text-xs text-destructive">{errors.link.message}</p>
             )}
           </div>
-
-          <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onClose}
-              disabled={isPending}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {initialData ? "Save Changes" : `Create ${label.noun}`}
-            </Button>
-          </div>
         </form>
-      </DialogContent>
-    </Dialog>
+
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-6 py-4">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onClose}
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={isPending}>
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {initialData ? "Save Changes" : `Create ${label.noun}`}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth/server";
 import { ChangeOrganizationPageClient } from "./organization-settings-client";
 
 export const metadata: Metadata = {
-  title: "Organization Settings",
+  title: "Change Organization",
   description: "Manage your organization settings.",
 };
 

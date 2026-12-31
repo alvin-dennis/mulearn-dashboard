@@ -5,6 +5,16 @@ import { getApiResponseError } from "@/hooks/use-get-error";
 import { Button } from "./button";
 import { StateDisplay } from "./state-display";
 
+/**
+ * True when the server answered that the item isn't there. False when it was
+ * down, too slow or refused access, so "not found" would be a wrong answer.
+ */
+export function isNotFoundError(error: unknown): boolean {
+  return (
+    error instanceof ApiError && (error.status === 404 || error.status === 400)
+  );
+}
+
 interface QueryErrorStateProps {
   title: string;
   error: unknown;

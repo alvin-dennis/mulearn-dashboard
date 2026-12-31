@@ -8,14 +8,6 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Form,
   FormControl,
   FormField,
@@ -31,6 +23,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useUserProfile } from "@/features/profile";
 import { useCreateStudentRequest } from "../hooks/use-student-requests";
@@ -100,19 +101,23 @@ export function RequestSessionDialog({
     .filter((ig) => ig.id !== "");
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Request a Session</DialogTitle>
-          <DialogDescription>
+    <Sheet open={isOpen} onOpenChange={handleOpenChange}>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">Request a Session</SheetTitle>
+          <SheetDescription>
             Request a mentorship session from the mentors of one of your
             Interest Groups.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            id="request-session-form"
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4"
+          >
             <FormField
               control={form.control}
               name="entity_id"
@@ -180,7 +185,7 @@ export function RequestSessionDialog({
               )}
             />
 
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="starts_at"
@@ -307,15 +312,26 @@ export function RequestSessionDialog({
                 )}
               />
             )}
-
-            <div className="flex justify-end pt-4">
-              <Button type="submit" disabled={createRequest.isPending}>
-                {createRequest.isPending ? "Submitting..." : "Submit Request"}
-              </Button>
-            </div>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+
+        <SheetFooter className="shrink-0 flex-row justify-end border-t border-border px-6 py-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="request-session-form"
+            disabled={createRequest.isPending}
+          >
+            {createRequest.isPending ? "Submitting..." : "Submit Request"}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

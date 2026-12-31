@@ -50,3 +50,20 @@ export function formatShortDate(iso?: string | null): string {
     year: "numeric",
   });
 }
+
+/** "2:30 pm", or "" when the value is missing or unparseable. */
+export function formatTime(iso?: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/** "15 Nov 2026, 2:30 pm", or "—" when the value is missing or unparseable. */
+export function formatDateTime(iso?: string | null): string {
+  const time = formatTime(iso);
+  return time ? `${formatShortDate(iso)}, ${time}` : "—";
+}

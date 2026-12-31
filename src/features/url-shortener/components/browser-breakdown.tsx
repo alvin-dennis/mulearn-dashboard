@@ -74,7 +74,7 @@ export function BrowserBreakdown({ data }: BrowserBreakdownProps) {
           ))}
         </ul>
         {scrollable && (
-          <p className="mt-1 text-center text-[10px] text-muted-foreground">
+          <p className="mt-1 text-center text-xs text-muted-foreground">
             Scroll to see more
           </p>
         )}

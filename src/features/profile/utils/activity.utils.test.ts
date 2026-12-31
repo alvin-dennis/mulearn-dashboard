@@ -107,6 +107,18 @@ describe("buildHeatmapData", () => {
     expect(new Set(indices).size).toBe(indices.length);
   });
 
+  it("keeps month labels far enough apart to read", () => {
+    for (let offset = 0; offset < 365; offset++) {
+      const day = new Date(TODAY);
+      day.setDate(day.getDate() + offset);
+      const { monthLabels } = buildHeatmapData([], day);
+      const gaps = monthLabels
+        .slice(1)
+        .map((label, index) => label.weekIndex - monthLabels[index].weekIndex);
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("treats a missing log as an empty window", () => {
     const data = buildHeatmapData(undefined, TODAY);
 

@@ -2,6 +2,8 @@
 
 import { format } from "date-fns";
 import { useState } from "react";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { WeeklyKarmaCard } from "@/features/campus/components";
 import {
   useCampusLeaderboard,
@@ -17,17 +19,27 @@ import { TopStudentsCard } from "./campus/top-students-card";
 import { EventCalendarCard } from "./event-calendar-card";
 
 export function EnablerHome() {
-  const { data: summary, isLoading: summaryLoading } = useCampusHomeSummary();
+  const {
+    data: summary,
+    isLoading: summaryLoading,
+    error: summaryError,
+    refetch: refetchSummary,
+  } = useCampusHomeSummary();
+  const summaryFailed = !!summaryError && !summary;
   const { data: overview } = useCampusOverview();
-  const { data: leaderboardData, isLoading: loadingLeaderboard } =
-    useCampusLeaderboard({
-      page: 1,
-      orgId: overview?.orgId,
-      search: "",
-      ig: "",
-      category: "",
-      alumni: "all",
-    });
+  const {
+    data: leaderboardData,
+    isLoading: loadingLeaderboard,
+    error: leaderboardError,
+    refetch: refetchLeaderboard,
+  } = useCampusLeaderboard({
+    page: 1,
+    orgId: overview?.orgId,
+    search: "",
+    ig: "",
+    category: "",
+    alumni: "all",
+  });
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const { data: calendarData, isLoading: loadingCalendar } =
     useDashboardCalendar({
@@ -46,40 +58,61 @@ export function EnablerHome() {
 
   return (
     <div className="space-y-5">
-      <CampusStatCards
-        statCards={summary?.stat_cards}
-        isLoading={summaryLoading}
+      <PageHeader
+        title="Campus overview"
+        description={summary?.campus.college_name ?? overview?.collegeName}
       />
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <MemberFunnelCard
-          funnelData={summary?.member_funnel}
-          campusLabel={campusLabel}
+      {summaryFailed ? (
+        <QueryErrorState
+          title="Couldn't load your campus summary"
+          error={summaryError}
+          onRetry={() => refetchSummary()}
+        />
+      ) : (
+        <CampusStatCards
+          statCards={summary?.stat_cards}
           isLoading={summaryLoading}
         />
+      )}
+
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {!summaryFailed && (
+          <MemberFunnelCard
+            funnelData={summary?.member_funnel}
+            campusLabel={campusLabel}
+            isLoading={summaryLoading}
+          />
+        )}
         <EventCalendarCard
           events={flattenDashboardCalendar(calendarData)}
           isLoading={loadingCalendar}
           onMonthChange={setCalendarMonth}
         />
-        <CircleHealthCard
-          items={summary?.circle_health}
-          isLoading={summaryLoading}
-        />
+        {!summaryFailed && (
+          <CircleHealthCard
+            items={summary?.circle_health}
+            isLoading={summaryLoading}
+          />
+        )}
       </div>
 
-      <WeeklyKarmaCard data={weeklyKarmaData} />
+      {overview && <WeeklyKarmaCard data={weeklyKarmaData} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[3fr_2fr]">
         <TopStudentsCard
           items={leaderboardData?.items}
           isLoading={loadingLeaderboard}
+          error={leaderboardData ? undefined : leaderboardError}
+          onRetry={() => refetchLeaderboard()}
           campusName={summary?.campus.college_name ?? overview?.collegeName}
         />
-        <RecentActivityCard
-          items={summary?.recent_activity}
-          isLoading={summaryLoading}
-        />
+        {!summaryFailed && (
+          <RecentActivityCard
+            items={summary?.recent_activity}
+            isLoading={summaryLoading}
+          />
+        )}
       </div>
     </div>
   );

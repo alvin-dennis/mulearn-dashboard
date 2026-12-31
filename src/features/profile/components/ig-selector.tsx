@@ -15,13 +15,15 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useInterestGroupsList } from "../hooks";
 import type { InterestGroup, InterestGroupListItem } from "../schemas";
 
 interface IGSelectorProps {
   userInterestGroups: InterestGroup[];
   isOwnProfile: boolean;
-  onSave: (groupIds: string[]) => Promise<void>;
+  /** Without it the groups are read-only. */
+  onSave?: (groupIds: string[]) => Promise<void>;
   maxGroups?: number;
 }
 
@@ -58,7 +60,7 @@ export function IGSelector({
     [allIgData, localIgs],
   );
 
-  const canEdit = isOwnProfile;
+  const canEdit = isOwnProfile && !!onSave;
 
   // Format level to display as "Level X"
   const _formatLevel = (level: { unit: string; count: number }) => {
@@ -92,6 +94,7 @@ export function IGSelector({
   };
 
   const handleSave = async () => {
+    if (!onSave) return;
     setIsSaving(true);
     try {
       const newIgIds = sortedIgs
@@ -120,12 +123,12 @@ export function IGSelector({
   };
 
   return (
-    <div className="rounded-xl bg-muted p-4">
+    <div>
       {/* Header */}
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-sm font-semibold text-foreground">
-          {isOwnProfile ? "Your Interest Groups" : "Interest group"}
-        </span>
+        <h2 className="text-base font-semibold text-foreground">
+          {isOwnProfile ? "Your Interest Groups" : "Interest Groups"}
+        </h2>
         <div className="flex gap-2">
           {canEdit && !editMode && (
             <Button
@@ -177,7 +180,7 @@ export function IGSelector({
           sortedIgs.map((ig) => (
             <div
               key={ig.id || ig.name}
-              className={`relative flex w-full flex-col items-start gap-2 rounded-xl border-2 border-brand-blue px-3 py-2 text-sm font-medium transition-all sm:w-auto ${
+              className={`relative flex max-w-full items-center gap-2.5 rounded-2xl border-2 border-brand-blue px-3.5 py-2.5 text-sm font-semibold transition-all ${
                 editMode ? "scale-95" : ""
               }`}
             >
@@ -193,9 +196,10 @@ export function IGSelector({
                   <X className="h-3 w-3" />
                 </Button>
               )}
-              {/* Row 1: IG name (wraps for long titles) */}
-              <span className="text-foreground wrap-break-word">{ig.name}</span>
-              {/* Row 2: Level + points chips */}
+              {/* IG name (wraps for long titles), then its karma */}
+              <span className="min-w-0 text-foreground wrap-break-word">
+                {ig.name}
+              </span>
               <div className="flex flex-row items-center gap-2">
                 {/* <Badge
                   variant="outline"
@@ -227,7 +231,14 @@ export function IGSelector({
       {editMode && (
         <div className="flex flex-wrap gap-3">
           {isLoadingAllIg ? (
-            <p className="text-sm text-muted-foreground">Loading...</p>
+            <>
+              <span role="status" className="sr-only">
+                Loading interest groups
+              </span>
+              {["w-28", "w-40", "w-32", "w-24"].map((width) => (
+                <Skeleton key={width} className={`h-9 rounded-full ${width}`} />
+              ))}
+            </>
           ) : availableIgs.length > 0 ? (
             availableIgs.map((ig) => (
               <Button

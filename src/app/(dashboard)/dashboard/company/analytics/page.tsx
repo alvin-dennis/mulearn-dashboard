@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CompanyAnalyticsPageClient } from "./company-analytics-client";
 
 export const metadata: Metadata = {
-  title: "Analytics & Insights | μLearn",
+  title: "Analytics & Insights",
   description: "View company hiring analytics and insights.",
 };
 

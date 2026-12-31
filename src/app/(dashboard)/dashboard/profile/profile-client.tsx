@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
 import { useState } from "react";
 import Loader from "@/app/loading";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { CompanyProfilePage } from "@/features/company-jobs/components";
 import {
   useMentorOverview,
@@ -23,7 +24,6 @@ import {
 import { MentorProfilePage } from "@/features/mentor/profile";
 import { mujourneyKeys } from "@/features/mujourney/hooks/query-keys";
 import {
-  AccountSettingsModal,
   Achievements,
   Badges,
   BasicDetails,
@@ -33,6 +33,8 @@ import {
   KarmaHistory,
   MuVoyage,
   ProfileHeader,
+  ProfileIdentity,
+  ProfileLayout,
   ProfileSidebar,
   ProfileStats,
   type ProfileTab,
@@ -66,12 +68,12 @@ export function ProfilePageClient() {
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showShareProfile, setShowShareProfile] = useState(false);
   const [showEditInterestGroups, setShowEditInterestGroups] = useState(false);
-  const [showAccountSettings, setShowAccountSettings] = useState(false);
 
   const {
     data: profile,
     isLoading: isLoadingProfile,
     isError,
+    error: profileError,
     refetch: refetchProfile,
   } = useUserProfile();
 
@@ -112,8 +114,18 @@ export function ProfilePageClient() {
   });
   const uploadCoverPicMutation = useUploadCoverPic();
   const deleteCoverPicMutation = useDeleteCoverPic();
-  const { data: userLog, isLoading: isLoadingLog } = useUserLog();
-  const { data: userLevels, isLoading: isLoadingLevels } = useUserLevels();
+  const {
+    data: userLog,
+    isLoading: isLoadingLog,
+    error: logError,
+    refetch: refetchLog,
+  } = useUserLog();
+  const {
+    data: userLevels,
+    isLoading: isLoadingLevels,
+    error: levelsError,
+    refetch: refetchLevels,
+  } = useUserLevels();
 
   // Calculate month difference for avg karma
   const getMonthDifference = (joined: string | undefined): number => {
@@ -227,12 +239,11 @@ export function ProfilePageClient() {
   // Error state
   if (isError || !profile) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center px-4 text-center">
-        <p className="text-lg font-medium text-foreground">
-          Failed to load profile
-        </p>
-        <p className="mt-1 text-muted-foreground">Please try again later.</p>
-      </div>
+      <QueryErrorState
+        title="Couldn't load your profile"
+        error={profileError}
+        onRetry={() => refetchProfile()}
+      />
     );
   }
 
@@ -259,7 +270,7 @@ export function ProfilePageClient() {
     !isVerifiedMentor && mentorStatus?.status === "PENDING";
 
   return (
-    <div className="w-full max-w-full space-y-6 overflow-x-hidden">
+    <div className="w-full space-y-4">
       {isPendingMentor && activePersona === "learner" && (
         <div className="flex items-center gap-3 rounded-xl border border-warning/20 bg-warning/10 px-4 py-3 text-warning shadow-sm backdrop-blur-sm">
           <Clock className="h-5 w-5 shrink-0" />
@@ -272,98 +283,106 @@ export function ProfilePageClient() {
         </div>
       )}
 
-      <div
-        className="w-full max-w-full overflow-hidden"
-        data-tour-id="page:profile:header"
-      >
-        <ProfileHeader
-          profile={profile}
-          isOwnProfile={true}
-          onEdit={() => setShowEditProfile(true)}
-          onShare={() => setShowShareProfile(true)}
-          onUploadCover={(file) => uploadCoverPicMutation.mutateAsync(file)}
-          onDeleteCover={() => deleteCoverPicMutation.mutateAsync()}
-          isCoverPending={
-            uploadCoverPicMutation.isPending || deleteCoverPicMutation.isPending
-          }
-          onSwitchToMentor={
-            profile?.roles.includes(ROLES.MENTOR) && isVerifiedMentor
-              ? () =>
-                  // No scope: the backend picks the most recently granted
-                  // one. Mentors with several grants choose precisely from
-                  // the persona switcher in the top bar.
-                  switchPersonaMutation.mutate({ persona: "mentor" })
-              : undefined
-          }
-        />
-      </div>
-
-      <div className="w-full max-w-full" data-tour-id="page:profile:stats">
-        <ProfileStats profile={profile} monthDifference={monthDifference} />
-      </div>
-
-      <div className="grid w-full max-w-full gap-4 sm:gap-6 lg:grid-cols-3">
-        <div
-          className="w-full max-w-full overflow-x-hidden lg:order-2 lg:col-span-1"
-          data-tour-id="page:profile:sidebar"
-        >
-          <ProfileSidebar
+      <ProfileLayout
+        cover={
+          <ProfileHeader
             profile={profile}
             isOwnProfile={true}
-            onAccountSettings={() => setShowAccountSettings(true)}
+            onUploadCover={(file) => uploadCoverPicMutation.mutateAsync(file)}
+            onDeleteCover={() => deleteCoverPicMutation.mutateAsync()}
+            isCoverPending={
+              uploadCoverPicMutation.isPending ||
+              deleteCoverPicMutation.isPending
+            }
           />
-        </div>
-
-        <div className="w-full max-w-full space-y-4 overflow-x-hidden lg:order-1 lg:col-span-2">
-          <div data-tour-id="page:profile:tabs">
-            <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
-          </div>
-
-          <div
-            className="w-full max-w-full overflow-x-hidden"
-            data-tour-id="page:profile:content"
-          >
-            {activeTab === "basic-details" && (
-              <BasicDetails
-                profile={profile}
+        }
+        identity={
+          <ProfileIdentity
+            profile={profile}
+            isOwnProfile={true}
+            onEdit={() => setShowEditProfile(true)}
+            onShare={() => setShowShareProfile(true)}
+            onSwitchToMentor={
+              profile?.roles.includes(ROLES.MENTOR) && isVerifiedMentor
+                ? () =>
+                    // No scope: the backend picks the most recently granted
+                    // one. Mentors with several grants choose precisely from
+                    // the persona switcher in the top bar.
+                    switchPersonaMutation.mutate({ persona: "mentor" })
+                : undefined
+            }
+          />
+        }
+        aside={
+          <ProfileSidebar
+            profile={profile}
+            fillHeight={activeTab === "basic-details"}
+          />
+        }
+      >
+        <ProfileStats profile={profile} monthDifference={monthDifference} />
+        <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab}>
+          {activeTab === "basic-details" && (
+            <BasicDetails
+              profile={profile}
+              userLog={userLog}
+              isLoading={isLoadingLog}
+              logError={logError}
+              onRetryLog={() => refetchLog()}
+              isOwnProfile={true}
+              onSaveInterestGroups={handleSaveInterestGroups}
+            />
+          )}
+          {activeTab === "karma-history" &&
+            (logError && !userLog ? (
+              <QueryErrorState
+                title="Couldn't load your karma history"
+                error={logError}
+                onRetry={() => refetchLog()}
+              />
+            ) : (
+              <KarmaHistory
                 userLog={userLog}
                 isLoading={isLoadingLog}
-                isOwnProfile={true}
-                onSaveInterestGroups={handleSaveInterestGroups}
+                isOwnProfile
               />
-            )}
-            {activeTab === "karma-history" && (
-              <KarmaHistory userLog={userLog} isLoading={isLoadingLog} />
-            )}
-            {activeTab === "mu-voyage" && (
+            ))}
+          {activeTab === "mu-voyage" &&
+            (levelsError && !userLevels ? (
+              <QueryErrorState
+                title="Couldn't load your levels"
+                error={levelsError}
+                onRetry={() => refetchLevels()}
+              />
+            ) : (
               <MuVoyage
                 userLevels={userLevels}
                 currentLevel={currentLevel}
                 isLoading={isLoadingLevels}
+                isOwnProfile
               />
-            )}
-            {activeTab === "achievements" && (
-              <Achievements
-                muid={profile.muid}
-                userName={profile.full_name}
-                userEmail={editableProfile?.email}
-                isOwnProfile={true}
-              />
-            )}
-            {activeTab === "badges" && (
-              <Badges muid={profile.muid} isOwnProfile={true} />
-            )}
-            {activeTab === "projects" && (
-              <ProjectsTab
-                muid={profile.muid}
-                ownerMuid={profile.muid}
-                currentUserId={profile.id}
-                isOwnProfile={true}
-              />
-            )}
-          </div>
-        </div>
-      </div>
+            ))}
+          {activeTab === "achievements" && (
+            <Achievements
+              muid={profile.muid}
+              userName={profile.full_name}
+              userEmail={editableProfile?.email}
+              isOwnProfile={true}
+            />
+          )}
+          {activeTab === "badges" && (
+            <Badges muid={profile.muid} isOwnProfile={true} />
+          )}
+          {activeTab === "projects" && (
+            <ProjectsTab
+              muid={profile.muid}
+              ownerMuid={profile.muid}
+              currentUserId={profile.id}
+              isOwnProfile={true}
+            />
+          )}
+        </ProfileTabs>
+      </ProfileLayout>
 
       {/* Modals */}
       <EditProfileModal
@@ -378,6 +397,7 @@ export function ProfilePageClient() {
         onOpenChange={setShowShareProfile}
         muid={profile.muid}
         isPublic={profile.is_public ?? null}
+        canChangeVisibility
       />
       <EditInterestGroupsModal
         open={showEditInterestGroups}
@@ -385,10 +405,6 @@ export function ProfilePageClient() {
         currentGroups={profile.interest_groups}
         onSave={handleSaveInterestGroups}
         maxGroups={profile.max_interest_groups}
-      />
-      <AccountSettingsModal
-        open={showAccountSettings}
-        onOpenChange={setShowAccountSettings}
       />
     </div>
   );

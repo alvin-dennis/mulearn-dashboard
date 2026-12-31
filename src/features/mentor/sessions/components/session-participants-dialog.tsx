@@ -167,7 +167,7 @@ export function SessionParticipantsDialog({
                       ) : null}
                       {p.progress_note ? (
                         <p
-                          className="text-[11px] text-muted-foreground truncate"
+                          className="text-xs text-muted-foreground truncate"
                           title={`Note: ${p.progress_note}`}
                         >
                           Note: {p.progress_note}
@@ -237,9 +237,9 @@ export function SessionParticipantsDialog({
               name="muid"
               render={({ field }) => (
                 <FormItem className="flex-1">
-                  <FormLabel>User MUID / ID</FormLabel>
+                  <FormLabel>User muid or ID</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter user ID or MUID" {...field} />
+                    <Input placeholder="Enter user ID or muid" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -266,8 +266,13 @@ export function SessionParticipantsDialog({
       <ConfirmDialog
         open={!!removeTarget}
         onOpenChange={(v) => !v && setRemoveTarget(null)}
-        title="Remove Participant"
-        description={`Remove ${removeTarget?.name} from this session?`}
+        title={
+          removeTarget
+            ? `Remove ${removeTarget.name}?`
+            : "Remove this participant?"
+        }
+        description="They'll be marked absent for this session. You can change that later by editing them."
+        variant="warning"
         onConfirm={() => {
           if (removeTarget) {
             updateP(

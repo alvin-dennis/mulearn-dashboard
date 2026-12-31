@@ -1,12 +1,12 @@
 "use client";
 
-import { format } from "date-fns";
 import { useState } from "react";
 import Table from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatShortDate, formatTime } from "@/lib/datetime";
 import { formatSessionType } from "@/lib/enum-casing";
 import { useIncomingRequests } from "../hooks/use-student-requests";
 import type { StudentSessionRequest } from "../schemas";
@@ -108,12 +108,9 @@ export function IncomingRequestsList() {
           if (column === "proposed_time") {
             return (
               <div>
-                <div className="text-sm">
-                  {format(new Date(req.starts_at), "MMM d, yyyy")}
-                </div>
+                <div className="text-sm">{formatShortDate(req.starts_at)}</div>
                 <div className="text-xs text-muted-foreground">
-                  {format(new Date(req.starts_at), "h:mm a")} -{" "}
-                  {format(new Date(req.ends_at), "h:mm a")}
+                  {formatTime(req.starts_at)} – {formatTime(req.ends_at)}
                 </div>
               </div>
             );

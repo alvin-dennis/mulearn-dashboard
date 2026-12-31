@@ -7,13 +7,6 @@ import { useForm } from "react-hook-form";
 import { StepperHeader, type StepperStep } from "@/components/stepper-header";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Form,
   FormControl,
   FormDescription,
@@ -30,6 +23,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateIGRequest } from "../hooks";
 import {
@@ -116,19 +117,24 @@ export function IGRequestFormDialog() {
   const values = form.watch();
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <SheetTrigger asChild>
         <Button>
           <Plus className="w-4 h-4 mr-2" />
           Request New IG
         </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-        <DialogHeader>
-          <DialogTitle>Request New Interest Group</DialogTitle>
-        </DialogHeader>
+      </SheetTrigger>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">
+            Request New Interest Group
+          </SheetTitle>
+          <SheetDescription>
+            An admin reviews your request before the group goes live.
+          </SheetDescription>
+        </SheetHeader>
 
-        <div className="border-b border-border px-1 pb-4">
+        <div className="shrink-0 border-b border-border px-6 pb-4">
           <StepperHeader
             steps={STEPS}
             currentStepIndex={step}
@@ -149,9 +155,9 @@ export function IGRequestFormDialog() {
         <Form {...form}>
           <form
             onSubmit={handleFormSubmit}
-            className="flex flex-col flex-1 overflow-hidden"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
               {/* Step 1 — Basic Info */}
               {step === 0 && (
                 <div className="space-y-4 pb-2">
@@ -418,7 +424,7 @@ export function IGRequestFormDialog() {
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between gap-2 border-t border-border px-1 pt-4">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-6 py-4">
               <Button
                 key={`btn-back-step-${step}`}
                 type="button"
@@ -448,7 +454,7 @@ export function IGRequestFormDialog() {
             </div>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

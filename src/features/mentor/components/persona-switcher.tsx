@@ -37,7 +37,7 @@ export function PersonaSwitcher() {
   const scopes = current?.available_scopes ?? [];
   const hasScopes = scopes.length > 0;
   const { data: status } = usePersonaStatus(hasScopes);
-  const { data: igs = [] } = useTaskIgDropdown();
+  const { data: igs = [] } = useTaskIgDropdown(hasScopes);
   const { data: profile } = useMentorProfile(hasScopes);
   const switchPersona = useSwitchPersona();
 

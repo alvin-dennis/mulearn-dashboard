@@ -31,6 +31,10 @@ const searchTabs = [
 
 const NONE = "__all__";
 
+// Two per row on phones, then only as wide as the text and free to wrap.
+const FILTER_CLASS =
+  "min-w-0 rounded-full max-sm:flex-1 max-sm:basis-2/5 sm:max-w-60";
+
 export function CampusesSearchClient() {
   const router = useRouter();
   const pathname = usePathname();
@@ -102,13 +106,15 @@ export function CampusesSearchClient() {
   return (
     <>
       {/* Search Section with Tabs */}
-      <div className="mb-6 flex flex-col gap-4 items-start">
-        <div className="flex flex-col sm:flex-row flex-1 gap-2 sm:gap-4 w-full">
-          <div className="flex-1 w-full">
+      <div className="mb-6 space-y-4">
+        <SearchTabsClient tabs={searchTabs} />
+
+        <div className="flex flex-wrap gap-2">
+          <div className="w-full sm:max-w-md sm:flex-1">
             <SearchInput
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Search campuses by school or college..."
+              placeholder="Search campuses by school or college"
             />
           </div>
           <Select
@@ -117,8 +123,11 @@ export function CampusesSearchClient() {
               setSearchType(value as "school" | "college")
             }
           >
-            <SelectTrigger className="w-full sm:w-48">
-              <SelectValue placeholder="Filter by..." />
+            <SelectTrigger
+              aria-label="School or college"
+              className="w-full rounded-full data-[size=default]:h-10 sm:w-48"
+            >
+              <SelectValue placeholder="School or college" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="school">School</SelectItem>
@@ -142,7 +151,7 @@ export function CampusesSearchClient() {
               }))
             }
           >
-            <SelectTrigger className="w-full sm:flex-1">
+            <SelectTrigger aria-label="Country" className={FILTER_CLASS}>
               <SelectValue placeholder="Country" />
             </SelectTrigger>
             <SelectContent className="max-h-[240px] overflow-y-auto">
@@ -164,7 +173,7 @@ export function CampusesSearchClient() {
               }))
             }
           >
-            <SelectTrigger className="w-full sm:flex-1">
+            <SelectTrigger aria-label="State" className={FILTER_CLASS}>
               <SelectValue placeholder="State" />
             </SelectTrigger>
             <SelectContent className="max-h-[240px] overflow-y-auto">
@@ -186,7 +195,7 @@ export function CampusesSearchClient() {
               }))
             }
           >
-            <SelectTrigger className="w-full sm:flex-1">
+            <SelectTrigger aria-label="Zone" className={FILTER_CLASS}>
               <SelectValue placeholder="Zone" />
             </SelectTrigger>
             <SelectContent className="max-h-[240px] overflow-y-auto">
@@ -208,7 +217,7 @@ export function CampusesSearchClient() {
               }))
             }
           >
-            <SelectTrigger className="w-full sm:flex-1">
+            <SelectTrigger aria-label="Affiliation" className={FILTER_CLASS}>
               <SelectValue placeholder="Affiliation" />
             </SelectTrigger>
             <SelectContent className="max-h-[240px] overflow-y-auto">
@@ -230,21 +239,17 @@ export function CampusesSearchClient() {
               }))
             }
           >
-            <SelectTrigger className="w-full sm:flex-1">
+            <SelectTrigger aria-label="Sort campuses" className={FILTER_CLASS}>
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>Default</SelectItem>
+              <SelectItem value={NONE}>Default order</SelectItem>
               <SelectItem value="karma">Karma (High to Low)</SelectItem>
               <SelectItem value="-karma">Karma (Low to High)</SelectItem>
               <SelectItem value="user_count">Members (High to Low)</SelectItem>
               <SelectItem value="-user_count">Members (Low to High)</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="w-full shrink-0">
-          <SearchTabsClient tabs={searchTabs} />
         </div>
       </div>
 
@@ -264,7 +269,7 @@ export function CampusesSearchClient() {
         <StateDisplay variant="no-results" />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {campuses.map((campus) => (
               <CampusSearchCard
                 key={campus.id || campus.code}

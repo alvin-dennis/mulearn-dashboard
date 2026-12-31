@@ -1,10 +1,28 @@
 import fs from "node:fs";
 import path from "node:path";
+import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { StateDisplay } from "@/components/ui/state-display";
+import {
+  type ChangelogChange,
+  type ChangelogLink,
+  type ChangelogRelease,
+  parseChangelog,
+} from "@/lib/changelog";
+import { ChangelogView, type ReleaseView } from "./changelog-view";
+import { ContributorAvatar } from "./contributor-avatar";
 
 export const metadata: Metadata = {
   title: "Changelog",
@@ -13,119 +31,192 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-static";
 
+const LINK_CLASS =
+  "text-brand-blue underline-offset-4 hover:underline wrap-anywhere";
+
 const components: Components = {
-  h1: () => null,
-  h2: ({ node, ...props }) => {
-    const text = String(props.children ?? "");
-    const isVersion = /^\d+\.\d+/.test(text.trim());
-
-    if (!isVersion) {
-      return (
-        <h2 className="text-lg font-semibold text-foreground mt-10 mb-4">
-          {props.children}
-        </h2>
-      );
-    }
-
-    return (
-      <div className="border-b border-border pb-4 mt-16 mb-8">
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground m-0">
-          v{props.children}
-        </h2>
-      </div>
-    );
-  },
-  h3: ({ node, ...props }) => (
-    <h3 className="text-sm font-semibold tracking-wide uppercase text-muted-foreground mt-8 mb-4">
-      {props.children}
-    </h3>
+  // The version is an h3, so headings inside its notes start below that.
+  h1: ({ children }) => (
+    <h4 className="mt-6 text-lg font-bold text-foreground">{children}</h4>
   ),
-  ul: ({ node, ...props }) => (
-    <ul className="flex flex-col gap-3 list-none pl-0 m-0">{props.children}</ul>
+  h2: ({ children }) => (
+    <h5 className="mt-5 text-base font-semibold text-foreground">{children}</h5>
   ),
-  li: ({ node, ...props }) => (
-    <li className="flex items-start gap-4 text-foreground text-sm leading-relaxed m-0 group">
-      <div className="mt-2 w-1.5 h-1.5 rounded-full bg-border group-hover:bg-primary transition-colors shrink-0" />
-      <div className="flex-1 space-y-1">{props.children}</div>
-    </li>
+  h3: ({ children }) => (
+    <h6 className="mt-4 text-sm font-semibold text-foreground">{children}</h6>
   ),
-  p: ({ node, ...props }) => <p className="m-0 inline">{props.children}</p>,
-  a: ({ node, ...props }) => (
+  ul: ({ children }) => (
+    <ul className="my-2 list-disc space-y-1.5 pl-5">{children}</ul>
+  ),
+  p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
+  a: ({ children, href }) => (
     <a
-      className="text-primary hover:text-ring underline decoration-border hover:decoration-ring underline-offset-4 transition-colors"
-      {...props}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={LINK_CLASS}
     >
-      {props.children}
+      {children}
     </a>
   ),
-  strong: ({ node, ...props }) => (
-    <strong className="font-semibold text-foreground" {...props}>
-      {props.children}
-    </strong>
+  strong: ({ children }) => (
+    <strong className="font-semibold text-foreground">{children}</strong>
   ),
-  code: ({ node, ...props }) => (
-    <code
-      className="bg-muted text-muted-foreground px-1.5 py-0.5 rounded-md text-xs font-mono border border-border/50"
-      {...props}
-    >
-      {props.children}
+  code: ({ children }) => (
+    <code className="rounded-md border border-border/50 bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+      {children}
     </code>
   ),
   hr: () => null,
 };
 
+function Markdown({ children }: { children: string }) {
+  return (
+    <div className="max-w-4xl text-sm leading-relaxed text-muted-foreground wrap-anywhere">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeSanitize]}
+        components={components}
+      >
+        {children}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+function References({ references, authors }: ChangelogChange) {
+  const links = [...references, ...authors];
+  if (links.length === 0) return null;
+  return (
+    <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
+      {links.map((link) => (
+        <a
+          key={link.href}
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${LINK_CLASS} py-1`}
+        >
+          {link.label}
+        </a>
+      ))}
+    </p>
+  );
+}
+
+function toView(release: ChangelogRelease): ReleaseView {
+  return {
+    version: release.version,
+    contributors: getContributors([release]),
+    changes: release.changes.map((change, index) => ({
+      id: `${release.version}-${index}`,
+      kind: change.kind,
+      searchText: [
+        change.text,
+        ...[...change.references, ...change.authors].map((link) => link.label),
+      ].join(" "),
+      content: (
+        <>
+          <Markdown>{change.text}</Markdown>
+          <References {...change} />
+        </>
+      ),
+    })),
+    notes: release.notes
+      ? {
+          searchText: release.notes,
+          content: <Markdown>{release.notes}</Markdown>,
+        }
+      : undefined,
+  };
+}
+
+function getContributors(releases: ChangelogRelease[]): ChangelogLink[] {
+  const authors = releases.flatMap((release) =>
+    release.changes.flatMap((change) => change.authors),
+  );
+  return [...new Map(authors.map((author) => [author.href, author])).values()];
+}
+
 export default function ChangelogPage() {
-  let md = "No changelog available yet.";
   const changelogPath = path.join(process.cwd(), "CHANGELOG.md");
-  if (fs.existsSync(changelogPath)) {
-    md = fs.readFileSync(changelogPath, "utf8");
-  }
+  const releases = fs.existsSync(changelogPath)
+    ? parseChangelog(fs.readFileSync(changelogPath, "utf8"))
+    : [];
+  const contributors = getContributors(releases);
 
   return (
-    <div id="top" className="mx-auto w-full max-w-4xl py-6 sm:py-20">
-      {/* Hero Section */}
-      <div className="flex flex-col items-start gap-6 mb-16">
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground font-display">
-          Changelog
-        </h1>
-        <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed">
-          Stay up to date with the latest changes to μLearn Dashboard! Since the
-          first release, we&apos;ve been working hard to make the platform the
-          best it can be. Thanks everyone for your feedback! ❤️
-        </p>
-        <div className="flex flex-wrap items-center gap-3 mt-2">
-          <Button
-            asChild
-            className="inline-flex items-center justify-center font-semibold"
-          >
+    <div id="top" className="space-y-5">
+      <PageHeader
+        title={
+          <>
+            What&apos;s new in <span className="text-brand-blue">µLearn</span>
+          </>
+        }
+        description="Stay up to date with the latest changes to µLearn Dashboard! Since the first release, we've been working hard to make the platform the best it can be. Thanks everyone for your feedback!"
+        action={
+          <Button asChild variant="outline" className="w-fit shrink-0">
             <a
               href="https://mulearn.org/donate"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               Give us some support!
+              <ExternalLink className="size-4" aria-hidden="true" />
+              <span className="sr-only">(donate, opens in a new tab)</span>
             </a>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      {/* Markdown Content */}
-      <article className="prose-none">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          rehypePlugins={[rehypeSanitize]}
-          components={components}
-        >
-          {md}
-        </ReactMarkdown>
-      </article>
+      {releases.length === 0 ? (
+        <StateDisplay
+          variant="no-results"
+          title="No changelog available yet"
+          description="New versions are listed here."
+        />
+      ) : (
+        <ChangelogView releases={releases.map(toView)} />
+      )}
 
-      {/* Back to top button */}
-      <div className="flex justify-end mt-20">
-        <Button
-          asChild
-          className="inline-flex items-center justify-center font-semibold"
-        >
+      {contributors.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Credits</CardTitle>
+            <CardDescription>
+              The people who built these releases.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-wrap gap-2">
+              {contributors.map((contributor) => (
+                <li key={contributor.href}>
+                  <Button
+                    asChild
+                    variant="secondary"
+                    className="h-auto py-1 pr-3 pl-1"
+                  >
+                    <a
+                      href={contributor.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ContributorAvatar
+                        contributor={contributor}
+                        className="size-7"
+                      />
+                      {contributor.label}
+                    </a>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex justify-end">
+        <Button asChild variant="outline" size="sm">
           <a href="#top">Back to the top &uarr;</a>
         </Button>
       </div>

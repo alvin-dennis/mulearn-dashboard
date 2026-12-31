@@ -22,7 +22,7 @@ export default function ManagementError({ error, reset }: ErrorProps) {
           An error occurred in the Management section.
         </p>
         {error.message && (
-          <p className="mt-3 rounded-md bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">
+          <p className="mt-3 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
             {error.message}
           </p>
         )}

@@ -10,6 +10,7 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getApiResponseError } from "@/hooks/use-get-error";
 import {
   useCreateDepartment,
@@ -53,6 +54,7 @@ export default function DepartmentsView() {
   >(null);
   const [editId, setEditId] = useState("");
   const [deleteId, setDeleteId] = useState("");
+  const [deleteTitle, setDeleteTitle] = useState("this department");
   const [titleInput, setTitleInput] = useState("");
 
   // ─── CSV ─────────────────────────────────────────────────────────────────────
@@ -165,6 +167,7 @@ export default function DepartmentsView() {
           setTitleInput(String(row.title ?? ""));
           setModalType("edit");
         }}
+        aria-label={`Edit ${row.title}`}
       >
         <Pencil className="size-4 text-muted-foreground" />
       </Button>
@@ -174,8 +177,10 @@ export default function DepartmentsView() {
         className="h-8 w-8 p-0"
         onClick={() => {
           setDeleteId(String(row.id ?? ""));
+          setDeleteTitle(String(row.title ?? "this department"));
           setModalType("delete");
         }}
+        aria-label={`Delete ${row.title}`}
       >
         <Trash2 className="size-4" />
       </Button>
@@ -186,8 +191,8 @@ export default function DepartmentsView() {
     <Card className="border-0 bg-transparent shadow-none rounded-none">
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between px-0">
         <div>
-          <CardTitle className="text-2xl font-bold text-foreground">
-            Departments
+          <CardTitle asChild className="text-2xl font-bold text-foreground">
+            <h1>Departments</h1>
           </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
             Manage academic departments linked to organizations
@@ -211,30 +216,22 @@ export default function DepartmentsView() {
             setCurrentPage(1);
             setSearchInput(val);
           }}
-          onPerPageNumber={(val) => {
-            setCurrentPage(1);
-            setPerPage(val);
-          }}
-          perPage={perPage}
-          perPageOptions={[10, 20, 50]}
-          CSV="true"
           onCsvDownload={handleCsvDownload}
           isCsvDownloading={isCsvDownloading}
           searchPlaceholder="Search departments…"
-          searchSize="md"
-          searchPosition="right"
-          searchWrapperClassName="md:max-w-[680px]"
-          searchFieldWrapperClassName="lg:max-w-[380px]"
-          searchInputClassName="h-10 text-sm"
         />
 
-        <div className="w-full overflow-x-auto">
+        <div className="w-full">
           <Table
             rows={rows}
             isLoading={isLoading || isFetching}
             error={error}
             onRetry={() => refetch()}
-            emptyMessage="No departments found."
+            emptyMessage={
+              searchInput
+                ? "No departments match your search."
+                : "No departments have been added yet."
+            }
             page={currentPage}
             perPage={perPage}
             columnOrder={COLUMNS}
@@ -245,18 +242,18 @@ export default function DepartmentsView() {
               columnOrder={COLUMNS}
               onIconClick={handleSortChange}
               action={true}
+              sort={sort}
             />
 
             {!isLoading && (
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
-                handleNextClick={() =>
-                  setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                }
-                handlePreviousClick={() =>
-                  setCurrentPage((p) => Math.max(p - 1, 1))
-                }
+                onPageChange={setCurrentPage}
+                onPerPageChange={(val) => {
+                  setCurrentPage(1);
+                  setPerPage(val);
+                }}
                 perPage={perPage}
                 totalCount={totalCount}
               />
@@ -288,16 +285,14 @@ export default function DepartmentsView() {
       />
 
       {/* Delete confirmation dialog */}
-      <DepartmentDialog
-        isOpen={modalType === "delete"}
-        onClose={() => setModalType(null)}
-        title="Delete Department"
-        description="Are you sure you want to delete this department? This may affect users linked to this department."
-        type="confirm"
-        onSubmit={handleDeleteConfirm}
-        isPending={deleteMutation.isPending}
+      <ConfirmDialog
+        open={modalType === "delete"}
+        onOpenChange={(open) => !open && setModalType(null)}
         variant="destructive"
-        actionText="Delete"
+        title={`Delete ${deleteTitle}?`}
+        description="People linked to this department may lose it from their profile. This can't be undone."
+        onConfirm={handleDeleteConfirm}
+        isPending={deleteMutation.isPending}
       />
     </Card>
   );

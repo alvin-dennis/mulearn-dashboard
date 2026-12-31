@@ -184,7 +184,7 @@ export function SkillSearchInput({
                     <span className="truncate text-sm font-semibold text-foreground">
                       {selectedSkill.name}
                     </span>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       ({selectedSkill.code})
                     </span>
                   </span>
@@ -259,7 +259,7 @@ export function SkillSearchInput({
                           <p className="truncate text-sm font-medium">
                             {skill.name}
                           </p>
-                          <p className="font-mono text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {skill.code}
                           </p>
                         </div>

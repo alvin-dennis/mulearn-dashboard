@@ -7,6 +7,7 @@ export default function NotFound() {
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <StateDisplay
         variant="not-found"
+        titleAs="h1"
         action={
           <Button asChild>
             <Link href="/dashboard">Go Home</Link>

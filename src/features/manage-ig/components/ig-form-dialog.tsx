@@ -1416,8 +1416,10 @@ export function InterestGroupFormDialog({
         open={confirmCloseOpen}
         onOpenChange={setConfirmCloseOpen}
         title={initialData ? "Discard changes?" : "Discard new interest group?"}
-        description="All entered information will be lost."
+        description="Everything you typed will be lost."
+        variant="destructive"
         confirmLabel="Discard"
+        cancelLabel="Keep editing"
         onConfirm={() => {
           setConfirmCloseOpen(false);
           setCurrentStep(1);

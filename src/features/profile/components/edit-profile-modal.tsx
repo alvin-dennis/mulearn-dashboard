@@ -8,13 +8,7 @@ import { toast } from "sonner";
 import { extractDjangoMessage } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import {
   Form,
   FormControl,
@@ -25,6 +19,7 @@ import {
 } from "@/components/ui/form";
 import { ImageCropDialog } from "@/components/ui/image-crop-dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
@@ -33,6 +28,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { MultiSelectDropdown } from "@/features/manage-users/components";
 import {
@@ -364,23 +366,21 @@ export function EditProfileModal({
     "h-12 w-full min-w-0 overflow-hidden rounded-2xl border border-border bg-muted px-3.5 text-base [&>span]:truncate";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-3xl">
-        <DialogHeader className="shrink-0 px-4 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-4">
-          <DialogTitle className="text-center text-2xl font-bold sm:text-3xl">
-            Edit Profile
-          </DialogTitle>
-          <DialogDescription className="text-center">
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="max-w-none gap-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border px-4 py-5 pr-14 sm:pl-6">
+          <SheetTitle className="text-lg font-bold">Edit Profile</SheetTitle>
+          <SheetDescription>
             Update your profile details and save changes.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
         <Form {...form}>
           <form
-            className="flex flex-col min-h-0"
+            className="flex min-h-0 flex-1 flex-col"
             onSubmit={form.handleSubmit(handleSubmit)}
           >
-            <div className="overflow-y-auto px-4 py-2 sm:px-6 sm:py-4 space-y-6 sm:space-y-8">
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:space-y-8 sm:px-6">
               <div className="flex flex-col items-center gap-3">
                 <div className="relative">
                   <div className="h-24 w-24 overflow-hidden rounded-full bg-muted">
@@ -430,7 +430,7 @@ export function EditProfileModal({
               </div>
 
               <div className="space-y-4">
-                <h3 className="text-center text-lg font-semibold uppercase tracking-wide text-primary sm:text-2xl">
+                <h3 className="text-base font-semibold text-foreground">
                   Basic Info
                 </h3>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -495,7 +495,7 @@ export function EditProfileModal({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent position="popper">
-                            <SelectItem value="__none__">None</SelectItem>
+                            <SelectItem value="__none__">Choose</SelectItem>
                             <SelectItem value="Male">Male</SelectItem>
                             <SelectItem value="Female">Female</SelectItem>
                             <SelectItem value="Other">Other</SelectItem>
@@ -515,10 +515,16 @@ export function EditProfileModal({
                       <FormItem>
                         <FormLabel>Date of Birth</FormLabel>
                         <FormControl>
-                          <Input
-                            {...field}
-                            type="date"
-                            className={fieldClassName}
+                          {/* The API takes a plain YYYY-MM-DD date. */}
+                          <CustomDateTimePicker
+                            hideTime
+                            value={field.value}
+                            onChange={(value) =>
+                              field.onChange(value.slice(0, 10))
+                            }
+                            fromYear={1900}
+                            maxDate={new Date()}
+                            className="rounded-2xl border-border bg-muted px-4 text-base shadow-none"
                           />
                         </FormControl>
                         <FormMessage />
@@ -531,24 +537,26 @@ export function EditProfileModal({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Community</FormLabel>
-                        <MultiSelectDropdown
-                          options={communities}
-                          selectedValues={field.value ?? []}
-                          onToggle={(value, checked) => {
-                            const current = field.value ?? [];
-                            if (checked) {
-                              if (!current.includes(value)) {
-                                field.onChange([...current, value]);
+                        <fieldset aria-label="Community" className="min-w-0">
+                          <MultiSelectDropdown
+                            options={communities}
+                            selectedValues={field.value ?? []}
+                            onToggle={(value, checked) => {
+                              const current = field.value ?? [];
+                              if (checked) {
+                                if (!current.includes(value)) {
+                                  field.onChange([...current, value]);
+                                }
+                                return;
                               }
-                              return;
-                            }
-                            field.onChange(
-                              current.filter(
-                                (selectedValue) => selectedValue !== value,
-                              ),
-                            );
-                          }}
-                        />
+                              field.onChange(
+                                current.filter(
+                                  (selectedValue) => selectedValue !== value,
+                                ),
+                              );
+                            }}
+                          />
+                        </fieldset>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -557,7 +565,7 @@ export function EditProfileModal({
               </div>
 
               <div className="space-y-4">
-                <h3 className="text-center text-lg font-semibold uppercase tracking-wide text-primary sm:text-2xl">
+                <h3 className="text-base font-semibold text-foreground">
                   College / School
                 </h3>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -592,7 +600,7 @@ export function EditProfileModal({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent position="popper">
-                            <SelectItem value="__none__">None</SelectItem>
+                            <SelectItem value="__none__">Choose</SelectItem>
                             {countries.map((country) => (
                               <SelectItem
                                 key={country.value}
@@ -636,7 +644,7 @@ export function EditProfileModal({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent position="popper">
-                            <SelectItem value="__none__">None</SelectItem>
+                            <SelectItem value="__none__">Choose</SelectItem>
                             {states.map((state) => (
                               <SelectItem key={state.value} value={state.value}>
                                 {state.label}
@@ -674,7 +682,7 @@ export function EditProfileModal({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent position="popper">
-                            <SelectItem value="__none__">None</SelectItem>
+                            <SelectItem value="__none__">Choose</SelectItem>
                             {districts.map((district) => (
                               <SelectItem
                                 key={district.value}
@@ -740,8 +748,9 @@ export function EditProfileModal({
                     )}
                   />
                   <div className="space-y-2">
-                    <div className="text-sm font-medium">MUID</div>
+                    <Label htmlFor="edit-profile-muid">muid</Label>
                     <Input
+                      id="edit-profile-muid"
                       value={profile.muid}
                       disabled
                       className={fieldClassName}
@@ -789,7 +798,7 @@ export function EditProfileModal({
             onCancel={closeAvatarCropDialog}
           />
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

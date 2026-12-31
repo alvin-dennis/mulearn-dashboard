@@ -193,7 +193,20 @@ export function AnnouncementsPanel() {
           }
         />
       ) : (
-        <StateDisplay variant="no-results" title="Nothing has expired yet" />
+        <StateDisplay
+          variant="no-results"
+          title="Nothing has expired yet"
+          description="Announcements move here once they pass their expiry date."
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => update(() => setStatus("live"))}
+            >
+              Show live
+            </Button>
+          }
+        />
       );
     }
     return (
@@ -262,7 +275,7 @@ export function AnnouncementsPanel() {
                 onChange={(e) => update(() => setQuery(e.target.value))}
                 placeholder="Search title, audience or creator"
                 aria-label="Search announcements"
-                className="pl-9"
+                className="rounded-full pl-9"
               />
             </div>
             <div className="flex items-center gap-2">

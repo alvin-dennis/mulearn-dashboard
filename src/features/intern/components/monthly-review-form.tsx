@@ -398,7 +398,7 @@ export function MonthlyReviewForm({ onSuccess }: MonthlyReviewFormProps) {
                 </div>
                 {[
                   ["Full Name", userData?.full_name],
-                  ["MUID", userData?.muid],
+                  ["muid", userData?.muid],
                   ["Team", overview?.team?.name],
                   ["Leave days so far", String(prefill.leave_days)],
                 ].map(([label, value]) => (

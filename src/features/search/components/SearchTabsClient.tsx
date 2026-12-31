@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface SearchTab {
@@ -18,24 +17,28 @@ export function SearchTabsClient({ tabs }: SearchTabsClientProps) {
   const pathname = usePathname();
 
   return (
-    <div className="w-full sm:w-auto">
-      <div className="grid grid-cols-3 sm:flex gap-2 w-full sm:w-auto pb-1">
-        {tabs.map((tab) => {
-          const isActive = pathname === tab.href;
-          return (
-            <Button
-              key={tab.href}
-              asChild
-              variant={isActive ? "default" : "secondary"}
-              className={cn(
-                "w-full sm:w-auto whitespace-nowrap text-xs sm:text-sm px-2 sm:px-4",
-              )}
-            >
-              <Link href={tab.href}>{tab.label}</Link>
-            </Button>
-          );
-        })}
-      </div>
-    </div>
+    <nav
+      aria-label="What to search"
+      className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-muted p-1"
+    >
+      {tabs.map((tab) => {
+        const isActive = pathname === tab.href;
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              "rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              isActive
+                ? "bg-brand-blue text-on-brand"
+                : "text-foreground/70 hover:text-foreground",
+            )}
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

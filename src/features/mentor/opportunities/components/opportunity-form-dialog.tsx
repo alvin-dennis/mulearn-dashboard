@@ -5,12 +5,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import {
   Form,
   FormControl,
@@ -27,6 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useTaskIgDropdown } from "@/features/mentor/tasks/hooks/use-mentor-tasks";
 import { useCompanies } from "@/features/onboarding/hooks";
@@ -53,8 +55,7 @@ interface OpportunityFormDialogProps {
 // ─── Date helpers ─────────────────────────────────────────────────────────────
 
 /**
- * Converts a backend ISO datetime into the value expected by
- * <input type="datetime-local">.
+ * Converts a backend ISO datetime into the local value the date picker uses.
  *
  * Example:
  * 2026-09-21T09:00:00.000Z
@@ -81,15 +82,15 @@ function toDateTimeLocal(iso: string | null | undefined): string {
 }
 
 /**
- * Converts <input type="datetime-local"> into an ISO datetime
- * accepted by the backend.
+ * Converts the date picker's local value into an ISO datetime accepted by
+ * the backend.
  *
  * Example:
  * 2026-09-21T14:30
  *        ↓
  * 2026-09-21T09:00:00.000Z
  *
- * The browser interprets the datetime-local value in the user's
+ * The browser interprets the value in the user's
  * local timezone and toISOString() converts it to UTC.
  */
 function toBackendDateTime(value: string | undefined): string | undefined {
@@ -224,20 +225,25 @@ export function OpportunityFormDialog({
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-w-lg flex-col gap-0 p-0">
-        <DialogHeader className="shrink-0 px-6 pb-4 pt-6">
-          <DialogTitle>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">
             {isEdit ? "Edit Opportunity" : "New Opportunity"}
-          </DialogTitle>
-        </DialogHeader>
+          </SheetTitle>
+          <SheetDescription>
+            {isEdit
+              ? "The interest group, organization and type can't be changed."
+              : "Pick an interest group, an organization or both. It's saved as a draft until you publish it."}
+          </SheetDescription>
+        </SheetHeader>
 
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex min-h-0 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="space-y-4 overflow-y-auto px-6 py-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
               {/* ─── Title ─────────────────────────────────────────────── */}
 
               <FormField
@@ -300,7 +306,7 @@ export function OpportunityFormDialog({
                           <SelectValue
                             placeholder={
                               myIgs.length === 0
-                                ? "No linked IGs — link one from your profile"
+                                ? "None linked. Pick an organization instead"
                                 : "Select an Interest Group..."
                             }
                           />
@@ -460,7 +466,7 @@ export function OpportunityFormDialog({
 
               {/* ─── Dates ─────────────────────────────────────────────── */}
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="starts_at"
@@ -469,7 +475,11 @@ export function OpportunityFormDialog({
                       <FormLabel>Starts At (optional)</FormLabel>
 
                       <FormControl>
-                        <Input type="datetime-local" {...field} />
+                        <CustomDateTimePicker
+                          clearable
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
                       </FormControl>
 
                       <FormMessage />
@@ -485,7 +495,11 @@ export function OpportunityFormDialog({
                       <FormLabel>Ends At (optional)</FormLabel>
 
                       <FormControl>
-                        <Input type="datetime-local" {...field} />
+                        <CustomDateTimePicker
+                          clearable
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
                       </FormControl>
 
                       <FormMessage />
@@ -518,7 +532,7 @@ export function OpportunityFormDialog({
             </div>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

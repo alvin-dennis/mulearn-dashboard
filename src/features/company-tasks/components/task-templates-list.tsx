@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -38,18 +39,10 @@ export function TaskTemplatesModal({
   onSelect,
 }: TaskTemplatesModalProps) {
   const { data: templates = [], isLoading } = useTaskTemplates();
-  const { mutateAsync: deleteTemplate } = useDeleteTaskTemplate();
+  const { mutate: deleteTemplate, isPending: isDeleting } =
+    useDeleteTaskTemplate();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete template "${title}"?`))
-      return;
-    try {
-      await deleteTemplate(id);
-    } catch {
-      // Error is handled in the mutation hook (toast)
-    }
-  };
+  const [deleting, setDeleting] = useState<TaskTemplate | null>(null);
 
   if (isLoading) {
     return (
@@ -156,7 +149,8 @@ export function TaskTemplatesModal({
                     <Button
                       variant="plain-destructive"
                       size="icon"
-                      onClick={() => handleDelete(template.id, template.title)}
+                      onClick={() => setDeleting(template)}
+                      aria-label={`Delete ${template.title}`}
                       title="Delete template"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -170,6 +164,21 @@ export function TaskTemplatesModal({
           <CreateTaskTemplateModal
             open={isCreateOpen}
             onOpenChange={setIsCreateOpen}
+          />
+
+          <ConfirmDialog
+            open={deleting !== null}
+            onOpenChange={(isOpen) => !isOpen && setDeleting(null)}
+            variant="destructive"
+            title={`Delete ${deleting?.title ?? "this template"}?`}
+            description="The template is gone for good. Tasks already made from it stay."
+            isPending={isDeleting}
+            onConfirm={() => {
+              if (!deleting) return;
+              deleteTemplate(deleting.id, {
+                onSuccess: () => setDeleting(null),
+              });
+            }}
           />
         </div>
       </DialogContent>

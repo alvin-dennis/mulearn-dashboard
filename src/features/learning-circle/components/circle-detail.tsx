@@ -11,8 +11,6 @@
 import {
   Calendar,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Crown,
   Edit,
@@ -20,13 +18,18 @@ import {
   Plus,
   Repeat,
   UserPlus,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { BackLink } from "@/components/ui/back-link";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RemoteImage } from "@/components/ui/remote-image";
 import { Spinner } from "@/components/ui/spinner";
+import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
+import { useInterestGroupsList } from "@/features/profile";
+import { formatShortDate } from "@/lib/datetime";
+import { cn } from "@/lib/utils";
 import {
   useCircleDetail,
   useCircleMeetings,
@@ -53,19 +56,6 @@ interface CircleDetailProps {
   circleId: string;
 }
 
-function getAvatarColor(name: string) {
-  const colors = [
-    "bg-brand-blue text-on-brand",
-    "bg-success text-on-brand",
-    "bg-warning text-on-brand",
-    "bg-destructive text-destructive-foreground",
-    "bg-brand-purple text-on-brand",
-    "bg-chart-3 text-primary-foreground",
-  ];
-  const hash = name.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  return colors[hash % colors.length];
-}
-
 export function CircleDetail({ circleId }: CircleDetailProps) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showCreateMeetingModal, setShowCreateMeetingModal] = useState(false);
@@ -73,6 +63,10 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
   const [_showInviteForm, _setShowInviteForm] = useState(false);
 
   const { data: circle, isLoading } = useCircleDetail(circleId);
+  const { data: igData } = useInterestGroupsList();
+  const clusterStyle = getClusterStyle(
+    igData?.interestGroup.find((ig) => ig.name === circle?.ig)?.category,
+  );
   const { data: members } = useCircleMembers(circleId);
   const { data: meetings } = useCircleMeetings(circleId);
   const { data: userSavedMeetings } = useUserMeetings({ saved: true });
@@ -135,23 +129,17 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
   };
 
   return (
-    <div className="w-full pb-12">
-      {/* Back */}
-      <Link
-        href="/dashboard/learning-circle"
-        className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Back
-      </Link>
+    <div className="w-full">
+      <BackLink href="/dashboard/learning-circle" className="mb-4">
+        Learning circles
+      </BackLink>
 
       {/* ─── TWO-COLUMN GRID ─── */}
       <div className="flex flex-col gap-6 lg:flex-row">
         {/* ════ LEFT COLUMN ════ */}
         <div className="flex-1 space-y-8 min-w-0">
           {/* ── Main Info Card ── */}
-          <div className="rounded-[24px] bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_20px] shadow-overlay/2 border border-border">
-            {/* Top Bar: Avrio - Branding */}
+          <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-border">
               <span className="min-w-0 truncate text-[15px] font-bold text-foreground">
                 Learning Circle — {circle.ig ?? "General"}
@@ -161,8 +149,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
               </span>
             </div>
 
-            {/* ActionBar: Mark Complete & Icons */}
-            <div className="flex items-center justify-between mt-5">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 {permissions.role ? (
                   <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[13px] font-semibold text-foreground">
@@ -192,19 +179,14 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
               </div>
 
               {permissions.canEditCircle && (
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setShowEditModal(true)}
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button type="button" variant="ghost" size="icon">
-                    <Users className="h-4 w-4" />
-                  </Button>
-                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowEditModal(true)}
+                >
+                  <Edit />
+                  Edit circle
+                </Button>
               )}
             </div>
 
@@ -213,7 +195,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
               <p className="text-[13px] font-medium text-muted-foreground">
                 {circle.org ?? "Organization"}
               </p>
-              <h1 className="mt-1 text-[28px] font-bold tracking-tight text-foreground">
+              <h1 className="mt-1 text-2xl font-bold text-foreground wrap-anywhere md:text-3xl">
                 {circle.title}
               </h1>
               {hasDescription && (
@@ -242,9 +224,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
                       sizes="28px"
                       className="object-cover"
                       fallback={
-                        <div
-                          className={`flex h-full w-full items-center justify-center text-[10px] font-bold ${getAvatarColor(circleLead.full_name)}`}
-                        >
+                        <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-muted-foreground">
                           {circleLead.full_name.charAt(0)}
                         </div>
                       }
@@ -262,51 +242,44 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
                   Metrics
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  <span className="inline-flex rounded-full bg-brand-purple/10 px-3 py-0.5 text-[12px] font-bold text-brand-purple">
-                    #{circle.rank ?? 0} Rank
-                  </span>
-                  <span className="inline-flex rounded-full bg-warning/10 px-3 py-0.5 text-[12px] font-bold text-warning">
-                    {circle.total_karma ?? 0} Karma
-                  </span>
-                  <span className="inline-flex max-w-full truncate rounded-full bg-primary/10 px-3 py-0.5 text-[12px] font-bold text-primary">
-                    {circle.ig}
-                  </span>
+                  <Badge variant="secondary">Rank #{circle.rank ?? 0}</Badge>
+                  <Badge variant="warning">
+                    {(circle.total_karma ?? 0).toLocaleString("en-IN")} karma
+                  </Badge>
+                  <Badge
+                    variant="secondary"
+                    className={cn("max-w-full", clusterStyle?.chipClass)}
+                  >
+                    <span className="truncate">{circle.ig}</span>
+                  </Badge>
                 </div>
               </div>
             </div>
 
-            {/* Tabs */}
-            <div className="mt-10 flex items-center justify-between border-b border-border">
-              <div className="flex gap-6">
-                <button
-                  type="button"
-                  className="border-b-2 border-destructive pb-3 text-[14px] font-bold text-foreground"
-                >
-                  Meetings
-                </button>
-              </div>
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-6">
+              <h2 className="text-lg font-semibold text-foreground">
+                Meetings
+              </h2>
               {permissions.canCreateMeeting && (
                 <Button
                   type="button"
                   variant="default"
                   size="sm"
                   onClick={() => setShowCreateMeetingModal(true)}
-                  className="mb-2"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Schedule
+                  Schedule meeting
                 </Button>
               )}
             </div>
 
-            {/* Tab Content: Meetings */}
-            <div className="mt-6">
+            <div className="mt-4">
               {/* Next-meetup suggestion banner — shown when recurring but nothing scheduled yet */}
               {permissions.canCreateMeeting &&
                 circle.next_meetup &&
                 !circle.next_meetup.is_scheduled &&
                 circle.next_meetup.meet_time && (
-                  <div className="mb-4 flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
                     <div className="flex items-center gap-2.5">
                       <Repeat className="h-4 w-4 shrink-0 text-primary" />
                       <div>
@@ -314,14 +287,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
                           Next suggested meeting
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(
-                            circle.next_meetup.meet_time,
-                          ).toLocaleDateString(undefined, {
-                            weekday: "long",
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}
+                          {formatShortDate(circle.next_meetup.meet_time)}
                         </p>
                       </div>
                     </div>
@@ -389,10 +355,10 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
         {/* ════ RIGHT COLUMN (Sidebar) ════ */}
         <div className="w-full lg:w-[320px] shrink-0 space-y-6">
           {/* ── Members Card ── */}
-          <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col">
-            <h3 className="text-[16px] font-bold text-foreground mb-5">
+          <div className="flex w-full flex-col rounded-2xl border border-border bg-card p-4 sm:p-6">
+            <h2 className="mb-4 text-base font-semibold text-foreground">
               Members
-            </h3>
+            </h2>
 
             <MemberList
               circleId={circleId}
@@ -408,25 +374,19 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
 
           {/* ── Admin Actions ── */}
           {permissions.canTransferLead && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              className="w-full"
               onClick={() => setShowTransferLeadModal(true)}
-              className="group flex w-full items-center justify-between rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-border transition-all hover:bg-warning/5 hover:border-warning/20 active:scale-[0.98]"
             >
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-warning/10 border border-warning/20">
-                  <Crown className="h-4 w-4 text-warning" />
-                </div>
-                <span className="text-[14px] font-semibold text-warning">
-                  Transfer Lead
-                </span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-warning/50 transition-transform group-hover:translate-x-0.5 group-hover:text-warning" />
-            </button>
+              <Crown />
+              Transfer lead
+            </Button>
           )}
 
           {permissions.canDeleteCircle && (
-            <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-destructive/20 flex flex-col items-center justify-between sm:flex-row gap-4">
+            <div className="w-full rounded-2xl bg-card p-4 sm:p-6 border border-destructive/20 flex flex-col items-center justify-between sm:flex-row gap-4">
               <div className="flex min-w-0 flex-1 flex-col text-center sm:text-left">
                 <span className="text-[14px] font-semibold text-foreground">
                   Delete Circle
@@ -445,7 +405,7 @@ export function CircleDetail({ circleId }: CircleDetailProps) {
           )}
 
           {permissions.role === "member" && (
-            <div className="w-full rounded-2xl bg-card p-4 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col items-center justify-between sm:flex-row gap-4">
+            <div className="w-full rounded-2xl bg-card p-4 sm:p-6 border border-border flex flex-col items-center justify-between sm:flex-row gap-4">
               <div className="flex min-w-0 flex-1 flex-col text-center sm:text-left">
                 <span className="text-[14px] font-semibold text-foreground">
                   Leave Circle

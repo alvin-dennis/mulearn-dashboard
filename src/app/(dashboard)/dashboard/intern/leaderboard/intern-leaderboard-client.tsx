@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowUpDown, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table, { type Data } from "@/components/dashboard/table/Table";
 import TableTop from "@/components/dashboard/table/TableTop";
+import THead from "@/components/dashboard/table/Thead";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useUserInfo, useUserProfile } from "@/features/auth";
 import {
@@ -123,7 +123,7 @@ function Medal({ rank }: { rank: number }) {
         fill="var(--primary)"
         fontSize="14"
         fontWeight="900"
-        fontFamily="sans-serif"
+        className="font-sans"
       >
         {rank}
       </text>
@@ -196,7 +196,7 @@ export function LeaderboardPageClient() {
   const top2 = getPodiumUser(1);
   const top3 = getPodiumUser(2);
 
-  if (isPodiumLoading || isBoardLoading) {
+  if (isPodiumLoading) {
     return (
       <div className="flex h-[80vh] items-center justify-center">
         <Spinner className="w-8 h-8 text-primary" />
@@ -271,7 +271,7 @@ export function LeaderboardPageClient() {
     {
       column: "points",
       Label: "Karma",
-      isSortable: true,
+      isSortable: false,
       wrap: (data: string | import("react").ReactElement) => (
         <div className="flex items-center gap-1.5">{data}</div>
       ),
@@ -369,18 +369,14 @@ export function LeaderboardPageClient() {
   return (
     <div className="space-y-4 mx-auto w-full">
       <InternPageHeader
-        data-tour-id="page:intern-leaderboard:header"
         icon={Trophy}
         iconTone="bg-warning/10 text-warning"
-        title="Reward Leaderboard"
-        description="Compete with others and earn rewards."
+        title="Intern Leaderboard"
+        description="See how interns rank by karma."
       />
 
       {/* Podium Section */}
-      <div
-        className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-muted/30 via-card to-background p-6 md:p-10 shadow-sm flex flex-col items-center"
-        data-tour-id="page:intern-leaderboard:podium"
-      >
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-muted/30 via-card to-background p-6 md:p-10 shadow-sm flex flex-col items-center">
         {/* Background Topo Lines */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl opacity-10 dark:opacity-20">
           <svg
@@ -441,49 +437,27 @@ export function LeaderboardPageClient() {
       </div>
 
       {/* User Status Banner */}
-      <div
-        className="bg-brand-blue/10 border border-brand-blue/20 rounded-full py-3 px-8 text-center text-sm font-medium text-brand-blue max-w-2xl mx-auto flex items-center justify-center gap-2 mb-12 animate-pulse"
-        data-tour-id="page:intern-leaderboard:your-rank"
-      >
+      <div className="bg-brand-blue/10 border border-brand-blue/20 rounded-full py-3 px-8 text-center text-sm font-medium text-brand-blue max-w-2xl mx-auto flex items-center justify-center gap-2 mb-12 animate-pulse">
         You are ranked <span className="font-semibold">#{userRank}</span> with{" "}
         <span className="font-semibold">{userKarma.toLocaleString()}</span>{" "}
         karma
       </div>
 
       {/* Rankings Table */}
-      <div
-        className="space-y-4 leaderboard-table"
-        data-tour-id="page:intern-leaderboard:rankings"
-      >
-        <style>{`
-          .leaderboard-table [class*="md:hidden"] div.mb-3 > div > p:first-child {
-            display: none;
-          }
-        `}</style>
-        <h3 className="text-xl font-bold">Rankings</h3>
+      <div className="space-y-4">
+        <h2 className="text-xl font-bold">Rankings</h2>
 
-        <div data-tour-id="page:intern-leaderboard:search">
-          <TableTop
-            onSearchText={(val) => {
-              setSearchText(val);
-              setPage(1);
-            }}
-            onPerPageNumber={(val) => {
-              setPerPage(val);
-              setPage(1);
-            }}
-            CSV=""
-            perPage={perPage}
-            perPageOptions={[10, 20, 50]}
-            searchPlaceholder="Search users..."
-            searchSize="md"
-            searchPosition="left"
-            searchWrapperClassName="bg-card/40 border-border/40"
-          />
-        </div>
+        <TableTop
+          onSearchText={(val) => {
+            setSearchText(val);
+            setPage(1);
+          }}
+          searchPlaceholder="Search interns"
+        />
 
         <Table
           rows={others}
+          isLoading={isBoardLoading}
           error={boardError}
           onRetry={() => refetchBoard()}
           emptyMessage={
@@ -496,42 +470,27 @@ export function LeaderboardPageClient() {
           columnOrder={tableColumns}
           slNoCellClassName="text-muted-foreground font-bold hidden"
         >
-          <thead>
-            <tr>
-              {tableColumns.map((column) => (
-                <th
-                  className={`border-b border-border px-3.5 py-3 text-left text-xs font-semibold ${(column as { width?: string }).width || ""} bg-muted/20 border-b border-border/20 h-12`}
-                  key={column.column}
-                >
-                  <div className="flex items-center gap-2">
-                    <span>{column.Label}</span>
-                    {column.isSortable && (
-                      <Button type="button" variant="plain" onClick={() => {}}>
-                        <ArrowUpDown className="size-3" />
-                      </Button>
-                    )}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <div className="p-4 border-t border-border/20">
-            <Pagination
-              currentPage={page}
-              totalPages={boardData?.pagination?.totalPages || 1}
-              perPage={perPage}
-              totalCount={
-                boardData?.pagination?.count
-                  ? Math.max(
-                      0,
-                      boardData.pagination.count - (searchText ? 0 : 3),
-                    )
-                  : 0
-              }
-              handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-              handleNextClick={() => setPage((p) => p + 1)}
-            />
-          </div>
+          <THead
+            columnOrder={tableColumns}
+            onIconClick={() => {}}
+            action={false}
+            slNoClassName="hidden"
+          />
+          <Pagination
+            currentPage={page}
+            totalPages={boardData?.pagination?.totalPages || 1}
+            perPage={perPage}
+            totalCount={
+              boardData?.pagination?.count
+                ? Math.max(0, boardData.pagination.count - (searchText ? 0 : 3))
+                : 0
+            }
+            onPageChange={setPage}
+            onPerPageChange={(size) => {
+              setPerPage(size);
+              setPage(1);
+            }}
+          />
         </Table>
       </div>
     </div>

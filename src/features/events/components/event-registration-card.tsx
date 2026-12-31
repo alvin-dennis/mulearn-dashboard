@@ -1,5 +1,6 @@
-import { CalendarDays, Zap } from "lucide-react";
+import { CalendarDays, Check, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { formatShortDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { isHttpUrl } from "../lib/events.url";
 import type { EventDetail } from "../types";
@@ -77,12 +78,8 @@ export function EventRegistrationCard({
             Registration Closed
           </Button>
           {event.registration_deadline && (
-            <p className="text-center text-[11px] text-muted-foreground">
-              Closed on{" "}
-              {new Date(event.registration_deadline).toLocaleDateString(
-                undefined,
-                { day: "numeric", month: "short", year: "numeric" },
-              )}
+            <p className="text-center text-xs text-muted-foreground">
+              Closed on {formatShortDate(event.registration_deadline)}
             </p>
           )}
         </div>
@@ -96,7 +93,7 @@ export function EventRegistrationCard({
             Karma Requirement Not Met
           </Button>
           {event.viewer_access_blocked_reason && (
-            <p className="text-center text-[11px] text-muted-foreground">
+            <p className="text-center text-xs text-muted-foreground">
               {event.viewer_access_blocked_reason}
             </p>
           )}
@@ -128,7 +125,7 @@ export function EventRegistrationCard({
             <span className="text-xs text-muted-foreground">
               Registration closes
             </span>
-            <span className="text-[11px] font-semibold text-warning">
+            <span className="text-xs font-semibold text-warning">
               {daysLeft === 0 ? "Today" : `${daysLeft}d left`}
             </span>
           </div>
@@ -160,11 +157,12 @@ export function EventRegistrationCard({
               Requires {minKarma.toLocaleString()} karma
             </span>
             {eligible ? (
-              <span className="text-[11px] font-semibold text-success">
-                ✓ Eligible
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+                <Check className="size-3.5" aria-hidden />
+                Eligible
               </span>
             ) : (
-              <span className="text-[11px] font-semibold text-destructive">
+              <span className="text-xs font-semibold text-destructive">
                 Need more karma
               </span>
             )}

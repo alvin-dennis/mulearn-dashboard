@@ -1,11 +1,17 @@
 import { Lock, Users } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import type { CompanyTalentPool } from "../../schemas/home.schema";
 
 type Props = {
   talentPool?: CompanyTalentPool;
   isLoading: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   isVerified?: boolean;
 };
 
@@ -20,6 +26,8 @@ const LEVEL_COLORS = [
 export function TalentPoolCard({
   talentPool,
   isLoading,
+  error,
+  onRetry,
   isVerified = true,
 }: Props) {
   const topIgs = talentPool?.top_interest_groups.slice(0, 4) ?? [];
@@ -41,7 +49,7 @@ export function TalentPoolCard({
           </CardTitle>
         </div>
         {!isVerified && (
-          <span className="inline-flex items-center rounded-full bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="inline-flex items-center rounded-full bg-muted px-2 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Locked
           </span>
         )}
@@ -53,15 +61,21 @@ export function TalentPoolCard({
               Available after company verification.
             </p>
           </div>
+        ) : error ? (
+          <QueryErrorState
+            title="Couldn't load the talent pool"
+            error={error}
+            onRetry={onRetry}
+          />
         ) : (
           <>
             <p className="mb-5 text-xs text-muted-foreground">
               {totalLearners > 0
-                ? `${totalLearners.toLocaleString()} MuLearn verified learners`
-                : "MuLearn verified learners network"}
+                ? `${totalLearners.toLocaleString()} µLearn verified learners`
+                : "µLearn verified learners network"}
             </p>
 
-            <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Top Interest Groups
             </p>
             {isLoading ? (
@@ -70,6 +84,20 @@ export function TalentPoolCard({
                   <Skeleton key={i} className="h-5 w-full rounded-lg" />
                 ))}
               </div>
+            ) : topIgs.length === 0 ? (
+              <StateDisplay
+                variant="no-results"
+                size="sm"
+                titleAs="h3"
+                className="py-4"
+                title="No groups to show yet"
+                description="The groups with the most learners are listed here."
+                action={
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/dashboard/talent-pool">Browse talent</Link>
+                  </Button>
+                }
+              />
             ) : (
               <div className="space-y-3">
                 {topIgs.map((ig, idx) => {
@@ -89,7 +117,7 @@ export function TalentPoolCard({
                           }}
                         />
                       </div>
-                      <span className="w-10 shrink-0 text-right text-[11px] text-muted-foreground">
+                      <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">
                         {ig.learner_count.toLocaleString()}
                       </span>
                     </div>

@@ -5,7 +5,7 @@
  *
  * 📍 src/features/company-jobs/components/profile/company-credibility-section.tsx
  *
- * muLearn-powered credibility stats: hires, karma, campus events, member since.
+ * µLearn-powered credibility stats: hires, karma, campus events, member since.
  * hire_count, avg_karma_of_hires, campus_events_count → @mock #company-hire-tracking
  */
 
@@ -63,7 +63,7 @@ export function CompanyCredibilitySection({
             <Award className="size-4 text-primary" />
           </div>
           <CardTitle className="text-base font-bold text-foreground">
-            muLearn Credibility
+            µLearn Credibility
           </CardTitle>
         </div>
       </CardHeader>
@@ -73,7 +73,7 @@ export function CompanyCredibilitySection({
           <StatItem
             icon={<Users className="size-4 text-primary" />}
             value={hireCount}
-            label="Hires via muLearn"
+            label="Hires via µLearn"
           />
           <StatItem
             icon={<GraduationCap className="size-4 text-primary" />}

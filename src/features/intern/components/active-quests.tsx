@@ -22,7 +22,7 @@ const QUESTS = [
   },
   {
     title: "Task Tracker",
-    description: "Track assigned duties and progress",
+    description: "See your tasks and update progress",
     href: "/dashboard/intern/tasks",
     icon: CheckCircle2,
     card: "border-success/25 hover:border-success/60",
@@ -62,7 +62,7 @@ const QUESTS = [
   },
   {
     title: "Playbook",
-    description: "Unlock new skills & secret strategies",
+    description: "Read the intern guide",
     href: "https://mulearn.org/r/internplaybook",
     external: true,
     icon: BookOpen,

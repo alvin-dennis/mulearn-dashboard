@@ -46,16 +46,14 @@ export function MentorsSearchClient() {
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-4 items-start">
-        <div className="flex-1 w-full">
+      <div className="mb-6 space-y-4">
+        <SearchTabsClient tabs={searchTabs} />
+        <div className="w-full sm:max-w-md">
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search mentors by name, skill, or role..."
+            placeholder="Search mentors by name, skill, or role"
           />
-        </div>
-        <div className="w-full shrink-0">
-          <SearchTabsClient tabs={searchTabs} />
         </div>
       </div>
 
@@ -74,7 +72,7 @@ export function MentorsSearchClient() {
         <StateDisplay variant="no-results" />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {mentors.map((mentor) => (
               <UserSearchCard key={mentor.muid || mentor.id} user={mentor} />
             ))}

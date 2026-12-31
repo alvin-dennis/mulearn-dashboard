@@ -2,14 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -18,6 +10,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { CompanyTaskFormSchema } from "@/features/company-jobs";
 import { ProjectSkillPicker } from "@/features/projects";
@@ -197,20 +197,20 @@ export function CreateTaskModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-[425px]">
-        <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
-          <DialogTitle>
+    <Sheet open={open} onOpenChange={handleClose}>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">
             {taskToEdit ? "Edit Company Task" : "Create Company Task"}
-          </DialogTitle>
-          <DialogDescription>
+          </SheetTitle>
+          <SheetDescription>
             {taskToEdit
-              ? "Update your task. Note: Updating will revert its status back to pending."
-              : "Submit a new task for community engagement. It will be reviewed by an admin."}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col min-h-0">
-          <div className="overflow-y-auto px-6 py-4 space-y-4">
+              ? "Saving sends this task back for admin approval."
+              : "An admin reviews the task before learners see it."}
+          </SheetDescription>
+        </SheetHeader>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
             <div className="space-y-2">
               <label htmlFor="task-title" className="text-sm font-medium">
                 Task Title <span className="text-destructive">*</span>
@@ -348,7 +348,7 @@ export function CreateTaskModal({
               />
             </div>
           </div>
-          <DialogFooter className="shrink-0 px-6 py-4 border-t border-border">
+          <SheetFooter className="shrink-0 flex-row justify-end border-t border-border px-6 py-4">
             <Button
               type="button"
               variant="outline"
@@ -364,9 +364,9 @@ export function CreateTaskModal({
                   ? "Save Changes"
                   : "Submit Task"}
             </Button>
-          </DialogFooter>
+          </SheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

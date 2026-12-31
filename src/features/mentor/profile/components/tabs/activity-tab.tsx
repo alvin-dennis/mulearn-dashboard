@@ -17,6 +17,7 @@ import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMentorActivity } from "@/features/mentor/tasks/hooks/use-mentor-tasks";
 import type { ActivityItem } from "@/features/mentor/tasks/schemas";
+import { formatShortDate } from "@/lib/datetime";
 
 function ActivityIcon({ type }: { type: ActivityItem["activity_type"] }) {
   if (type === "SESSION_CREATED") {
@@ -36,7 +37,7 @@ function ActivityBadge({ status }: { status: string }) {
   return (
     <Badge
       variant="secondary"
-      className={`shrink-0 text-[10px] capitalize ${colorMap[status] ?? "bg-muted text-muted-foreground"}`}
+      className={`shrink-0 text-xs capitalize ${colorMap[status] ?? "bg-muted text-muted-foreground"}`}
     >
       {status.toLowerCase().replace(/_/g, " ")}
     </Badge>
@@ -52,7 +53,7 @@ function formatRelativeDate(iso: string): string {
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
   if (diffDays < 7) return `${diffDays} days ago`;
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return formatShortDate(iso);
 }
 
 export function ActivityTab() {
@@ -118,7 +119,7 @@ export function ActivityTab() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <ActivityBadge status={item.status} />
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {formatRelativeDate(item.date)}
                     </span>
                   </div>

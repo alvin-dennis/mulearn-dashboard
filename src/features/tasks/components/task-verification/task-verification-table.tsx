@@ -177,19 +177,9 @@ export function TaskVerificationTable({
             setSearch(text);
             setPage(1);
           }}
-          onPerPageNumber={(n) => {
-            setPerPage(n);
-            setPage(1);
-          }}
-          CSV={`task-verification-${status}.csv`}
           onCsvDownload={downloadCSV}
           isCsvDownloading={isTableLoading}
-          perPage={perPage}
-          perPageOptions={[10, 25, 50, 100]}
-          searchPlaceholder="Search by Name, Title, Hashtag or IG..."
-          searchSize="sm"
-          searchPosition="right"
-          searchInputClassName="pl-8 bg-background border-border text-foreground focus-visible:ring-ring"
+          searchPlaceholder="Search by name, title, hashtag or IG…"
         />
 
         <Table
@@ -298,14 +288,14 @@ export function TaskVerificationTable({
                   </span>
                   <div className="flex items-center gap-1">
                     {item.ig.code && (
-                      <span className="text-[11px] font-mono text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {item.ig.code}
                       </span>
                     )}
                     {item.ig.category && (
                       <Badge
                         variant="secondary"
-                        className="px-1.5 py-0 text-[10px] capitalize"
+                        className="px-1.5 py-0 text-xs capitalize"
                       >
                         {item.ig.category}
                       </Badge>
@@ -347,17 +337,20 @@ export function TaskVerificationTable({
             columnOrder={COLUMN_ORDER}
             onIconClick={handleSort}
             action={true}
+            sort={sort}
           />
           <div>
             {!isTableLoading && pagination && (
               <Pagination
                 currentPage={page}
                 totalPages={pagination.totalPages}
-                handleNextClick={() =>
-                  setPage((p) => Math.min(p + 1, pagination.totalPages))
-                }
-                handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
+                onPageChange={setPage}
                 perPage={perPage}
+                perPageOptions={[10, 25, 50, 100]}
+                onPerPageChange={(n) => {
+                  setPerPage(n);
+                  setPage(1);
+                }}
                 totalCount={pagination.count ?? 0}
               />
             )}

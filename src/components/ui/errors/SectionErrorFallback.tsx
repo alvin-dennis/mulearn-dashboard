@@ -1,4 +1,5 @@
 import { AlertTriangle, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 interface SectionErrorFallbackProps {
@@ -13,26 +14,34 @@ export function SectionErrorFallback({
   const err = error instanceof Error ? error : new Error(String(error));
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 rounded-lg border border-border bg-card/50 text-card-foreground min-h-[300px]">
-      <div className="bg-warning/10 p-4 rounded-full mb-4">
-        <AlertTriangle className="w-8 h-8 text-warning" />
+    <div
+      role="alert"
+      className="flex min-h-75 flex-col items-center justify-center rounded-2xl border border-border bg-card p-8 text-center text-card-foreground"
+    >
+      <div className="mb-4 rounded-full bg-warning/10 p-4">
+        <AlertTriangle className="size-8 text-warning" aria-hidden="true" />
       </div>
-      <h3 className="text-lg font-semibold mb-2">Section Failed to Load</h3>
-      <p className="text-sm text-muted-foreground text-center max-w-sm mb-6">
-        We couldn't load this part of the application. It might be a temporary
-        issue.
+      <h2 className="mb-2 text-lg font-semibold">This part didn't load</h2>
+      <p className="mb-6 max-w-sm text-sm text-muted-foreground">
+        Try again. If it keeps happening, go back to Home and let the µLearn
+        team know on Discord.
       </p>
 
       {process.env.NODE_ENV === "development" && (
-        <div className="w-full max-w-lg mb-6 p-2 bg-muted rounded text-xs overflow-auto max-h-32">
-          <code className="text-destructive break-all">{err.message}</code>
+        <div className="mb-6 max-h-32 w-full max-w-lg overflow-auto rounded bg-muted p-2 text-xs">
+          <code className="break-all text-destructive">{err.message}</code>
         </div>
       )}
 
-      <Button onClick={resetErrorBoundary} variant="secondary" size="sm">
-        <RotateCcw className="mr-2 h-4 w-4" />
-        Retry Loading
-      </Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button onClick={resetErrorBoundary}>
+          <RotateCcw className="size-4" />
+          Try again
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/dashboard">Go to Home</Link>
+        </Button>
+      </div>
     </div>
   );
 }

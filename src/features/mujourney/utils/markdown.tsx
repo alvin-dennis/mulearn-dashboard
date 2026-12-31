@@ -128,13 +128,13 @@ export function MarkdownRenderer({
           ),
           // Fenced code blocks — box styling lives on <pre>
           pre: ({ children }) => (
-            <pre className="bg-muted p-3 rounded text-sm font-mono overflow-x-auto mb-3">
+            <pre className="bg-muted p-3 rounded text-sm overflow-x-auto mb-3">
               {children}
             </pre>
           ),
           // Inline & block code text
           code: ({ children }) => (
-            <code className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono">
+            <code className="bg-muted px-1.5 py-0.5 rounded text-sm">
               {children}
             </code>
           ),

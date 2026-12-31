@@ -4,6 +4,10 @@ import { Building2, CalendarDays, Clock, Shield, Star } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  isNotFoundError,
+  QueryErrorState,
+} from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMentorHours } from "@/features/mentor/lib/hours";
 import { formatMentorRating } from "@/features/mentor/lib/rating";
@@ -39,8 +43,12 @@ interface PublicMentorCardProps {
 }
 
 export function PublicMentorCard({ mentorId }: PublicMentorCardProps) {
-  const { data: profile, isLoading: loadingProfile } =
-    usePublicMentorProfile(mentorId);
+  const {
+    data: profile,
+    isLoading: loadingProfile,
+    error: profileError,
+    refetch: refetchProfile,
+  } = usePublicMentorProfile(mentorId);
   const { data: availability, isLoading: loadingAvail } =
     usePublicMentorAvailability(mentorId);
 
@@ -64,6 +72,16 @@ export function PublicMentorCard({ mentorId }: PublicMentorCardProps) {
           </div>
         </CardContent>
       </Card>
+    );
+  }
+
+  if (profileError && !profile && !isNotFoundError(profileError)) {
+    return (
+      <QueryErrorState
+        title="We couldn't load this mentor"
+        error={profileError}
+        onRetry={() => refetchProfile()}
+      />
     );
   }
 

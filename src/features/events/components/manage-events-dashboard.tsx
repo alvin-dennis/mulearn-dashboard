@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/api/client";
 import { SearchBar } from "@/components/dashboard/table/SearchBar";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -166,49 +167,28 @@ export default function ManageEventsDashboard() {
 
   const is403 = error instanceof ApiError && error.status === 403;
 
-  const handleEventDeleted = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: eventKeys.all });
-  }, [queryClient]);
   const handleCreateEvent = useCallback(() => setShowWizard(true), []);
-  const handleEventView = useCallback(
-    (event: { id: string }) =>
-      router.push(`/dashboard/manage-events/${event.id}`),
-    [router],
-  );
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-foreground">Manage Events</h1>
-        <div className="flex items-center gap-2">
-          {pendingInviteCount > 0 ? (
-            <Button
-              variant="outline"
-              onClick={() => setInvitesOpen(true)}
-              className="gap-2"
-            >
-              Invites
-              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                {pendingInviteCount}
-              </span>
+      <PageHeader
+        title="Edit Events"
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {pendingInviteCount > 0 ? (
+              <Button variant="outline" onClick={() => setInvitesOpen(true)}>
+                Invites ({pendingInviteCount})
+              </Button>
+            ) : null}
+            <Button onClick={() => setShowWizard(true)}>
+              <Plus className="size-4" />
+              Create Event
             </Button>
-          ) : null}
-          <Button
-            onClick={() => {
-              setShowWizard(true);
-            }}
-            data-tour-id="page:manage-events:create"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Create Event
-          </Button>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
-      <div
-        className="grid grid-cols-2 gap-3 xl:grid-cols-4"
-        data-tour-id="page:manage-events:stats"
-      >
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {statsLoading ? (
           <>
             <Skeleton className="h-20" />
@@ -224,7 +204,7 @@ export default function ManageEventsDashboard() {
                 setStatusFilter("all");
                 setPage(1);
               }}
-              className="rounded-2xl border border-border bg-card p-5 text-left lc-card-shadow transition-colors hover:bg-muted/50"
+              className="rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:bg-muted/50"
             >
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Total Events
@@ -239,7 +219,7 @@ export default function ManageEventsDashboard() {
                 setStatusFilter("published");
                 setPage(1);
               }}
-              className="rounded-2xl border border-border bg-card p-5 text-left lc-card-shadow transition-colors hover:bg-muted/50"
+              className="rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:bg-muted/50"
             >
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Published
@@ -254,7 +234,7 @@ export default function ManageEventsDashboard() {
                 setStatusFilter("pending_approval");
                 setPage(1);
               }}
-              className="rounded-2xl border border-border bg-card p-5 text-left lc-card-shadow transition-colors hover:bg-muted/50"
+              className="rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:bg-muted/50"
             >
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Pending Approval
@@ -269,7 +249,7 @@ export default function ManageEventsDashboard() {
                 setStatusFilter("draft");
                 setPage(1);
               }}
-              className="rounded-2xl border border-border bg-card p-5 text-left lc-card-shadow transition-colors hover:bg-muted/50"
+              className="rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:bg-muted/50"
             >
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Drafts
@@ -282,7 +262,19 @@ export default function ManageEventsDashboard() {
         )}
       </div>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:max-w-sm">
+          <SearchBar
+            onSearch={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+            placeholder="Search events"
+            size="md"
+            showButton={false}
+          />
+        </div>
+
         <Select
           value={statusFilter}
           onValueChange={(value) => {
@@ -291,8 +283,8 @@ export default function ManageEventsDashboard() {
           }}
         >
           <SelectTrigger
-            className="w-full md:w-56 rounded-full"
-            data-tour-id="page:manage-events:status-filter"
+            className="min-w-0 flex-1 rounded-full data-[size=default]:h-10 sm:w-56 sm:flex-none"
+            aria-label="Filter by status"
           >
             <SelectValue placeholder="Filter by status" />
           </SelectTrigger>
@@ -313,7 +305,7 @@ export default function ManageEventsDashboard() {
           }}
         >
           <SelectTrigger
-            className="w-full rounded-full md:w-44"
+            className="min-w-0 flex-1 rounded-full data-[size=default]:h-10 sm:w-44 sm:flex-none"
             aria-label="Sort events"
           >
             <SelectValue />
@@ -326,30 +318,14 @@ export default function ManageEventsDashboard() {
             ))}
           </SelectContent>
         </Select>
-
-        <div
-          className="w-full md:max-w-md md:ml-auto"
-          data-tour-id="page:manage-events:search"
-        >
-          <SearchBar
-            onSearch={(val) => {
-              setSearch(val);
-              setPage(1);
-            }}
-            placeholder="Search events"
-            size="md"
-            showButton={false}
-            className="w-full"
-          />
-        </div>
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Skeleton className="h-80 rounded-xl" />
-          <Skeleton className="h-80 rounded-xl" />
-          <Skeleton className="h-80 rounded-xl" />
-          <Skeleton className="h-80 rounded-xl" />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
         </div>
       ) : isError ? (
         <p className="text-sm text-destructive">
@@ -360,13 +336,12 @@ export default function ManageEventsDashboard() {
               : "Failed to load events"}
         </p>
       ) : (
-        <div data-tour-id="page:manage-events:events">
+        <div>
           <EventsGrid
             events={events}
             isManageView
-            onEventDeleted={handleEventDeleted}
             onCreateEvent={handleCreateEvent}
-            onEventView={handleEventView}
+            basePath="/dashboard/manage-events"
             emptyTitle={
               totalCount === 0 ? "No events yet" : "No matching events"
             }

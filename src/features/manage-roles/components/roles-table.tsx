@@ -2,7 +2,6 @@
 
 import { FileSpreadsheet, Plus, Shield, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { endpoints } from "@/api/endpoints";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table from "@/components/dashboard/table/Table";
 import TableTop from "@/components/dashboard/table/TableTop";
@@ -176,54 +175,41 @@ export default function ManageRoles() {
     <>
       <Card className="overflow-visible border-0 bg-transparent shadow-none rounded-none">
         <CardHeader className="px-0 py-0 sm:px-0 sm:py-0">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/6 px-3 py-1 text-xs font-semibold text-primary">
-                <Shield className="size-3.5" />
-                Management
-              </div>
-              <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Manage Roles
-              </CardTitle>
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/6 px-3 py-1 text-xs font-semibold text-primary">
+              <Shield className="size-3.5" />
+              Management
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setBulkImportOpen(true)}
-                aria-label="Open bulk import dialog"
-              >
-                <FileSpreadsheet className="size-3.5" />
-                Bulk Import
-              </Button>
-              <Button
-                size="sm"
-                variant="default"
-                onClick={handleCreateOpen}
-                aria-label="Create new role"
-              >
-                <Plus className="size-3.5" />
-                Create
-              </Button>
-            </div>
+            <CardTitle
+              asChild
+              className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            >
+              <h1>Manage roles</h1>
+            </CardTitle>
           </div>
         </CardHeader>
 
         <CardContent className="space-y-6 bg-transparent p-0 pt-6">
           <TableTop
             onSearchText={handleSearch}
-            onPerPageNumber={handlePerPageNumber}
-            perPage={perPage}
-            perPageOptions={[5, 10, 20, 50, 100]}
-            CSV={endpoints.manageRoles.csv}
             onCsvDownload={downloadCsv}
             isCsvDownloading={isDownloading}
-            searchPlaceholder="Search roles…"
-            searchSize="md"
-            searchPosition="right"
-            searchWrapperClassName="md:max-w-[680px]"
-            searchFieldWrapperClassName="lg:max-w-[380px]"
-            searchInputClassName="h-10 text-sm"
+            searchPlaceholder="Search roles"
+            action={
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setBulkImportOpen(true)}
+                >
+                  <FileSpreadsheet className="size-4" />
+                  Bulk import
+                </Button>
+                <Button onClick={handleCreateOpen}>
+                  <Plus className="size-4" />
+                  Create role
+                </Button>
+              </>
+            }
           />
 
           <Table
@@ -231,33 +217,33 @@ export default function ManageRoles() {
             isLoading={isLoading}
             error={error}
             onRetry={() => refetch()}
-            emptyMessage="No roles found."
+            emptyMessage={
+              search ? "No roles match your search." : "No roles yet."
+            }
             page={currentPage}
             perPage={perPage}
             columnOrder={columnOrder}
             id={["id"]}
             onEditClick={handleEditRow}
             onDeleteClick={handleDeleteRow}
-            modalDeleteHeading="Delete Role"
-            modalDeleteContent="Are you sure you want to delete this role? This cannot be undone."
+            modalDeleteHeading="Delete this role?"
+            modalDeleteContent="Everyone who has this role will lose it. This can't be undone."
             modalTypeContent="error"
           >
             <THead
               columnOrder={columnOrder}
               onIconClick={handleSortChange}
               action
+              sort={sort}
             />
             <div>
               {!isLoading && (
                 <Pagination
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  handleNextClick={() =>
-                    setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                  }
-                  handlePreviousClick={() =>
-                    setCurrentPage((p) => Math.max(p - 1, 1))
-                  }
+                  onPageChange={setCurrentPage}
+                  onPerPageChange={handlePerPageNumber}
+                  perPageOptions={[5, 10, 20, 50, 100]}
                   perPage={perPage}
                   totalCount={totalCount}
                 />

@@ -1,7 +1,6 @@
-import { ArrowUpRight, MapPin, Trophy, Users } from "lucide-react";
+import { ArrowRight, MapPin, Trophy, Users } from "lucide-react";
 import Link from "next/link";
-import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { pickCardGradient } from "@/lib/card-gradients";
+import { Badge } from "@/components/ui/badge";
 import type { CampusSearchResult, SearchType } from "../schemas";
 
 interface CampusSearchCardProps {
@@ -13,89 +12,73 @@ export function CampusSearchCard({
   campus,
   searchType,
 }: CampusSearchCardProps) {
+  // Schools have no campus page to open.
   const isSchool = searchType === "school";
-  const firstLetter = campus.title.charAt(0).toUpperCase();
   const location = [campus.district, campus.zone].filter(Boolean).join(", ");
-
-  // Same pastel palette as the learner/mentor cards, keyed off a stable seed.
-  const seed = campus.code || campus.id?.toString() || campus.title;
-  const gradient = pickCardGradient(seed);
-
-  const cardContent = (
-    <Card className="relative aspect-8/5 w-full gap-0 overflow-hidden rounded-[2rem] border-0 p-0 shadow-sm ring-1 ring-overlay/5 transition-all duration-500 group-hover:-translate-y-1.5 group-hover:shadow-2xl group-hover:shadow-overlay/25 motion-reduce:transform-none motion-reduce:transition-none">
-      {/* Hero: vivid gradient with a large monogram watermark */}
-      <div className={`absolute inset-0 bg-linear-to-br ${gradient}`}>
-        <span className="absolute -bottom-6 -right-2 select-none text-[12rem] font-black leading-none text-foreground/6">
-          {firstLetter}
-        </span>
-      </div>
-
-      {/* Top: title + rank badge */}
-      <CardHeader className="absolute inset-x-0 top-0 z-10 flex flex-row items-start justify-between gap-3 p-4">
-        <CardTitle className="font-display line-clamp-2 text-2xl font-bold leading-tight text-foreground [text-wrap:balance]">
-          {campus.title}
-        </CardTitle>
-        {campus.rank && (
-          <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-3 py-1 backdrop-blur-md transition-colors group-hover:border-border">
-            <Trophy className="h-3.5 w-3.5 text-warning" />
-            <span className="font-display text-sm font-bold text-foreground">
-              #{campus.rank}
-            </span>
-          </div>
-        )}
-      </CardHeader>
-
-      {/* Bottom: info chips + glassmorphic detail bar */}
-      <CardFooter className="absolute inset-x-0 bottom-0 z-10 flex flex-col items-stretch gap-2.5 p-3">
-        <div className="flex flex-wrap gap-1.5 px-1">
-          {location && (
-            <span className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground backdrop-blur-md">
-              <MapPin className="h-3 w-3" />
-              <span className="max-w-[160px] truncate">{location}</span>
-            </span>
-          )}
-          <span className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground backdrop-blur-md">
-            <Users className="h-3 w-3" />
-            {campus.user_count.toLocaleString()} Members
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-[1.4rem] border border-border/60 bg-background/60 p-2.5 shadow-lg ring-1 ring-overlay/5 backdrop-blur-xl">
-          <div className="flex min-w-0 items-center gap-2.5 pl-1">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/70 text-sm font-black text-foreground ring-1 ring-border/60">
-              {firstLetter}
-            </div>
-            <span className="truncate font-mono text-xs font-semibold tracking-wide text-muted-foreground">
-              {campus.code}
-            </span>
-          </div>
-
-          {!isSchool && (
-            <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-background px-3.5 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors group-hover:bg-background/90">
-              View Campus
-              <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-            </div>
-          )}
-        </div>
-      </CardFooter>
-    </Card>
-  );
-
-  if (isSchool) {
-    return (
-      <div className="group block rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-        {cardContent}
-      </div>
-    );
-  }
+  const place = [campus.code, location].filter(Boolean).join(" · ");
+  const memberCount = campus.user_count;
 
   return (
-    <Link
-      href={`/dashboard/campus/${campus.id}`}
-      prefetch={false}
-      className="group block rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    <article
+      className={`group relative flex h-full flex-col rounded-2xl border border-border bg-card p-4 ${
+        isSchool
+          ? ""
+          : "transition-colors focus-within:border-brand-blue hover:border-brand-blue/50"
+      }`}
     >
-      {cardContent}
-    </Link>
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-xs font-bold text-brand-blue"
+        >
+          {(campus.code || campus.title).slice(0, 3).toUpperCase()}
+        </span>
+        <h2 className="min-w-0 flex-1 self-center text-base font-semibold leading-snug text-foreground wrap-anywhere">
+          {isSchool ? (
+            campus.title
+          ) : (
+            <Link
+              href={`/dashboard/campus/${campus.id}`}
+              prefetch={false}
+              className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              {campus.title}
+            </Link>
+          )}
+        </h2>
+        {campus.rank && (
+          <Badge variant="secondary" className="shrink-0 gap-1">
+            <Trophy className="size-3" aria-hidden="true" />
+            <span className="sr-only">Rank</span>#{campus.rank}
+          </Badge>
+        )}
+      </div>
+
+      <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+        {place && (
+          <div className="flex items-start gap-1.5">
+            <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 wrap-anywhere">{place}</span>
+          </div>
+        )}
+        <div className="flex items-center gap-1.5">
+          <Users className="size-4 shrink-0" aria-hidden="true" />
+          {memberCount.toLocaleString()}{" "}
+          {memberCount === 1 ? "member" : "members"}
+        </div>
+      </div>
+
+      {!isSchool && (
+        <div className="mt-auto pt-3">
+          <div
+            aria-hidden="true"
+            className="flex items-center justify-end gap-1 border-t border-border pt-3 text-sm font-medium text-brand-blue"
+          >
+            View campus
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </div>
+        </div>
+      )}
+    </article>
   );
 }

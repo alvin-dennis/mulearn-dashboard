@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { MuversePageClient } from "./muverse-client";
 
 export const metadata: Metadata = {
-  title: "Muverse",
-  description: "Explore the Muverse.",
+  title: "µVerse",
+  description: "Explore the µVerse.",
 };
 
 export default function MuversePage() {

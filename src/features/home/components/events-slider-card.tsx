@@ -1,35 +1,37 @@
 "use client";
 
-import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { RemoteImage } from "@/components/ui/remote-image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatEventDate, useFeaturedEvents } from "@/features/events/hooks";
+import { StateDisplay } from "@/components/ui/state-display";
+import {
+  formatEventDateTime,
+  useFeaturedEvents,
+} from "@/features/events/hooks";
 import { cn } from "@/lib/utils";
 
-export function EventsSliderCard() {
-  const { data, isLoading } = useFeaturedEvents({ pageIndex: 1, perPage: 10 });
-  const events = data?.data ?? [];
-  const eventsData = useMemo(() => {
-    if (!events || events.length === 0) {
-      return [];
-    }
-    return events.map((event) => ({
-      ...event,
-      cover_image: event.cover_image ?? "/images/fallback.webp",
-      formattedDate: formatEventDate(event.start_datetime),
-    }));
-  }, [events]);
+const FALLBACK_COVER = "/images/fallback.webp";
+const CARD_CLASS = "h-full rounded-2xl border border-border bg-card";
 
-  const total = eventsData.length;
+/** Featured events, one at a time, with the next two as small previews. */
+export function EventsSliderCard() {
+  const { data, isLoading, error, refetch } = useFeaturedEvents({
+    pageIndex: 1,
+    perPage: 10,
+  });
+  const events = data?.data ?? [];
+
+  const total = events.length;
   const canSlide = total > 1;
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
-  const currentEvent = eventsData[index];
+  const currentEvent = events[index];
 
   useEffect(() => {
     if (!canSlide || isPaused) {
@@ -54,134 +56,161 @@ export function EventsSliderCard() {
     return () => clearInterval(id);
   }, [canSlide, total, isPaused, direction]);
 
-  const goTo = (i: number) => {
-    setIndex(((i % total) + total) % total);
-  };
-  const goNext = () => goTo(index + 1);
-  const goPrev = () => goTo(index - 1);
-
-  if (total === 0 || !currentEvent) {
-    return null;
-  }
-
   if (isLoading) {
-    return <Skeleton className="mb-8 h-85 w-full rounded-2xl sm:h-100" />;
+    return <Skeleton className="h-full min-h-88 rounded-2xl" />;
   }
+
+  if (!currentEvent) {
+    return (
+      <section
+        aria-label="Featured events"
+        className={cn(CARD_CLASS, "flex items-center justify-center p-5")}
+      >
+        {error ? (
+          <QueryErrorState
+            title="Couldn't load events"
+            error={error}
+            onRetry={() => refetch()}
+          />
+        ) : (
+          <StateDisplay
+            variant="no-events"
+            size="sm"
+            className="py-4"
+            title="No featured events right now"
+            description="See everything that's coming up on the events page."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href="/dashboard/events">Browse events</Link>
+              </Button>
+            }
+          />
+        )}
+      </section>
+    );
+  }
+
+  const goTo = (target: number) => setIndex((target + total) % total);
+  const upNext = [1, 2]
+    .filter((offset) => offset < total)
+    .map((offset) => (index + offset) % total);
+  const venue = currentEvent.venue?.type;
 
   return (
-    <Card
-      className="group relative h-full min-h-[500px] w-full overflow-hidden rounded-[2rem] border-0 bg-muted/20 shadow-xl ring-1 ring-border/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
+    <section
+      aria-label="Featured events"
+      className={cn(
+        CARD_CLASS,
+        "grid gap-4 p-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-5 xl:grid-cols-[16rem_minmax(0,1fr)]",
+      )}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
     >
-      {eventsData.map((event, slideIndex) => (
-        <div
-          key={event.id}
-          className="absolute inset-0 transition-opacity duration-700"
-          style={{
-            opacity: slideIndex === index ? 1 : 0,
-            zIndex: slideIndex === index ? 1 : 0,
-          }}
-          aria-hidden={slideIndex !== index}
-        >
-          <RemoteImage
-            src={event.cover_image ?? "/images/fallback.webp"}
-            alt={event.title}
-            fill
-            sizes="(min-width: 1024px) 800px, 100vw"
-            quality={90}
-            className="object-cover"
-            priority={slideIndex === 0}
-          />
-          {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-linear-to-t from-overlay via-overlay/40 to-transparent opacity-90 transition-opacity duration-300 group-hover:opacity-80" />
-        </div>
-      ))}
-
-      {/* Top Header & Controls */}
-      <div className="absolute left-0 top-0 z-10 flex w-full items-center justify-between p-6">
-        <div className="rounded-full bg-on-overlay/10 px-4 py-1.5 backdrop-blur-md ring-1 ring-on-overlay/20">
-          <span className="text-xs font-bold uppercase tracking-wider text-on-overlay drop-shadow-sm">
-            Happening Now
-          </span>
-        </div>
+      <div className="relative h-56 overflow-hidden rounded-xl bg-muted sm:h-full sm:min-h-80">
+        <RemoteImage
+          key={currentEvent.id}
+          src={currentEvent.cover_image ?? FALLBACK_COVER}
+          alt=""
+          fill
+          sizes="(min-width: 640px) 256px, 100vw"
+          className="object-cover"
+        />
       </div>
 
-      {/* Bottom Content */}
-      <div className="absolute bottom-0 left-0 z-10 w-full p-8 text-on-overlay">
-        <div className="flex flex-col gap-4 transition-transform duration-500 group-hover:-translate-y-2">
-          <div className="flex transition-opacity duration-500" key={index}>
-            <div className="space-y-3">
-              <span className="inline-flex items-center rounded-full bg-on-overlay/15 backdrop-blur-sm border border-on-overlay/20 px-3 py-1 text-xs text-on-overlay/90">
-                {formatEventDate(currentEvent.start_datetime)}
-              </span>
+      <div className="flex min-w-0 flex-col items-start gap-3 p-1 sm:py-2 sm:pr-2">
+        <Badge variant="secondary" className="bg-brand-blue/10 text-brand-blue">
+          Happening Now
+        </Badge>
+        {/* Two lines are always reserved, so the card doesn't jump. */}
+        <h2 className="line-clamp-2 min-h-[2lh] text-2xl leading-tight font-bold text-foreground wrap-anywhere">
+          {currentEvent.title}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {formatEventDateTime(currentEvent.start_datetime)}
+          {venue && (
+            <>
+              {" · "}
+              <span className="capitalize">{venue}</span>
+            </>
+          )}
+        </p>
+        <Button asChild>
+          <Link href={`/dashboard/events/${currentEvent.id}`}>
+            Explore Event
+          </Link>
+        </Button>
 
-              <h2 className="text-3xl font-bold leading-none tracking-tight text-on-overlay drop-shadow-md md:text-4xl">
-                {currentEvent.title}
-              </h2>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-2">
-            <Button
-              asChild
-              variant="secondary"
-              size="lg"
-              className="group/btn h-12 rounded-full px-6 text-base font-semibold shadow-lg transition-all hover:shadow-xl hover:scale-105"
-            >
-              <Link
-                href={`/dashboard/events/${currentEvent.id}`}
-                className="flex items-center gap-2"
+        {canSlide && (
+          <div className="mt-auto w-full space-y-3 pt-2">
+            <ul className="grid grid-cols-2 gap-2">
+              {upNext.map((eventIndex) => {
+                const event = events[eventIndex];
+                return (
+                  <li key={event.id}>
+                    <button
+                      type="button"
+                      onClick={() => goTo(eventIndex)}
+                      className="flex size-full cursor-pointer items-center gap-2.5 rounded-xl bg-muted p-2 text-left outline-none transition-colors hover:bg-brand-blue/10 focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="relative h-10 w-9 shrink-0 overflow-hidden rounded-lg bg-card">
+                        <RemoteImage
+                          src={event.cover_image ?? FALLBACK_COVER}
+                          alt=""
+                          fill
+                          sizes="36px"
+                          className="object-cover"
+                        />
+                      </span>
+                      <span className="line-clamp-2 min-w-0 text-xs font-semibold text-foreground wrap-anywhere">
+                        {event.title}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label="Previous event"
+                onClick={() => goTo(index - 1)}
               >
-                Explore Event
-                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
-              </Link>
-            </Button>
-
-            {/* Pagination Dots */}
-            <div className="flex gap-1.5">
-              {eventsData.map((event, dotIndex) => (
-                <button
-                  key={event.id}
-                  type="button"
-                  onClick={() => setIndex(dotIndex)}
-                  className={cn(
-                    "h-1.5 rounded-full transition-all duration-300",
-                    dotIndex === index
-                      ? "w-8 bg-on-overlay shadow-[0_0_10px_color-mix(in_oklab,var(--on-overlay)_50%,transparent)]"
-                      : "w-1.5 bg-on-overlay/30 hover:bg-on-overlay/50",
-                  )}
-                  aria-label={`Go to slide ${dotIndex + 1}`}
-                />
-              ))}
+                <ChevronLeft className="size-4" />
+              </Button>
+              <div className="flex gap-1.5">
+                {events.map((event, dotIndex) => (
+                  <button
+                    key={event.id}
+                    type="button"
+                    aria-label={`Go to event ${dotIndex + 1}`}
+                    aria-current={dotIndex === index}
+                    onClick={() => goTo(dotIndex)}
+                    className={cn(
+                      "relative h-2 cursor-pointer rounded-full outline-none transition-all after:absolute after:-inset-x-0.5 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring",
+                      dotIndex === index
+                        ? "w-6 bg-brand-blue"
+                        : "w-2 bg-muted-foreground/40 hover:bg-muted-foreground",
+                    )}
+                  />
+                ))}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label="Next event"
+                onClick={() => goTo(index + 1)}
+              >
+                <ChevronRight className="size-4" />
+              </Button>
             </div>
           </div>
-        </div>
+        )}
       </div>
-
-      {/* Prev / Next arrows */}
-      {total > 1 ? (
-        <>
-          <Button
-            type="button"
-            variant={"default"}
-            aria-label="Previous slide"
-            onClick={goPrev}
-            className="absolute left-3 top-1/2 z-20 -translate-y-1/2 hidden md:flex rounded-full backdrop-blur-sm p-2"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <Button
-            type="button"
-            variant={"default"}
-            aria-label="Next slide"
-            onClick={goNext}
-            className="absolute right-3 top-1/2 z-20 -translate-y-1/2 hidden md:flex rounded-full backdrop-blur-sm p-2"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </Button>
-        </>
-      ) : null}
-    </Card>
+    </section>
   );
 }

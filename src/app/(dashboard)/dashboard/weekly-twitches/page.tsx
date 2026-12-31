@@ -7,6 +7,15 @@ export const metadata: Metadata = {
     "Office Hours, Salt Mango Tree, Inspiration Station Radio, and Grab Your Superpowers.",
 };
 
-export default function Page() {
-  return <WeeklyTwitchesViewer />;
+interface PageProps {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}
+
+export default async function Page({ searchParams }: PageProps) {
+  const { tab } = await searchParams;
+  return (
+    <WeeklyTwitchesViewer
+      initialTab={typeof tab === "string" ? tab : undefined}
+    />
+  );
 }

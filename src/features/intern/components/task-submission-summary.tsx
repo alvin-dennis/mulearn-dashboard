@@ -6,7 +6,7 @@ import type {
   TTaskKarmaFields,
   TTaskReviewFields,
 } from "../types";
-import { formatDateOnly } from "../utils/intern-helpers";
+import { formatDateOnly, formatDateWithTime } from "../utils/intern-helpers";
 import { formatRating } from "../utils/task-karma";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -74,7 +74,7 @@ export function TaskSubmissionSummary({
       )}
       {task.submitted_at && (
         <Row label="Submitted">
-          {new Date(task.submitted_at).toLocaleString()}
+          {formatDateWithTime(task.submitted_at)}
           {task.days_late > 0 && (
             <span className="text-destructive">
               {" "}
@@ -125,9 +125,7 @@ export function AppraisalResult({ appraisal }: { appraisal: TTaskAppraisal }) {
       {appraisal.is_adjusted && appraisal.adjustment_reason && (
         <Row label="Why it was changed">{appraisal.adjustment_reason}</Row>
       )}
-      <Row label="Appraised">
-        {new Date(appraisal.appraised_at).toLocaleString()}
-      </Row>
+      <Row label="Appraised">{formatDateWithTime(appraisal.appraised_at)}</Row>
     </dl>
   );
 }

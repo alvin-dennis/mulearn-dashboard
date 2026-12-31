@@ -26,7 +26,7 @@ const COLUMN_ORDER = [
     wrap: (title: string, _id: string, row: { hashtag?: unknown }) => (
       <>
         <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="text-xs font-mono text-brand-blue break-all">
+        <p className="text-xs text-brand-blue break-all">
           {String(row.hashtag ?? "")}
         </p>
       </>
@@ -73,7 +73,7 @@ export function KarmaHistory() {
                     {task.task_title}
                   </p>
                   {task.hashtag && (
-                    <p className="text-xs font-mono text-brand-blue break-all">
+                    <p className="text-xs text-brand-blue break-all">
                       {task.hashtag}
                     </p>
                   )}
@@ -88,7 +88,7 @@ export function KarmaHistory() {
       )}
       {isError && !data ? (
         <QueryErrorState
-          title="Could not load karma history."
+          title="We couldn't load your karma history"
           error={error}
           // A later page has no pagination to go back with, so return to page 1.
           onRetry={() => (page === 1 ? refetch() : setPage(1))}
@@ -97,6 +97,7 @@ export function KarmaHistory() {
         <Table
           rows={rows}
           isLoading={isLoading}
+          emptyMessage="No karma yet. It shows up here once a task or timesheet is approved."
           page={page}
           perPage={PER_PAGE}
           columnOrder={COLUMN_ORDER}
@@ -111,8 +112,7 @@ export function KarmaHistory() {
             totalPages={totalPages}
             perPage={PER_PAGE}
             currentPageCount={rows.length}
-            handlePreviousClick={() => setPage((p) => p - 1)}
-            handleNextClick={() => setPage((p) => p + 1)}
+            onPageChange={setPage}
           />
           <Blank />
         </Table>

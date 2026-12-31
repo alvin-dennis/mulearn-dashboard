@@ -1,6 +1,7 @@
 import { Briefcase, Calendar, MapPin, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatShortDate } from "@/lib/datetime";
 import { JOB_STATUS_CONFIG } from "../constants";
 import type { Job } from "../types";
 
@@ -13,16 +14,6 @@ export function JobCard({ job, onView }: JobCardProps) {
   const statusConfig =
     JOB_STATUS_CONFIG[job.status as keyof typeof JOB_STATUS_CONFIG] ??
     JOB_STATUS_CONFIG.Active;
-
-  const dateObj = job.created_at ? new Date(job.created_at) : null;
-  const formattedDate =
-    dateObj && !Number.isNaN(dateObj.getTime())
-      ? dateObj.toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : "N/A";
 
   return (
     <div className="group relative flex h-full flex-col rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:border-primary/30 hover:shadow-md hover:shadow-primary/5">
@@ -72,7 +63,7 @@ export function JobCard({ job, onView }: JobCardProps) {
       <div className="mt-auto flex items-center justify-between border-t border-border pt-3">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Calendar className="h-3 w-3" />
-          <span>{formattedDate}</span>
+          <span>{formatShortDate(job.created_at)}</span>
         </div>
         <Button
           variant="ghost"

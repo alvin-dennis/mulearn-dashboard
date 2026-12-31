@@ -10,12 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Form,
   FormControl,
   FormField,
@@ -31,6 +25,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { usePersonaCurrent } from "@/features/mentor/hooks/use-persona";
 import { useMentorProfile } from "@/features/mentor/onboarding/hooks/use-onboarding";
@@ -180,17 +181,20 @@ export function SessionCreateDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col gap-0 p-0 max-w-lg">
-        <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
-          <DialogTitle>New Session</DialogTitle>
-        </DialogHeader>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">New Session</SheetTitle>
+          <SheetDescription>
+            Set who it's for, when it happens and how to join.
+          </SheetDescription>
+        </SheetHeader>
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col min-h-0"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="overflow-y-auto px-6 py-4 space-y-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
               <FormField
                 control={form.control}
                 name="title"
@@ -469,11 +473,14 @@ export function SessionCreateDialog({
                       <FormItem>
                         <FormLabel>End Date</FormLabel>
                         <FormControl>
-                          <Input
-                            type="date"
+                          <CustomDateTimePicker
+                            hideTime
+                            clearable
                             value={field.value ?? ""}
-                            onChange={field.onChange}
-                            min={startsAt ? startsAt.split("T")[0] : undefined}
+                            onChange={(value) =>
+                              field.onChange(value.slice(0, 10))
+                            }
+                            minDate={startsAt ? new Date(startsAt) : undefined}
                           />
                         </FormControl>
                         <FormMessage />
@@ -498,7 +505,7 @@ export function SessionCreateDialog({
             </div>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

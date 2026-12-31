@@ -1,8 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/ui/back-link";
 import { useCompanyProfile } from "@/features/company-jobs/hooks/use-company-profile";
 import { ProfileStepper } from "@/features/company-profile";
 
@@ -25,28 +23,16 @@ function ProfileEditContent() {
 export function EditProfilePageClient() {
   return (
     <div className="space-y-6">
-      <div
-        className="flex items-start gap-3 sm:items-center"
-        data-tour-id="page:company-profile-edit:header"
-      >
-        <Button
-          variant="plain"
-          size="sm"
-          asChild
-          className="mt-0.5 shrink-0 gap-1.5 text-muted-foreground sm:mt-0"
-        >
-          <Link href="/dashboard/profile">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Edit Company Profile
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Update your company information across 4 sections
-          </p>
-        </div>
+      <div className="min-w-0">
+        <BackLink href="/dashboard/profile" className="mb-2">
+          Profile
+        </BackLink>
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          Edit Company Profile
+        </h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Update your company information across 4 sections
+        </p>
       </div>
 
       <ProfileEditContent />

@@ -67,10 +67,7 @@ export function ProfileStepper({ profile }: ProfileStepperProps) {
         className="flex flex-col"
       >
         {/* ── Step indicator ── */}
-        <div
-          className="pb-6"
-          data-tour-id="page:company-profile-edit:stepper-header"
-        >
+        <div className="pb-6">
           <StepperHeader
             steps={PROFILE_STEPPER_STEPS}
             currentStepIndex={currentStepIndex}
@@ -80,10 +77,7 @@ export function ProfileStepper({ profile }: ProfileStepperProps) {
         </div>
 
         {/* ── Step content ── */}
-        <div
-          className="rounded-2xl border border-border bg-card p-4 sm:p-6"
-          data-tour-id="page:company-profile-edit:step-form"
-        >
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
           <section className="space-y-6">{renderStep()}</section>
         </div>
 
@@ -113,11 +107,7 @@ export function ProfileStepper({ profile }: ProfileStepperProps) {
             ) : null}
 
             {!isLastStep ? (
-              <Button
-                type="button"
-                onClick={goNext}
-                data-tour-id="page:company-profile-edit:next"
-              >
+              <Button type="button" onClick={goNext}>
                 Next
               </Button>
             ) : (

@@ -12,6 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Check, FileText, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -130,15 +131,10 @@ export function MeetingReportForm({
   }
 
   return (
-    <div
-      className="rounded-[20px] bg-card p-6 shadow-[0_2px_8px] shadow-overlay/5"
-      style={{
-        fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
-      }}
-    >
+    <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
       <div className="mb-5 flex items-center gap-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-purple/10">
-          <FileText className="h-4 w-4 text-brand-purple" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-blue/10">
+          <FileText className="h-4 w-4 text-brand-blue" />
         </div>
         <h3 className="text-[15px] font-bold text-foreground">
           Meeting Report
@@ -150,7 +146,7 @@ export function MeetingReportForm({
         <div className="space-y-2">
           <Label
             htmlFor="report"
-            className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+            className="text-xs font-bold uppercase tracking-widest text-muted-foreground"
           >
             Report
           </Label>
@@ -170,7 +166,7 @@ export function MeetingReportForm({
 
         {/* Attendee Checkboxes */}
         <div className="space-y-2">
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+          <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
             Attendees
           </Label>
           <div className="flex items-start gap-2 rounded-xl border border-warning/25 bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed text-foreground">
@@ -214,7 +210,7 @@ export function MeetingReportForm({
                     className="sr-only"
                   />
                   <div
-                    className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold ${colorClass}`}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${colorClass}`}
                   >
                     {attendee.full_name.charAt(0)}
                   </div>
@@ -222,7 +218,7 @@ export function MeetingReportForm({
                     {attendee.full_name}
                   </span>
                   <span
-                    className={`ml-auto rounded-full px-2 py-1 text-[10px] font-bold ${
+                    className={`ml-auto rounded-full px-2 py-1 text-xs font-bold ${
                       canApprove
                         ? "bg-success/10 text-success"
                         : "bg-warning/10 text-warning"
@@ -251,30 +247,29 @@ export function MeetingReportForm({
         {/* Actions */}
         <div className="flex justify-end gap-3 border-t border-border pt-5">
           {existingReport?.is_report_submitted && (
-            <button
+            <Button
               type="button"
-              className="flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-2.5 text-[13px] font-bold text-destructive transition-colors hover:bg-destructive/20 disabled:opacity-50"
+              variant="plain-destructive"
               onClick={() => deleteReport.mutate()}
               disabled={deleteReport.isPending}
             >
               {deleteReport.isPending ? (
                 <Spinner className="h-4 w-4" />
               ) : (
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 />
               )}
-              Delete Report
-            </button>
+              Delete report
+            </Button>
           )}
-          <button
+          <Button
             type="submit"
             disabled={submitReport.isPending || !canSubmitFinalReport}
-            className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[13px] font-bold text-primary-foreground shadow-[0_4px_12px] shadow-brand-blue/30 transition-all hover:bg-primary/90 hover:scale-[1.01] disabled:opacity-50"
           >
             {submitReport.isPending && <Spinner className="h-4 w-4" />}
             {existingReport?.is_report_submitted
-              ? "Update Report"
-              : "Submit Report"}
-          </button>
+              ? "Update report"
+              : "Submit report"}
+          </Button>
         </div>
       </form>
     </div>

@@ -6,6 +6,7 @@ import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import {
   type ChangeOrganizationFormValues,
@@ -47,8 +48,8 @@ export function ChangeOrganizationPageClient() {
   const isLoading = changeOrganizationMutation.isPending;
 
   return (
-    <section className="flex min-h-screen items-center justify-center px-4">
-      <div className="bg-background border-muted w-full max-w-xl rounded-md border px-6 py-12 shadow-sm">
+    <section className="flex justify-center">
+      <div className="w-full max-w-xl rounded-2xl border bg-card px-6 py-10 shadow-sm">
         <div className="mb-10 text-center">
           <h1 className="text-3xl font-semibold">Change Organization</h1>
           <p className="text-muted-foreground mt-2">
@@ -57,56 +58,73 @@ export function ChangeOrganizationPageClient() {
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div className="space-y-2">
+            <Label htmlFor="organization">College</Label>
             <Controller
               control={control}
               name="organization"
               render={({ field }) => (
                 <Combobox
+                  id="organization"
+                  aria-invalid={!!errors.organization}
+                  aria-describedby={
+                    errors.organization ? "organization-error" : undefined
+                  }
                   options={colleges}
                   value={field.value}
                   onValueChange={field.onChange}
                   onSearchChange={setCollegeSearch}
                   loading={collegeSearchQuery.isFetching}
-                  placeholder="Search College"
+                  placeholder="Search for your college"
                 />
               )}
             />
             {errors.organization?.message && (
-              <p className="text-sm text-destructive">
+              <p id="organization-error" className="text-sm text-destructive">
                 {errors.organization.message}
               </p>
             )}
           </div>
           <div className="space-y-2">
+            <Label htmlFor="department">Department</Label>
             <Controller
               control={control}
               name="department"
               render={({ field }) => (
                 <Combobox
+                  id="department"
+                  aria-invalid={!!errors.department}
+                  aria-describedby={
+                    errors.department ? "department-error" : undefined
+                  }
                   options={departments}
                   value={field.value}
                   onValueChange={field.onChange}
                   onSearchChange={setDepartmentSearch}
                   loading={departmentSearchQuery.isFetching}
-                  placeholder="Search department"
+                  placeholder="Search for your department"
                 />
               )}
             />
             {errors.department?.message && (
-              <p className="text-sm text-destructive">
+              <p id="department-error" className="text-sm text-destructive">
                 {errors.department.message}
               </p>
             )}
           </div>
           <div className="space-y-2">
+            <Label htmlFor="graduation-year">Graduation year</Label>
             <Controller
               control={control}
               name="graduation_year"
               render={({ field }) => (
                 <Input
+                  id="graduation-year"
                   type="number"
-                  placeholder="Graduation Year"
-                  className="pr-10"
+                  placeholder="e.g. 2028"
+                  aria-invalid={!!errors.graduation_year}
+                  aria-describedby={
+                    errors.graduation_year ? "graduation-year-error" : undefined
+                  }
                   value={field.value ?? ""}
                   onChange={(e) =>
                     field.onChange(
@@ -118,7 +136,10 @@ export function ChangeOrganizationPageClient() {
               )}
             />
             {errors.graduation_year?.message && (
-              <p className="text-sm text-destructive">
+              <p
+                id="graduation-year-error"
+                className="text-sm text-destructive"
+              >
                 {errors.graduation_year.message}
               </p>
             )}

@@ -1,25 +1,16 @@
 "use client";
 
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  CheckCircle2,
-  Search,
-  Shield,
-  Sparkles,
-  Trophy,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Shield, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table, { type Data } from "@/components/dashboard/table/Table";
+import TableTop from "@/components/dashboard/table/TableTop";
+import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -28,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  formatDateOnly,
   TeamBadge,
   TeamFilterSelect,
   type TLeaveRequest,
@@ -42,7 +34,7 @@ export function LeaveReviewsPageClient() {
   const [teamFilter, setTeamFilter] = useState("ALL");
   const [includeFormer, setIncludeFormer] = useState(false);
   const [page, setPage] = useState(1);
-  const [perPage, _setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(10);
 
   // Review states
   const [selectedLeave, setSelectedLeave] = useState<TLeaveRequest | null>(
@@ -50,14 +42,6 @@ export function LeaveReviewsPageClient() {
   );
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [reviewNote, setReviewNote] = useState("");
-
-  const statusColorClass: Record<string, string> = {
-    ALL: "",
-    PENDING: "text-warning",
-    APPROVED: "text-success",
-    REJECTED: "text-destructive",
-    CANCELLED: "text-muted-foreground",
-  };
 
   const [sortBy, setSortBy] = useState<string | undefined>(undefined);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc" | undefined>(
@@ -149,11 +133,7 @@ export function LeaveReviewsPageClient() {
       isSortable: false,
       wrap: (data: string) => (
         <span className="text-xs font-bold text-foreground">
-          {new Date(data).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
+          {formatDateOnly(data)}
         </span>
       ),
     },
@@ -163,11 +143,7 @@ export function LeaveReviewsPageClient() {
       isSortable: false,
       wrap: (data: string) => (
         <span className="text-xs font-bold text-foreground">
-          {new Date(data).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
+          {formatDateOnly(data)}
         </span>
       ),
     },
@@ -249,62 +225,46 @@ export function LeaveReviewsPageClient() {
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Trophy className="w-10 h-10 text-warning" />
-            Leave Reviews
-          </h2>
-          <p className="text-muted-foreground mt-1 font-medium italic">
-            Evaluate and approve/reject leave requests submitted by interns.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Leave Reviews"
+        description="Approve or reject leave requests from interns."
+      />
 
-      <div className="space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="flex-1 space-y-4">
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
-              <Input
-                placeholder="Search by Name or MUID..."
-                value={searchText}
-                onChange={(e) => {
-                  setSearchText(e.target.value);
-                  setStatusFilter("ALL");
+      <div>
+        <TableTop
+          onSearchText={(text) => {
+            setSearchText(text);
+            setStatusFilter("ALL");
+            setPage(1);
+          }}
+          searchPlaceholder="Search by name or muid"
+          searchValue={searchText}
+          filters={
+            <>
+              <TeamFilterSelect
+                value={teamFilter}
+                onChange={(v) => {
+                  setTeamFilter(v);
                   setPage(1);
                 }}
-                className="pl-12 h-12 bg-card/40 border-border/40 font-bold focus:ring-primary/20 w-full max-w-xl text-sm rounded-md"
+                className="rounded-full sm:w-[160px]"
               />
-            </div>
-          </div>
-
-          <div className="w-full lg:w-auto flex flex-wrap items-center gap-4">
-            <TeamFilterSelect
-              value={teamFilter}
-              onChange={(v) => {
-                setTeamFilter(v);
-                setPage(1);
-              }}
-              className="w-48 h-12 bg-card/40 border-border/40 font-medium text-xs rounded-md"
-            />
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="leave-include-former"
-                checked={includeFormer}
-                onCheckedChange={(c) => {
-                  setIncludeFormer(c === true);
-                  setPage(1);
-                }}
-              />
-              <Label
-                htmlFor="leave-include-former"
-                className="text-xs font-bold text-muted-foreground"
-              >
-                Include former
-              </Label>
-            </div>
-            <div className="w-48">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="leave-include-former"
+                  checked={includeFormer}
+                  onCheckedChange={(c) => {
+                    setIncludeFormer(c === true);
+                    setPage(1);
+                  }}
+                />
+                <Label
+                  htmlFor="leave-include-former"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Include former
+                </Label>
+              </div>
               <Select
                 value={statusFilter}
                 onValueChange={(v) => {
@@ -314,46 +274,33 @@ export function LeaveReviewsPageClient() {
                 }}
               >
                 <SelectTrigger
-                  className={`w-full h-12 bg-card/40 border-border/40 font-medium text-xs rounded-md ${statusColorClass[statusFilter] ?? ""}`}
+                  aria-label="Status"
+                  className="rounded-full sm:w-[140px]"
                 >
-                  <SelectValue placeholder="Pending" />
+                  <SelectValue />
                 </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="bg-card font-bold border-border/60"
-                >
-                  <SelectItem value="ALL" className="text-xs">
-                    All Leaves
-                  </SelectItem>
-                  <SelectItem value="PENDING" className="text-xs text-warning">
-                    Pending
-                  </SelectItem>
-                  <SelectItem value="APPROVED" className="text-xs text-success">
-                    Approved
-                  </SelectItem>
-                  <SelectItem
-                    value="REJECTED"
-                    className="text-xs text-destructive"
-                  >
-                    Rejected
-                  </SelectItem>
-                  <SelectItem
-                    value="CANCELLED"
-                    className="text-xs text-muted-foreground"
-                  >
-                    Cancelled
-                  </SelectItem>
+                <SelectContent position="popper">
+                  <SelectItem value="ALL">All leaves</SelectItem>
+                  <SelectItem value="PENDING">Pending</SelectItem>
+                  <SelectItem value="APPROVED">Approved</SelectItem>
+                  <SelectItem value="REJECTED">Rejected</SelectItem>
+                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         <Table
           rows={rows}
           isLoading={isLoading}
           error={error}
           onRetry={() => refetch()}
+          emptyMessage={
+            searchText || statusFilter !== "ALL" || teamFilter !== "ALL"
+              ? "No leave requests match these filters."
+              : "No leave requests yet."
+          }
           page={page}
           perPage={perPage}
           columnOrder={columnOrder}
@@ -374,56 +321,23 @@ export function LeaveReviewsPageClient() {
             </Button>
           )}
         >
-          <thead>
-            <tr>
-              <th className="border-b border-border px-3.5 py-3 text-left text-xs font-semibold w-16 bg-muted/20 h-12">
-                Sl.no
-              </th>
-              {columnOrder.map((col) => (
-                <th
-                  key={col.column}
-                  className={`border-b border-border px-3.5 py-3 text-left text-xs font-semibold bg-muted/20 h-12 ${
-                    col.isSortable
-                      ? "cursor-pointer select-none hover:bg-muted/10 transition-colors"
-                      : ""
-                  }`}
-                  onClick={() => col.isSortable && handleSort(col.column)}
-                >
-                  <div className="flex items-center gap-2">
-                    <span>{col.Label}</span>
-                    {col.isSortable && (
-                      <span className="inline-flex shrink-0">
-                        {sortBy === col.column ? (
-                          sortOrder === "asc" ? (
-                            <ArrowUp className="size-3 text-brand-blue font-bold" />
-                          ) : (
-                            <ArrowDown className="size-3 text-brand-blue font-bold" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="size-3 text-muted-foreground/40" />
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </th>
-              ))}
-              <th className="border-b border-border px-3.5 py-3 text-center text-xs font-semibold w-32 bg-muted/20 h-12">
-                Action
-              </th>
-            </tr>
-          </thead>
-          <div className="p-4 border-t border-border/20">
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              perPage={perPage}
-              totalCount={totalCount}
-              handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-              handleNextClick={() =>
-                setPage((p) => Math.min(totalPages, p + 1))
-              }
-            />
-          </div>
+          <THead
+            columnOrder={columnOrder}
+            onIconClick={handleSort}
+            action
+            sort={sortBy && `${sortOrder === "desc" ? "-" : ""}${sortBy}`}
+          />
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            perPage={perPage}
+            totalCount={totalCount}
+            onPageChange={setPage}
+            onPerPageChange={(size) => {
+              setPerPage(size);
+              setPage(1);
+            }}
+          />
         </Table>
       </div>
 
@@ -435,11 +349,6 @@ export function LeaveReviewsPageClient() {
         onReviewNoteChange={setReviewNote}
         onClose={handleCloseDialog}
       />
-
-      <div className="flex items-center justify-center gap-2 text-xs font-medium text-muted-foreground/40 py-8">
-        <Sparkles className="w-3 h-3" /> Evaluation Chamber{" "}
-        <Sparkles className="w-3 h-3" />
-      </div>
     </div>
   );
 }

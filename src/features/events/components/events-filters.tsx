@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
 import { cn } from "@/lib/utils";
 import {
   EVENT_SORT_DEFAULT,
@@ -32,33 +33,13 @@ interface EventTypeOption {
   value: string;
 }
 
-// Color configuration for each cluster badge
-const CLUSTER_BADGE_STYLES: Record<string, string> = {
-  all: "bg-primary/10 text-primary border-primary/20",
-  coder: "bg-chart-2/10 text-chart-2 border-chart-2/20",
-  creative: "bg-chart-1/10 text-chart-1 border-chart-1/20",
-  maker: "bg-chart-3/10 text-chart-3 border-chart-3/20",
-  manager: "bg-chart-4/10 text-chart-4 border-chart-4/20",
-};
-
-const CLUSTER_DOT_STYLES: Record<string, string> = {
-  all: "bg-primary",
-  coder: "bg-chart-2",
-  creative: "bg-chart-1",
-  maker: "bg-chart-3",
-  manager: "bg-chart-4",
-};
-
-function getClusterBadgeStyle(value: string): string {
-  return (
-    CLUSTER_BADGE_STYLES[value.toLowerCase()] ||
-    "bg-muted text-muted-foreground border-border"
-  );
-}
-
 function getClusterDotStyle(value: string): string {
-  return CLUSTER_DOT_STYLES[value.toLowerCase()] || "bg-muted-foreground";
+  return getClusterStyle(value)?.dotClass ?? "bg-muted-foreground";
 }
+
+// Two per row on phones, a fixed width above that.
+const FILTER_CLASS =
+  "min-w-0 rounded-full max-sm:flex-1 max-sm:basis-2/5 data-[size=default]:h-10 sm:w-40";
 
 interface EventsFiltersProps {
   onSearch: (query: string) => void;
@@ -96,31 +77,29 @@ export function EventsFilters({
     clusters.find((c) => c.value === selectedCluster) ?? clusters[0];
 
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      {/* Search input — Left side */}
+    <div className="flex flex-wrap items-center gap-2">
       <SearchBar
         onSearch={onSearch}
-        placeholder="Search events..."
+        placeholder="Search events"
         size="md"
         showButton={false}
-        className="w-full md:max-w-xs md:flex-shrink-0"
+        className="w-full sm:max-w-sm"
       />
 
-      {/* Dropdowns section — Right side */}
-      <div className="flex flex-col gap-3 md:gap-4 md:flex-row md:items-center">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         {/* Cluster DropdownMenu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant="outline"
+              variant="plain"
               id="cluster-filter-trigger"
               className={cn(
-                "w-full md:w-48 h-10 rounded-full justify-between font-medium border-2 transition-all duration-200",
-                "hover:shadow-md",
-                getClusterBadgeStyle(selectedCluster),
+                FILTER_CLASS,
+                "h-10 justify-between border border-input font-normal text-foreground",
               )}
             >
-              <span className="flex items-center gap-2">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="sr-only">Cluster:</span>
                 {isLoadingClusters ? (
                   <Loader2 className="h-3 w-3 animate-spin shrink-0" />
                 ) : (
@@ -132,7 +111,9 @@ export function EventsFilters({
                   />
                 )}
                 <span className="truncate">
-                  {selectedClusterOption?.label ?? "All"}
+                  {selectedCluster === "all"
+                    ? "All clusters"
+                    : (selectedClusterOption?.label ?? "All clusters")}
                 </span>
               </span>
               <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
@@ -140,7 +121,7 @@ export function EventsFilters({
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
-            align="end"
+            align="start"
             className="w-48 p-1"
             id="cluster-filter-menu"
           >
@@ -182,8 +163,9 @@ export function EventsFilters({
         {/* Event type dropdown */}
         <Select value={selectedEventType} onValueChange={onEventTypeChange}>
           <SelectTrigger
-            className="w-full md:w-48 rounded-full"
+            className={FILTER_CLASS}
             id="event-type-filter"
+            aria-label="Event type"
           >
             <SelectValue
               placeholder={
@@ -211,7 +193,7 @@ export function EventsFilters({
         {onSortChange && (
           <Select value={sortBy} onValueChange={onSortChange}>
             <SelectTrigger
-              className="w-full md:w-44 rounded-full"
+              className={FILTER_CLASS}
               id="event-sort-filter"
               aria-label="Sort events"
             >

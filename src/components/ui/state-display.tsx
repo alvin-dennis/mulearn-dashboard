@@ -31,8 +31,6 @@ interface StateConfigEntry {
   defaultTitle: string;
   /** μLearn-aligned default supporting copy; features may override per-context. */
   defaultDescription: string;
-  /** Storyset art: its free licence requires a visible credit. */
-  storyset?: boolean;
 }
 
 /**
@@ -48,17 +46,16 @@ export const STATE_ILLUSTRATIONS = {
     src: "/images/illustrations/404.svg",
     width: 1607,
     height: 979,
-    defaultTitle: "Looks like you wandered off the path.",
+    defaultTitle: "We can't find that page",
     defaultDescription:
-      "That's how new paths are discovered. But this one doesn't exist yet.",
+      "The link may be old or mistyped. Go back to Home to keep exploring.",
   },
   "no-results": {
     src: "/images/illustrations/no-results.svg",
     width: 1536,
     height: 1024,
-    defaultTitle: "Nothing here. Yet.",
-    defaultDescription:
-      "Curiosity doesn't always find answers on the first try. Try a different path and keep exploring.",
+    defaultTitle: "No results",
+    defaultDescription: "Try a different search or clear your filters.",
   },
   "no-tasks": {
     src: "/images/illustrations/no-tasks.svg",
@@ -74,7 +71,6 @@ export const STATE_ILLUSTRATIONS = {
     height: 500,
     defaultTitle: "You don't have access to this yet",
     defaultDescription: "Ask an admin if you think you should.",
-    storyset: true,
   },
   "load-error": {
     src: "/images/illustrations/load-error.svg",
@@ -82,7 +78,6 @@ export const STATE_ILLUSTRATIONS = {
     height: 500,
     defaultTitle: "This didn't load",
     defaultDescription: "Something went wrong. Try again.",
-    storyset: true,
   },
   "no-events": {
     src: "/images/illustrations/no-events.svg",
@@ -90,7 +85,6 @@ export const STATE_ILLUSTRATIONS = {
     height: 500,
     defaultTitle: "No events yet",
     defaultDescription: "New events will appear here.",
-    storyset: true,
   },
   "no-opportunities": {
     src: "/images/illustrations/no-opportunities.svg",
@@ -98,7 +92,6 @@ export const STATE_ILLUSTRATIONS = {
     height: 500,
     defaultTitle: "No opportunities yet",
     defaultDescription: "New openings will appear here.",
-    storyset: true,
   },
   "no-notifications": {
     src: "/images/illustrations/no-notifications.svg",
@@ -106,7 +99,6 @@ export const STATE_ILLUSTRATIONS = {
     height: 500,
     defaultTitle: "No notifications yet",
     defaultDescription: "New messages will appear here.",
-    storyset: true,
   },
 } as const satisfies Record<string, StateConfigEntry>;
 
@@ -135,6 +127,8 @@ interface StateDisplayProps {
   size?: StateDisplaySize;
   /** Additional classes for the outer container (spacing, min-height, etc.). */
   className?: string;
+  /** Use "h1" when the state is the whole page. */
+  titleAs?: "h1" | "h2" | "h3";
 }
 
 export function StateDisplay({
@@ -144,6 +138,7 @@ export function StateDisplay({
   action,
   size = "md",
   className,
+  titleAs: Heading = "h2",
 }: StateDisplayProps) {
   const config: StateConfigEntry = STATE_ILLUSTRATIONS[variant];
 
@@ -164,9 +159,9 @@ export function StateDisplay({
         priority={false}
       />
       <div className="flex max-w-md flex-col gap-1">
-        <h2 className="text-lg font-semibold text-foreground sm:text-xl">
+        <Heading className="text-lg font-semibold text-foreground sm:text-xl">
           {title ?? config.defaultTitle}
-        </h2>
+        </Heading>
         <p className="text-sm text-muted-foreground">
           {description ?? config.defaultDescription}
         </p>
@@ -174,16 +169,6 @@ export function StateDisplay({
       {action ? (
         <div className="mt-2 flex flex-wrap justify-center gap-3">{action}</div>
       ) : null}
-      {config.storyset && (
-        <a
-          href="https://storyset.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-muted-foreground hover:underline"
-        >
-          Illustration by Storyset
-        </a>
-      )}
     </div>
   );
 }

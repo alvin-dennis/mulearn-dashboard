@@ -25,20 +25,20 @@ export default function CompanyError({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-[500px] flex-col items-center justify-center gap-6 p-6">
+    <div className="flex min-h-[500px] flex-col items-center justify-center gap-6">
       <div className="rounded-full bg-destructive/10 p-5 border border-destructive/20">
         <AlertTriangle className="h-10 w-10 text-destructive" />
       </div>
       <div className="text-center max-w-md">
-        <h2 className="text-xl font-semibold text-foreground">
+        <h1 className="text-xl font-semibold text-foreground">
           Something went wrong
-        </h2>
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           An unexpected error occurred in the company dashboard. This has been
           logged for investigation.
         </p>
         {process.env.NODE_ENV === "development" && error.message && (
-          <p className="mt-3 rounded-md bg-muted px-3 py-2 text-xs font-mono text-muted-foreground">
+          <p className="mt-3 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
             {error.message}
           </p>
         )}

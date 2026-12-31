@@ -6,9 +6,10 @@
  * Pre-fills the stepper with existing job data for editing.
  */
 
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import {
   CompanyStatusGuard,
@@ -52,7 +53,7 @@ export function EditJobPageClient({ jobId }: EditJobPageClientProps) {
 
   return (
     <CompanyStatusGuard>
-      <div className="space-y-6 p-1">
+      <div className="space-y-6">
         {/* Loading */}
         {isLoading && <JobDetailSkeleton />}
 
@@ -62,9 +63,9 @@ export function EditJobPageClient({ jobId }: EditJobPageClientProps) {
             <div className="rounded-full bg-destructive/10 p-4">
               <AlertTriangle className="h-8 w-8 text-destructive" />
             </div>
-            <h2 className="text-lg font-semibold text-foreground">
+            <h1 className="text-lg font-semibold text-foreground">
               Unable to load job
-            </h2>
+            </h1>
             <p className="text-sm text-muted-foreground">
               {process.env.NODE_ENV === "development" && error instanceof Error
                 ? error.message
@@ -79,23 +80,19 @@ export function EditJobPageClient({ jobId }: EditJobPageClientProps) {
         {/* Edit stepper */}
         {!isLoading && !isError && job && (
           <>
-            <div className="flex items-center gap-3">
-              <Button
-                variant="plain"
-                size="sm"
-                onClick={handleCancel}
-                className="gap-1.5 text-muted-foreground"
+            <div>
+              <BackLink
+                href={`/dashboard/company/jobs/${jobId}`}
+                className="mb-2"
               >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                  Edit Job
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  Update &ldquo;{job.title}&rdquo;
-                </p>
-              </div>
+                the job
+              </BackLink>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Edit Job
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Update &ldquo;{job.title}&rdquo;
+              </p>
             </div>
 
             <JobStepper

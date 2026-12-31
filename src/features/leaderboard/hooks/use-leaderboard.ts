@@ -35,6 +35,7 @@ export function transformStudentLeaderboardEntries(
       id,
       rank: item.rank ?? index + 1,
       name: isAnonymous ? "" : item.full_name,
+      detail: item.muid,
       karma: item.total_karma,
       link: item.muid ? `/profile/${item.muid}` : undefined,
     };
@@ -54,6 +55,7 @@ function transformCollegeLeaderboardEntries(
     id: item.id || item.code || `college-${index}`,
     rank: item.rank ?? index + 1,
     name: item.title || item.code,
+    detail: item.title ? item.code : undefined,
     karma: item.total_karma,
     link: item.id ? `/dashboard/campus/${item.id}` : undefined,
   }));

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CompanyTemplatesPageClient } from "@/features/company-jobs/components/templates/company-templates-client";
 
 export const metadata: Metadata = {
-  title: "Event Templates | μLearn",
+  title: "Event Templates",
   description: "Create and manage reusable task and event templates.",
 };
 

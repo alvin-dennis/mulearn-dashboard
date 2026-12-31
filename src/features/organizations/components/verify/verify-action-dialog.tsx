@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { formatShortDate } from "@/lib/datetime";
 import { useOrgsList } from "../../hooks/use-organizations";
 import { useVerifyOrganization } from "../../hooks/use-verification";
 import {
@@ -135,7 +136,7 @@ export function VerifyActionDialog({
             </p>
             {org.created_by_muid && (
               <p className="text-muted-foreground">
-                <span className="font-medium text-foreground">MuID:</span>{" "}
+                <span className="font-medium text-foreground">muid:</span>{" "}
                 {org.created_by_muid}
               </p>
             )}
@@ -146,8 +147,8 @@ export function VerifyActionDialog({
               </p>
             )}
             <p className="text-muted-foreground">
-              <span className="font-medium text-foreground">Submitted at:</span>{" "}
-              {new Date(org.created_at).toLocaleString()}
+              <span className="font-medium text-foreground">Submitted on:</span>{" "}
+              {formatShortDate(org.created_at)}
             </p>
           </div>
 

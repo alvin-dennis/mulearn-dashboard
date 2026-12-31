@@ -3,10 +3,10 @@
 import { Eye, Pencil, Power, PowerOff } from "lucide-react";
 import * as React from "react";
 import ReusableTable from "@/components/dashboard/table/Table";
+import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
@@ -14,13 +14,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatShortDate } from "@/lib/datetime";
 import {
   useActivateRule,
   useDeactivateRule,
@@ -78,6 +80,7 @@ export function RulesTable() {
     action: "activate" | "deactivate";
   } | null>(null);
   const [search, setSearch] = React.useState("");
+  const [sort, setSort] = React.useState<string>();
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [editingRule, setEditingRule] = React.useState<AchievementRule | null>(
     null,
@@ -85,8 +88,12 @@ export function RulesTable() {
   const [viewingRuleId, setViewingRuleId] = React.useState<string | null>(null);
 
   // Fetch single rule detail when a row is clicked for viewing
-  const { data: ruleDetail, isLoading: isDetailLoading } =
-    useSingleRule(viewingRuleId);
+  const {
+    data: ruleDetail,
+    isLoading: isDetailLoading,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useSingleRule(viewingRuleId);
 
   const handleDeactivate = () => {
     // biome-ignore lint/complexity/useOptionalChain: target is checked first for type safety
@@ -105,14 +112,19 @@ export function RulesTable() {
   };
 
   const filtered = React.useMemo(() => {
-    return rules.filter((row) => {
-      const matchText = row.achievement_name ?? row.achievement_id ?? "";
-      return (
-        matchText.toLowerCase().includes(search.toLowerCase()) ||
-        row.rule_type.toLowerCase().includes(search.toLowerCase())
-      );
-    });
-  }, [rules, search]);
+    const nameOf = (row: AchievementRule) =>
+      row.achievement_name ?? row.achievement_id ?? "";
+    const matches = rules.filter(
+      (row) =>
+        nameOf(row).toLowerCase().includes(search.toLowerCase()) ||
+        row.rule_type.toLowerCase().includes(search.toLowerCase()),
+    );
+    if (!sort) return matches;
+    const direction = sort.startsWith("-") ? -1 : 1;
+    return matches.sort(
+      (a, b) => direction * nameOf(a).localeCompare(nameOf(b)),
+    );
+  }, [rules, search, sort]);
 
   // biome-ignore lint/suspicious/noExplicitAny: ReusableTable row type is any
   const customCellRender = (column: string, row: any) => {
@@ -128,7 +140,7 @@ export function RulesTable() {
     }
     if (column === "conditions") {
       return (
-        <span className="text-xs text-muted-foreground font-mono">
+        <span className="text-xs text-muted-foreground">
           {formatConditions(row as AchievementRule)}
         </span>
       );
@@ -242,64 +254,57 @@ export function RulesTable() {
 
   return (
     <div className="space-y-4" data-testid="rules-table">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">Rules</h2>
-        <p className="text-sm text-muted-foreground">
-          Manage achievement unlock rules and conditions.
-        </p>
-      </div>
+      <PageHeader
+        title="Achievement rules"
+        description="Set what people must do to unlock each achievement."
+      />
 
-      <div className="flex items-center justify-between py-4">
-        <Input
-          placeholder="Search rules by achievement or type..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="max-w-sm"
+      <TableTop
+        onSearchText={setSearch}
+        searchPlaceholder="Search by achievement or type"
+        action={
+          <Button
+            onClick={() => {
+              setEditingRule(null);
+              setIsFormOpen(true);
+            }}
+          >
+            Create rule
+          </Button>
+        }
+      />
+
+      <ReusableTable
+        // biome-ignore lint/suspicious/noExplicitAny: generic rows type
+        rows={filtered as any}
+        isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
+        emptyMessage={
+          search ? "No rules match your search." : "No rules created yet."
+        }
+        page={1}
+        perPage={filtered.length || 10}
+        columnOrder={COLUMN_ORDER}
+        id={["id"]}
+        customCellRender={customCellRender}
+        customActionRender={customActionRender}
+      >
+        <THead
+          columnOrder={COLUMN_ORDER}
+          onIconClick={() =>
+            setSort((prev) =>
+              prev === "achievement_name"
+                ? "-achievement_name"
+                : "achievement_name",
+            )
+          }
+          action
+          sort={sort}
         />
-        <Button
-          onClick={() => {
-            setEditingRule(null);
-            setIsFormOpen(true);
-          }}
-        >
-          Create Rule
-        </Button>
-      </div>
-
-      <Card>
-        <CardContent className="pt-6">
-          <div className="w-full overflow-x-auto">
-            <div className="min-w-[800px] w-full">
-              <ReusableTable
-                // biome-ignore lint/suspicious/noExplicitAny: generic rows type
-                rows={filtered as any}
-                isLoading={isLoading}
-                error={error}
-                onRetry={() => refetch()}
-                emptyMessage={
-                  search
-                    ? "No rules match your search."
-                    : "No rules created yet."
-                }
-                page={1}
-                perPage={filtered.length || 1}
-                columnOrder={COLUMN_ORDER}
-                id={["id"]}
-                customCellRender={customCellRender}
-                customActionRender={customActionRender}
-              >
-                <THead
-                  columnOrder={COLUMN_ORDER}
-                  onIconClick={() => {}}
-                  action
-                />
-                <div />
-                <div />
-              </ReusableTable>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        <div />
+        <div />
+      </ReusableTable>
 
       <RuleFormDialog
         open={isFormOpen}
@@ -318,7 +323,7 @@ export function RulesTable() {
                 ? "Loading..."
                 : (ruleDetail?.achievement_name ?? "Rule Detail")}
             </DialogTitle>
-            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {viewingRuleId}
             </p>
           </DialogHeader>
@@ -336,12 +341,7 @@ export function RulesTable() {
                   ["Rule Type", ruleDetail.rule_type],
                   ["Version", `v${ruleDetail.version}`],
                   ["Status", ruleDetail.is_active ? "Active" : "Inactive"],
-                  [
-                    "Created",
-                    ruleDetail.created_at
-                      ? new Date(ruleDetail.created_at).toLocaleString()
-                      : "—",
-                  ],
+                  ["Created", formatShortDate(ruleDetail.created_at)],
                 ];
 
                 // Add each condition field formatted into Title Case
@@ -366,15 +366,17 @@ export function RulesTable() {
                     <dt className="w-28 shrink-0 text-muted-foreground font-medium">
                       {label}
                     </dt>
-                    <dd className="font-mono">{value}</dd>
+                    <dd>{value}</dd>
                   </div>
                 ));
               })()}
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              Failed to load rule details.
-            </p>
+            <QueryErrorState
+              title="We couldn't load this rule"
+              error={detailError}
+              onRetry={() => refetchDetail()}
+            />
           )}
         </DialogContent>
       </Dialog>
@@ -382,13 +384,11 @@ export function RulesTable() {
       <ConfirmDialog
         open={Boolean(target)}
         onOpenChange={(open) => !open && setTarget(null)}
-        title={
-          target?.action === "activate" ? "Activate Rule" : "Deactivate Rule"
-        }
+        title={`${target?.action === "activate" ? "Activate" : "Deactivate"} the rule for ${target?.rule.achievement_name ?? target?.rule.achievement_id}?`}
         description={
           target?.action === "activate"
-            ? `Activate this rule for "${target?.rule.achievement_name ?? target?.rule.achievement_id}"?`
-            : `Deactivate this rule for "${target?.rule.achievement_name ?? target?.rule.achievement_id}"? It will no longer apply to users.`
+            ? "People who meet it can get this achievement."
+            : "People can't get this achievement through this rule until you activate it again."
         }
         onConfirm={
           target?.action === "activate" ? handleActivate : handleDeactivate
@@ -398,7 +398,7 @@ export function RulesTable() {
             ? activateMutation.isPending
             : deactivateMutation.isPending
         }
-        variant={target?.action === "activate" ? undefined : "warning"}
+        variant={target?.action === "activate" ? "default" : "warning"}
         confirmLabel={target?.action === "activate" ? "Activate" : "Deactivate"}
       />
     </div>

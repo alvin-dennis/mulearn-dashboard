@@ -34,6 +34,13 @@ export function parseLevelNumber(level: string | null | undefined): number {
   return Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
 }
 
+/** Name for a 0-100 grit score, which rises and falls daily with activity. */
+export function getGritLabel(grit: number): string {
+  if (grit >= 70) return "On Fire";
+  if (grit >= 40) return "Charged Up";
+  return "Needs a Spark";
+}
+
 /**
  * Caption for a level, or undefined if there isn't one — callers pass this
  * straight to StatCard, which omits the line when it's absent.

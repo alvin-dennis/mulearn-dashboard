@@ -57,6 +57,7 @@ export {
   countdownLabel,
   formatEventDate,
   formatEventDateRange,
+  formatEventDateTime,
   formatEventTime,
   historyAction,
   historyTarget,

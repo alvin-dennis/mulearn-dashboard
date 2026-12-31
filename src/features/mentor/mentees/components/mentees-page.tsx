@@ -9,6 +9,7 @@ import THead from "@/components/dashboard/table/Thead";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMentees } from "../hooks/use-mentees";
 
 import { ParticipantHistorySheet } from "./participant-history-sheet";
@@ -94,115 +95,100 @@ export function MenteesPage({ title = "Mentees" }: { title?: string } = {}) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">{title}</h1>
-            {data && (
-              <p className="text-sm text-muted-foreground">
-                {data.totalItems} mentee{data.totalItems !== 1 ? "s" : ""}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        title={title}
+        description={
+          data && `${data.totalItems} mentee${data.totalItems !== 1 ? "s" : ""}`
+        }
+      />
 
-      <div data-tour-id="page:mentor-mentees:search">
-        <TableTop
-          onSearchText={(text) => {
-            setSearch(text);
-            setPage(1);
-          }}
-          onPerPageNumber={(n) => {
+      <TableTop
+        onSearchText={(text) => {
+          setSearch(text);
+          setPage(1);
+        }}
+        searchPlaceholder="Search mentees..."
+      />
+
+      <Table
+        rows={rows}
+        isLoading={isLoading}
+        error={error}
+        onRetry={refetch}
+        emptyMessage={
+          search ? "No mentees match your search." : "No mentees yet."
+        }
+        page={page}
+        perPage={perPage}
+        columnOrder={COLUMNS}
+        customCellRender={(column, row) => {
+          const mentee = pageItems.find((m) => rowKey(m) === row.id);
+          if (!mentee) return null;
+          if (column === "user_full_name") {
+            return (
+              <div className="flex items-center gap-2">
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="text-xs">
+                    {getInitials(mentee.user_full_name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="font-medium">{mentee.user_full_name}</p>
+                  {mentee.mu_id && (
+                    <p className="text-xs text-muted-foreground">
+                      {mentee.mu_id}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          }
+          if (column === "last_attendance_status") {
+            const status = mentee.last_attendance_status
+              ? STATUS_VARIANTS[mentee.last_attendance_status]
+              : null;
+            return status ? (
+              <Badge variant={status.variant}>{status.label}</Badge>
+            ) : (
+              <span className="text-sm text-muted-foreground">—</span>
+            );
+          }
+          if (column === "feedback") {
+            return (
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() =>
+                  openFeedback(
+                    mentee.last_session_id,
+                    `Session with ${mentee.user_full_name}`,
+                  )
+                }
+              >
+                <MessageSquarePlus className="size-3.5" />
+                Feedback
+              </Button>
+            );
+          }
+          return null;
+        }}
+      >
+        <THead columnOrder={COLUMNS} onIconClick={() => {}} action={false} />
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          perPage={perPage}
+          totalCount={mentees.length}
+          currentPageCount={pageItems.length}
+          onPageChange={setPage}
+          perPageOptions={[10, 25, 50, 100]}
+          onPerPageChange={(n) => {
             setPerPage(n);
             setPage(1);
           }}
-          CSV=""
-          perPage={perPage}
-          perPageOptions={[10, 25, 50, 100]}
-          searchPlaceholder="Search mentees..."
-          searchSize="sm"
-          searchPosition="left"
         />
-      </div>
-
-      <div data-tour-id="page:mentor-mentees:table">
-        <Table
-          rows={rows}
-          isLoading={isLoading}
-          error={error}
-          onRetry={refetch}
-          emptyMessage={
-            search ? "No mentees match your search." : "No mentees yet."
-          }
-          page={page}
-          perPage={perPage}
-          columnOrder={COLUMNS}
-          customCellRender={(column, row) => {
-            const mentee = pageItems.find((m) => rowKey(m) === row.id);
-            if (!mentee) return null;
-            if (column === "user_full_name") {
-              return (
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback className="text-xs">
-                      {getInitials(mentee.user_full_name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-medium">{mentee.user_full_name}</p>
-                    {mentee.mu_id && (
-                      <p className="text-xs text-muted-foreground">
-                        {mentee.mu_id}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            }
-            if (column === "last_attendance_status") {
-              const status = mentee.last_attendance_status
-                ? STATUS_VARIANTS[mentee.last_attendance_status]
-                : null;
-              return status ? (
-                <Badge variant={status.variant}>{status.label}</Badge>
-              ) : (
-                <span className="text-sm text-muted-foreground">—</span>
-              );
-            }
-            if (column === "feedback") {
-              return (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5"
-                  onClick={() =>
-                    openFeedback(
-                      mentee.last_session_id,
-                      `Session with ${mentee.user_full_name}`,
-                    )
-                  }
-                >
-                  <MessageSquarePlus className="size-3.5" />
-                  Feedback
-                </Button>
-              );
-            }
-            return null;
-          }}
-        >
-          <THead columnOrder={COLUMNS} onIconClick={() => {}} action={false} />
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            perPage={perPage}
-            totalCount={mentees.length}
-            currentPageCount={pageItems.length}
-            handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-            handleNextClick={() => setPage((p) => p + 1)}
-          />
-        </Table>
-      </div>
+      </Table>
 
       {/* Participant sheet — scoped to mentee's last session */}
       <ParticipantHistorySheet

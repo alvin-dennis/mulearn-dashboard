@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
@@ -17,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { useTaskReferences } from "../hooks";
 import { TaskFormSchema, type TaskFormValues } from "../schemas/tasks.schema";
 
@@ -27,6 +29,8 @@ interface TaskFormProps {
   submitLabel?: string;
   cancelLabel?: string;
   onCancel?: () => void;
+  /** Scrolls inside a Sheet, with the actions pinned to the bottom. */
+  inSheet?: boolean;
 }
 
 export default function TaskForm({
@@ -36,6 +40,7 @@ export default function TaskForm({
   submitLabel = "Submit",
   cancelLabel = "Cancel",
   onCancel,
+  inSheet = false,
 }: TaskFormProps) {
   const { data: refs, isLoading: refsLoading } = useTaskReferences();
   const [showBonus, setShowBonus] = useState(false);
@@ -107,7 +112,12 @@ export default function TaskForm({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-6 max-w-4xl mx-auto"
+      className={cn(
+        "space-y-6",
+        inSheet
+          ? "min-h-0 flex-1 scroll-pb-24 overflow-y-auto px-6 pt-4"
+          : "mx-auto max-w-4xl",
+      )}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Hashtag */}
@@ -445,11 +455,17 @@ export default function TaskForm({
 
           <div className="space-y-2">
             <Label htmlFor="bonus_time">Bonus Expiry Date & Time</Label>
-            <Input
-              id="bonus_time"
-              type="datetime-local"
-              placeholder="Select date & time"
-              {...register("bonus_time")}
+            <Controller
+              name="bonus_time"
+              control={control}
+              render={({ field }) => (
+                <CustomDateTimePicker
+                  id="bonus_time"
+                  clearable
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                />
+              )}
             />
           </div>
         </div>
@@ -477,7 +493,13 @@ export default function TaskForm({
       </div>
 
       {/* Actions */}
-      <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-6">
+      <div
+        className={cn(
+          "mt-6 flex flex-col-reverse justify-end gap-3 sm:flex-row",
+          inSheet &&
+            "sticky bottom-0 z-10 -mx-6 border-t border-border bg-background px-6 py-4",
+        )}
+      >
         {onCancel && (
           <Button
             type="button"

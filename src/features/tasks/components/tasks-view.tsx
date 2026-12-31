@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -12,7 +12,6 @@ import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
@@ -23,6 +22,19 @@ import {
 } from "../hooks";
 import type { Task } from "../schemas/tasks.schema";
 import { TaskFormDialog } from "./task-form-dialog";
+
+/** "15 Nov 2026, 02:30 pm": a deadline needs its time, not just the day. */
+function formatBonusTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export default function TasksView() {
   const router = useRouter();
@@ -179,6 +191,7 @@ export default function TasksView() {
           onClick={() => {
             setEditId(String(row.id ?? ""));
           }}
+          aria-label={`Edit ${row.title}`}
           className="h-8 w-8 p-0"
         >
           <Pencil className="size-4 text-muted-foreground" />
@@ -189,6 +202,7 @@ export default function TasksView() {
           onClick={() => {
             setDeleteId(String(row.id ?? ""));
           }}
+          aria-label={`Delete ${row.title}`}
           className="h-8 w-8 p-0"
         >
           <Trash2 className="size-4" />
@@ -201,11 +215,11 @@ export default function TasksView() {
     <Card className="border-0 bg-transparent shadow-none rounded-none">
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between px-0">
         <div>
-          <CardTitle className="text-2xl font-bold text-foreground">
-            Tasks
+          <CardTitle asChild className="text-2xl font-bold text-foreground">
+            <h1>Tasks</h1>
           </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage task configuration
+            Create, edit and remove the tasks learners earn karma from.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
@@ -254,93 +268,64 @@ export default function TasksView() {
                 setCurrentPage(1);
                 setSearchInput(val);
               }}
-              onPerPageNumber={(val) => {
-                setCurrentPage(1);
-                setPerPage(val);
-              }}
-              perPage={perPage}
-              perPageOptions={[10, 20, 50]}
-              CSV="true"
               onCsvDownload={handleCsvDownload}
               isCsvDownloading={isCsvDownloading}
               searchPlaceholder="Search tasks..."
-              searchSize="md"
-              searchPosition="left"
-              searchWrapperClassName="w-full"
-              searchFieldWrapperClassName="w-full sm:w-auto"
-              searchInputClassName="h-10 text-sm"
             />
 
-            {!isLoading && !error && rows.length === 0 ? (
-              debouncedSearch ? (
-                <StateDisplay
-                  variant="no-results"
-                  size="sm"
-                  className="rounded-2xl border border-dashed my-4"
-                  title="No matching tasks"
-                  description="No tasks match your search. Try a different keyword or clear the search."
-                />
-              ) : (
-                <StateDisplay
-                  variant="no-tasks"
-                  className="rounded-2xl border border-dashed my-4"
-                  title={
-                    activeTab === "active"
-                      ? "No active tasks configured"
-                      : "No inactive tasks configured"
-                  }
-                  description={
-                    activeTab === "active"
-                      ? "There are currently no active tasks configured in the system. Use the 'Create Task' button above to set up a new task."
-                      : "There are currently no inactive tasks configured in the system."
-                  }
-                />
-              )
-            ) : (
-              <Table
-                rows={rows}
-                isLoading={isLoading}
-                error={error}
-                onRetry={() => refetch()}
-                customCellRender={(column, row) => {
-                  if (column !== "active") return null;
+            <Table
+              rows={rows}
+              isLoading={isLoading}
+              error={error}
+              onRetry={() => refetch()}
+              emptyMessage={
+                debouncedSearch
+                  ? "No tasks match your search. Try a different word or clear the search."
+                  : activeTab === "active"
+                    ? "No active tasks yet. Create one with the button above."
+                    : "No inactive tasks."
+              }
+              customCellRender={(column, row) => {
+                if (column === "bonus_time" && row.bonus_time !== "—") {
+                  return <span>{formatBonusTime(String(row.bonus_time))}</span>;
+                }
+                if (column !== "active") return null;
 
-                  return row.active === true ? (
-                    <span className="text-success font-semibold">Active</span>
-                  ) : (
-                    <span className="text-muted-foreground">Inactive</span>
-                  );
-                }}
-                page={currentPage}
-                perPage={perPage}
+                return row.active === true ? (
+                  <span className="text-success font-semibold">Active</span>
+                ) : (
+                  <span className="text-muted-foreground">Inactive</span>
+                );
+              }}
+              page={currentPage}
+              perPage={perPage}
+              columnOrder={columns}
+              id={["id"]}
+              customActionRender={renderActions}
+            >
+              <THead
                 columnOrder={columns}
-                id={["id"]}
-                customActionRender={renderActions}
-              >
-                <THead
-                  columnOrder={columns}
-                  onIconClick={handleSortChange}
-                  action={true}
+                onIconClick={handleSortChange}
+                action={true}
+                sort={sort}
+              />
+
+              {!isLoading && (
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                  onPerPageChange={(val) => {
+                    setCurrentPage(1);
+                    setPerPage(val);
+                  }}
+                  perPage={perPage}
+                  totalCount={totalCount}
                 />
+              )}
 
-                {!isLoading && (
-                  <Pagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    handleNextClick={() =>
-                      setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                    }
-                    handlePreviousClick={() =>
-                      setCurrentPage((p) => Math.max(p - 1, 1))
-                    }
-                    perPage={perPage}
-                    totalCount={totalCount}
-                  />
-                )}
-
-                <Blank />
-              </Table>
-            )}
+              <Blank />
+            </Table>
           </TabsContent>
         </Tabs>
       </CardContent>
@@ -351,8 +336,8 @@ export default function TasksView() {
         onOpenChange={(open) => {
           if (!open) setDeleteId(null);
         }}
-        title="Delete Task"
-        description="Are you sure you want to delete this task? This action cannot be undone."
+        title={`Delete ${rows.find((row) => row.id === deleteId)?.title ?? "this task"}?`}
+        description="Learners can no longer submit it for karma. This can't be undone."
         onConfirm={handleDeleteConfirm}
         isPending={deleteMutation.isPending}
         variant="destructive"

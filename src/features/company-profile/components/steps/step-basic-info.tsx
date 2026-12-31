@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCompanyProfile } from "@/features/company-jobs/hooks/use-company-profile";
 import type { ProfileEditFormValues } from "../../schemas";
+import { FieldLabel } from "./field-label";
 
 const COMPANY_SIZE_OPTIONS = [
   { value: "1-10", label: "1–10 employees" },
@@ -39,10 +40,10 @@ export function StepBasicInfo() {
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-1 sm:col-span-2">
-          <p className="text-sm font-medium text-foreground">
-            Company Name <span className="text-destructive">*</span>
-          </p>
+          <FieldLabel htmlFor="company-name">Company Name</FieldLabel>
           <Input
+            id="company-name"
+            aria-invalid={!!errors.name}
             {...register("name")}
             className="rounded-xl border-border bg-background"
             placeholder="e.g. Acme Corporation"
@@ -59,10 +60,10 @@ export function StepBasicInfo() {
         )}
 
         <div className="space-y-1 sm:col-span-2">
-          <p className="text-sm font-medium text-foreground">
-            Description <span className="text-destructive">*</span>
-          </p>
+          <FieldLabel htmlFor="company-description">Description</FieldLabel>
           <Textarea
+            id="company-description"
+            aria-invalid={!!errors.description}
             {...register("description")}
             className="rounded-xl border-border bg-background"
             placeholder="Describe your company, mission, and what you do..."
@@ -76,10 +77,11 @@ export function StepBasicInfo() {
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">
+          <FieldLabel htmlFor="company-industry" optional>
             Industry / Sector
-          </p>
+          </FieldLabel>
           <Input
+            id="company-industry"
             {...register("industry_sector")}
             className="rounded-xl border-border bg-background"
             placeholder="e.g. Software, FinTech, EdTech"
@@ -87,8 +89,11 @@ export function StepBasicInfo() {
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">Company Size</p>
+          <FieldLabel htmlFor="company-size" optional>
+            Company Size
+          </FieldLabel>
           <select
+            id="company-size"
             className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
             value={watch("company_size") ?? ""}
             onChange={(e) =>
@@ -107,8 +112,12 @@ export function StepBasicInfo() {
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">Founded Year</p>
+          <FieldLabel htmlFor="company-founded-year" optional>
+            Founded Year
+          </FieldLabel>
           <Input
+            id="company-founded-year"
+            aria-invalid={!!errors.founded_year}
             type="number"
             className="rounded-xl border-border bg-background"
             placeholder={`e.g. ${new Date().getFullYear() - 5}`}
@@ -128,8 +137,11 @@ export function StepBasicInfo() {
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">Location</p>
+          <FieldLabel htmlFor="company-location" optional>
+            Location
+          </FieldLabel>
           <Input
+            id="company-location"
             {...register("location")}
             className="rounded-xl border-border bg-background"
             placeholder="e.g. Kochi, Kerala, India"

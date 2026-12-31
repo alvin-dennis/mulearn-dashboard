@@ -1,6 +1,7 @@
 import { BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import type {
   CampusFunnelStage,
   CampusMemberFunnelData,
@@ -68,9 +69,7 @@ export function MemberFunnelCard({
       </CardHeader>
       <CardContent className="px-5 pb-5 pt-0">
         {campusLabel && (
-          <p className="mb-4 text-[11px] text-muted-foreground">
-            {campusLabel}
-          </p>
+          <p className="mb-4 text-xs text-muted-foreground">{campusLabel}</p>
         )}
         {isLoading ? (
           <div className="space-y-4">
@@ -82,9 +81,18 @@ export function MemberFunnelCard({
               </div>
             ))}
           </div>
+        ) : !funnelData?.stages.length ? (
+          <StateDisplay
+            variant="no-results"
+            size="sm"
+            titleAs="h3"
+            className="py-4"
+            title="No members yet"
+            description="Once students join your campus, this shows how far they get."
+          />
         ) : (
           <div className="space-y-4">
-            {(funnelData?.stages ?? []).map((stage, idx) => (
+            {funnelData.stages.map((stage, idx) => (
               <FunnelRow
                 key={stage.key}
                 stage={stage}

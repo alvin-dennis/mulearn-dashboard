@@ -1,18 +1,11 @@
 "use client";
-import {
-  ChevronDown,
-  ChevronUp,
-  FlaskConical,
-  Loader2,
-  Search,
-  X,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, FlaskConical, Loader2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -24,10 +17,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getApiResponseError } from "@/hooks/use-get-error";
-import { useSearch } from "@/hooks/use-search";
+import type { UserResult } from "@/hooks/use-search";
 import { debugAchievement } from "../api";
 import { useSimulation } from "../hooks/use-achievements";
 import type { DebugResponseData, SimulationResult } from "../schemas";
+import { UserPicker } from "./user-picker";
 
 type SimStatus = "eligible" | "claimed" | "in-progress" | "locked";
 
@@ -218,7 +212,7 @@ function SimulationResultRow({
         <div className="mt-4 pt-3 border-t space-y-4 text-xs">
           {/* IG Karma */}
           <div className="space-y-1.5">
-            <h4 className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">
+            <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground">
               Interest Group Karma
             </h4>
             {debugData.user_data.ig_karma.length === 0 ? (
@@ -245,7 +239,7 @@ function SimulationResultRow({
                         key={ig.ig_id || idx}
                         className="h-7 hover:bg-transparent"
                       >
-                        <TableCell className="font-mono py-1 truncate max-w-[150px]">
+                        <TableCell className="py-1 truncate max-w-[150px]">
                           {ig.ig_id}
                         </TableCell>
                         <TableCell className="py-1 text-right font-medium">
@@ -264,7 +258,7 @@ function SimulationResultRow({
 
           {/* Streaks */}
           <div className="space-y-1.5">
-            <h4 className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">
+            <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground">
               Daily Streaks
             </h4>
             {debugData.user_data.streaks.length === 0 ? (
@@ -310,7 +304,7 @@ function SimulationResultRow({
 
           {/* Skill Progress */}
           <div className="space-y-1.5">
-            <h4 className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">
+            <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground">
               Skill Progress
             </h4>
             {debugData.user_data.skill_progress.length === 0 ? (
@@ -337,7 +331,7 @@ function SimulationResultRow({
                         key={sk.skill_id || idx}
                         className="h-7 hover:bg-transparent"
                       >
-                        <TableCell className="font-mono py-1 truncate max-w-[150px]">
+                        <TableCell className="py-1 truncate max-w-[150px]">
                           {sk.skill_id}
                         </TableCell>
                         <TableCell className="py-1 text-right font-medium">
@@ -359,174 +353,43 @@ function SimulationResultRow({
   );
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(" ").filter(Boolean);
-  if (parts.length === 0) return "U";
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
-
 export function SimulationPanel() {
-  const [open, setOpen] = React.useState(false);
-  const [query, setQuery] = React.useState("");
-  const [selectedUser, setSelectedUser] = React.useState<{
-    muid: string;
-    name: string;
-    profile_pic?: string | null;
-  } | null>(null);
-  const muid = selectedUser?.muid || "";
-  const [activeMuid, setActiveMuid] = React.useState("");
-
-  const {
-    results,
-    isLoading: isSearching,
-    handleSearch,
-    clearResults,
-  } = useSearch();
+  const [selectedUser, setSelectedUser] = React.useState<UserResult | null>(
+    null,
+  );
+  const activeMuid = selectedUser?.muid ?? "";
 
   const {
     data: results_sim = [],
     isLoading,
     isFetching,
+    error,
+    refetch,
   } = useSimulation(activeMuid);
-
-  const handleSimulate = React.useCallback(() => {
-    if (muid.trim()) setActiveMuid(muid.trim());
-  }, [muid]);
 
   return (
     <div className="space-y-6" data-testid="simulation-panel">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">
-          Simulate Achievements
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Test achievement eligibility for any user by MUID.
-        </p>
-      </div>
+      <PageHeader
+        title="Simulate achievements"
+        description="Pick someone to see which achievements they can get."
+      />
 
-      <div className="flex items-end gap-3 max-w-md">
-        <div className="flex-1 space-y-1.5 relative">
-          {!selectedUser ? (
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
-              <Input
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  handleSearch(e.target.value);
-                  setOpen(e.target.value.length >= 2);
-                }}
-                onFocus={() => {
-                  if (query.length >= 2) setOpen(true);
-                }}
-                onBlur={() => setTimeout(() => setOpen(false), 150)}
-                placeholder="Search user by MuID"
-                className="pl-11 h-11 bg-background/50 border-border/50 font-medium rounded-xl focus-visible:ring-brand-blue transition-all duration-200"
-              />
-              {open && (
-                <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-border bg-popover p-1 shadow-md">
-                  {isSearching && (
-                    <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
-                      <Loader2 className="size-3.5 animate-spin" /> Searching…
-                    </div>
-                  )}
-                  {!isSearching && results.length === 0 && (
-                    <p className="px-3 py-2 text-sm text-muted-foreground">
-                      No users found.
-                    </p>
-                  )}
-                  {!isSearching &&
-                    results.map((user) => (
-                      <button
-                        key={user.id}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setSelectedUser({
-                            muid: user.muid,
-                            name: user.full_name,
-                            profile_pic: user.profile_pic,
-                          });
-                          setActiveMuid(user.muid); // Run simulation automatically
-                          setQuery("");
-                          clearResults();
-                          setOpen(false);
-                        }}
-                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-muted/60 transition-colors"
-                      >
-                        <Avatar className="size-8 shrink-0">
-                          <AvatarImage src={user.profile_pic ?? undefined} />
-                          <AvatarFallback>
-                            {getInitials(user.full_name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
-                            {user.full_name}
-                          </p>
-                          <p className="font-mono text-xs text-muted-foreground">
-                            {user.muid}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3">
-              <Avatar className="size-9 shrink-0">
-                <AvatarImage src={selectedUser.profile_pic ?? undefined} />
-                <AvatarFallback>
-                  {getInitials(selectedUser.name)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">
-                  {selectedUser.name}
-                </p>
-                <p className="font-mono text-xs text-muted-foreground">
-                  {selectedUser.muid}
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-                onClick={() => {
-                  setSelectedUser(null);
-                  setActiveMuid("");
-                  setQuery("");
-                }}
-              >
-                <X className="size-4" />
-                <span className="sr-only">Clear user selection</span>
-              </Button>
-            </div>
-          )}
-        </div>
-        {!selectedUser && (
-          <Button
-            onClick={handleSimulate}
-            disabled={!muid.trim() || isLoading || isFetching}
-            className="h-11 px-6"
-            data-testid="simulation-run-btn"
-          >
-            {isLoading || isFetching ? "Running..." : "Simulate"}
-          </Button>
-        )}
+      <div className="max-w-md">
+        <UserPicker
+          label="Person"
+          user={selectedUser}
+          onUserChange={setSelectedUser}
+        />
       </div>
 
       {!activeMuid && (
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center border border-dashed rounded-3xl bg-muted/10 space-y-3 mt-6">
           <FlaskConical className="size-12 text-muted-foreground/60" />
-          <h3 className="text-lg font-semibold text-foreground">
-            Simulate Achievement Eligibility
-          </h3>
+          <h2 className="text-lg font-semibold text-foreground">
+            No one picked yet
+          </h2>
           <p className="text-sm text-muted-foreground max-w-sm">
-            Enter a MuID above to check which achievements a user is eligible
-            for
+            The check runs as soon as you pick someone above.
           </p>
         </div>
       )}
@@ -542,15 +405,24 @@ export function SimulationPanel() {
                 ))}
               </div>
             )}
+            {!isLoading && !isFetching && error && (
+              <QueryErrorState
+                title="We couldn't run the simulation"
+                error={error}
+                onRetry={() => refetch()}
+              />
+            )}
             {!isLoading &&
               !isFetching &&
+              !error &&
               (!Array.isArray(results_sim) || results_sim.length === 0) && (
                 <p className="text-sm text-muted-foreground">
-                  No results for this user.
+                  There are no achievements to check for this person.
                 </p>
               )}
             {!isLoading &&
               !isFetching &&
+              !error &&
               Array.isArray(results_sim) &&
               results_sim.map((result) => (
                 <SimulationResultRow

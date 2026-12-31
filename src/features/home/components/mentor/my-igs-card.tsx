@@ -2,8 +2,11 @@
 
 import { Users } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import { useTaskIgDropdown } from "@/features/mentor/tasks/hooks/use-mentor-tasks";
 
 const _no403Retry = (failureCount: number, error: unknown) => {
@@ -17,7 +20,7 @@ const _no403Retry = (failureCount: number, error: unknown) => {
 };
 
 export function MyIgsCard() {
-  const { data: igRoles, isLoading, isError } = useTaskIgDropdown();
+  const { data: igRoles, isLoading, error, refetch } = useTaskIgDropdown();
 
   return (
     <Card className="rounded-2xl border bg-card shadow-sm">
@@ -38,18 +41,26 @@ export function MyIgsCard() {
             <Skeleton className="h-6 w-16 rounded-full" />
             <Skeleton className="h-6 w-24 rounded-full" />
           </div>
-        ) : isError ? (
-          <p className="text-sm text-muted-foreground">Could not load IGs.</p>
+        ) : error ? (
+          <QueryErrorState
+            title="Couldn't load your interest groups"
+            error={error}
+            onRetry={() => refetch()}
+          />
         ) : !igRoles || igRoles.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No IGs linked yet.{" "}
-            <Link
-              href="/dashboard/mentor"
-              className="underline hover:text-foreground transition-colors"
-            >
-              Update your preferred IGs.
-            </Link>
-          </p>
+          <StateDisplay
+            variant="no-results"
+            size="sm"
+            titleAs="h3"
+            className="py-4"
+            title="No interest groups linked yet"
+            description="Groups you mentor show up here."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href="/dashboard/mentor">Update preferred groups</Link>
+              </Button>
+            }
+          />
         ) : (
           <div className="flex flex-wrap gap-2">
             {igRoles.map((r) => (

@@ -113,7 +113,7 @@ export function ProblemStatementsTable({
               >
                 <RowActionButton
                   icon={Eye}
-                  label="View details"
+                  label={`View ${statement.title}`}
                   onClick={() => onView(statement)}
                 />
               </TableCell>

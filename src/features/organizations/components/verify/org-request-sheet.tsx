@@ -121,7 +121,7 @@ export function OrgRequestSheet({
               />
               <DetailRow
                 icon={<Hash className="h-4 w-4" />}
-                label="MuID"
+                label="muid"
                 value={org.created_by_muid}
               />
               <DetailRow

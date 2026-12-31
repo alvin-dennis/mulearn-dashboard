@@ -1,8 +1,12 @@
 "use client";
 
 import { CalendarClock, Users } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TicketCard } from "@/components/ui/ticket-card";
 import {
+  formatDate,
   formatDeadline,
   markdownToPlainText,
   participantCount,
@@ -32,15 +36,28 @@ export function ProblemStatementCardComponent({
 }: ProblemStatementCardProps) {
   const participants = participantCount(statement.interaction_counts);
   const extraSkills = statement.skills.length - 2;
+  const href = isManageView
+    ? `/dashboard/manage-problem-statements/${statement.id}`
+    : `/dashboard/problem-statements/${statement.id}`;
 
   return (
-    <button
-      type="button"
-      onClick={() => onView(statement)}
-      className="group flex h-full w-full flex-col rounded-2xl border border-border bg-card p-5 text-left transition-all duration-200 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5"
+    <TicketCard
+      date={statement.deadline}
+      caption="deadline"
+      emptyLabel="No"
+      isMuted={!statement.is_open}
+      // The title's link covers the card; the buttons sit above it.
+      className="relative transition-colors focus-within:border-brand-blue hover:border-brand-blue/50"
     >
-      <div className="flex w-full items-start justify-between gap-3">
-        <ProblemStatementCompany company={statement.company} />
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="min-w-0 text-base leading-snug font-semibold text-foreground wrap-anywhere">
+          <Link
+            href={href}
+            className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+          >
+            {statement.title}
+          </Link>
+        </h2>
         <ProblemStatementStatusBadges
           statement={statement}
           isManageView={isManageView}
@@ -48,10 +65,23 @@ export function ProblemStatementCardComponent({
         />
       </div>
 
-      <h3 className="mt-3 line-clamp-2 text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
-        {statement.title}
-      </h3>
-      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+        <ProblemStatementCompany company={statement.company} />
+        <span className="flex items-center gap-1">
+          <Users className="size-3.5" aria-hidden="true" />
+          {pluralize(participants, "participant")}
+        </span>
+        {statement.deadline && (
+          <span className="flex items-center gap-1">
+            <CalendarClock className="size-3.5" aria-hidden="true" />
+            {statement.is_open
+              ? formatDeadline(statement.deadline)
+              : formatDate(statement.deadline)}
+          </span>
+        )}
+      </div>
+
+      <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground wrap-anywhere">
         {markdownToPlainText(statement.description)}
       </p>
 
@@ -61,10 +91,10 @@ export function ProblemStatementCardComponent({
             ? statement.on_behalf_of
             : creatorAsOnBehalfOf(statement.creator)
         }
-        className="mt-3 w-full text-xs"
+        className="w-full text-xs"
       />
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         <Badge>{statement.category}</Badge>
         {statement.skills.slice(0, 2).map((skill) => (
           <Badge key={skill} variant="secondary">
@@ -74,18 +104,19 @@ export function ProblemStatementCardComponent({
         {extraSkills > 0 && <Badge variant="secondary">+{extraSkills}</Badge>}
       </div>
 
-      <div className="mt-auto w-full pt-4">
-        <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <Users className="size-3.5" />
-            {pluralize(participants, "participant")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CalendarClock className="size-3.5" />
-            {formatDeadline(statement.deadline)}
-          </span>
+      {!isManageView && (
+        <div className="mt-auto pt-1">
+          <Button
+            variant="outline"
+            size="sm"
+            className="relative z-10"
+            aria-label={`Preview ${statement.title}`}
+            onClick={() => onView(statement)}
+          >
+            Preview
+          </Button>
         </div>
-      </div>
-    </button>
+      )}
+    </TicketCard>
   );
 }

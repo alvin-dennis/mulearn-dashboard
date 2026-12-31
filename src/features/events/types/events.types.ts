@@ -263,7 +263,7 @@ export interface LinkedTask {
   description: string;
   hashtag: string | null;
   karma: number;
-  bonus_time: number;
+  bonus_time: string | null;
   bonus_karma: number;
   active: boolean;
   ig: MinimalIG;

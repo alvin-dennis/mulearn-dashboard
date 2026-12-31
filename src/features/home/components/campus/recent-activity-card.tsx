@@ -1,6 +1,7 @@
 import { CheckCircle2, CirclePlus, UserPlus, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import type { CampusRecentActivityItem } from "../../schemas/home.schema";
 
 type Props = {
@@ -53,9 +54,18 @@ export function RecentActivityCard({ items, isLoading }: Props) {
               </div>
             ))}
           </div>
+        ) : !items || items.length === 0 ? (
+          <StateDisplay
+            variant="no-results"
+            size="sm"
+            titleAs="h3"
+            className="py-4"
+            title="No recent activity"
+            description="New members, circles and level-ups on your campus show up here."
+          />
         ) : (
           <div className="space-y-0">
-            {(items ?? []).map((item) => {
+            {items.map((item) => {
               const meta = TYPE_META[item.type] ?? DEFAULT_META;
               const Icon = meta.icon;
               return (
@@ -65,7 +75,7 @@ export function RecentActivityCard({ items, isLoading }: Props) {
                 >
                   <Icon className={`mt-0.5 size-4 shrink-0 ${meta.color}`} />
                   <p className="flex-1 text-sm text-foreground">{item.title}</p>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                  <span className="shrink-0 text-xs text-muted-foreground">
                     {timeAgo(item.created_at)}
                   </span>
                 </div>

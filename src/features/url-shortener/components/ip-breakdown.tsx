@@ -39,7 +39,7 @@ export function IpBreakdown({ data }: IpBreakdownProps) {
         <TableBody>
           {entries.map(([ip, count]) => (
             <TableRow key={ip}>
-              <TableCell className="font-mono text-sm py-2">{ip}</TableCell>
+              <TableCell className="tabular-nums text-sm py-2">{ip}</TableCell>
               <TableCell className="py-2">{count}</TableCell>
               <TableCell className="py-2">
                 <div className="flex items-center gap-2">

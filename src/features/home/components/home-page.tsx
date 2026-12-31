@@ -57,13 +57,17 @@ function DualRoleToggle({
   const campusLabel = isEnabler ? "Enabler" : "Campus Lead";
 
   return (
-    <div className="flex items-center gap-1 rounded-xl border bg-muted p-1 w-fit">
+    <fieldset
+      aria-label="Home view"
+      className="flex w-fit items-center gap-1 rounded-full border bg-muted p-1"
+    >
       {(["student", "campus"] as const).map((v) => (
         <button
           key={v}
           type="button"
+          aria-pressed={view === v}
           onClick={() => onChange(v)}
-          className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+          className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
             view === v
               ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground"
@@ -72,7 +76,7 @@ function DualRoleToggle({
           {v === "student" ? studentLabel : campusLabel}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }
 

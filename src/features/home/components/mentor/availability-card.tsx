@@ -42,7 +42,7 @@ export function AvailabilityCard({ expertise, isLoading }: Props) {
             <p className="text-sm font-semibold text-foreground">
               Available for mentoring
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {available ? "Accepting new mentees" : "Not accepting requests"}
             </p>
           </div>
@@ -66,7 +66,7 @@ export function AvailabilityCard({ expertise, isLoading }: Props) {
         </div>
 
         <div>
-          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="mb-2.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Expertise
           </p>
           {isLoading ? (

@@ -40,8 +40,8 @@ const CARDS = [
 ] as const;
 
 export function MentorStatCards({ statCards, isLoading }: Props) {
-  function get(key: (typeof CARDS)[number]["key"]): number {
-    return statCards.find((c) => c.key === key)?.value ?? 0;
+  function get(key: (typeof CARDS)[number]["key"]): number | undefined {
+    return statCards.find((c) => c.key === key)?.value;
   }
 
   return (
@@ -61,11 +61,14 @@ export function MentorStatCards({ statCards, isLoading }: Props) {
           );
         }
 
+        const value = get(card.key);
+        if (value === undefined) return null;
+
         return (
           <StatCard
             key={card.key}
             title={card.label}
-            value={get(card.key)}
+            value={value}
             icon={<Icon className="size-5" />}
             accent={card.accent}
             description={card.description}

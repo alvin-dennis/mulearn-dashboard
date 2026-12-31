@@ -105,22 +105,35 @@ export function MentorHome() {
       />
     ) : null;
 
-  const { data: personalAnalytics } = useMentorPersonalAnalytics(
-    onboardingState === "verified",
-  );
+  const { data: personalAnalytics, isLoading: analyticsLoading } =
+    useMentorPersonalAnalytics(onboardingState === "verified");
 
   const {
     data: overview,
     isLoading: overviewLoading,
     error: overviewError,
+    refetch: refetchOverview,
   } = useMentorOverview();
 
-  const { data: scheduledSessions, isLoading: sessionsLoading } =
-    useMentorSessions("SCHEDULED");
-  const { data: pendingSessions } = useMentorSessions("PENDING");
+  const {
+    data: scheduledSessions,
+    isLoading: sessionsLoading,
+    error: scheduledError,
+    refetch: refetchScheduled,
+  } = useMentorSessions("SCHEDULED");
+  const {
+    data: pendingSessions,
+    isLoading: pendingLoading,
+    error: pendingError,
+    refetch: refetchPending,
+  } = useMentorSessions("PENDING");
 
-  const { data: serverSchedule, isLoading: schedLoading } =
-    useAvailabilitySlots();
+  const {
+    data: serverSchedule,
+    isLoading: schedLoading,
+    error: scheduleError,
+    refetch: refetchSchedule,
+  } = useAvailabilitySlots();
   const { mutate: saveSchedule, isPending: isSaving } =
     useCreateAvailabilitySlots();
   const [calendarMonth, setCalendarMonth] = useState(new Date());
@@ -163,6 +176,7 @@ export function MentorHome() {
   if (onboardingState === "not_applied") {
     return (
       <div className="mx-auto max-w-2xl py-8">
+        <h1 className="sr-only">Apply to become a mentor</h1>
         <MentorOnboardingForm prefillData={prefillData} />
       </div>
     );
@@ -176,9 +190,9 @@ export function MentorHome() {
         <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
           <div>
-            <p className="font-semibold">
+            <h1 className="font-semibold">
               Your mentor application was not approved.
-            </p>
+            </h1>
             {rejectionReason && (
               <p className="mt-0.5 text-destructive/90">
                 <span className="font-medium">Reason: </span>
@@ -222,11 +236,11 @@ export function MentorHome() {
         >
           <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div>
-            <p className="text-sm font-semibold text-destructive">
+            <h1 className="text-sm font-semibold text-destructive">
               Your mentor account is deactivated. Contact an administrator.
-            </p>
+            </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              You can keep using muLearn as a learner in the meantime.
+              You can keep using µLearn as a learner in the meantime.
             </p>
           </div>
         </div>
@@ -248,6 +262,17 @@ export function MentorHome() {
     );
   }
 
+  // A failed load says nothing about verification, so don't guess "pending".
+  if (overviewError && !overview) {
+    return (
+      <QueryErrorState
+        title="Couldn't load your mentor dashboard"
+        error={overviewError}
+        onRetry={() => refetchOverview()}
+      />
+    );
+  }
+
   // If scopes is empty the mentor is not yet verified
   const isVerified = (overview?.scopes.length ?? 0) > 0;
 
@@ -258,9 +283,11 @@ export function MentorHome() {
       <div className="mx-auto max-w-2xl py-8 space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-warning" />
-              Application submitted
+            <CardTitle asChild className="flex items-center gap-2">
+              <h1>
+                <Clock className="h-5 w-5 text-warning" />
+                Application submitted
+              </h1>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-muted-foreground">
@@ -284,7 +311,7 @@ export function MentorHome() {
             )}
             <p>
               A platform admin reviews it next — you&apos;ll be notified once a
-              decision is made. You can keep using μLearn as a learner in the
+              decision is made. You can keep using µLearn as a learner in the
               meantime.
             </p>
 
@@ -374,16 +401,23 @@ export function MentorHome() {
       delta_type: "neutral" as const,
       period: "all_time",
     },
-    {
-      key: "volunteer_hours",
-      label: "Hours Mentored",
-      // Logged session time from the backend (hours, 2 dp). `profile.hours`
-      // is the mentor's weekly-availability range, not time mentored.
-      value: Math.round((personalAnalytics?.hours_contributed ?? 0) * 10) / 10,
-      delta: 0,
-      delta_type: "neutral" as const,
-      period: "all_time",
-    },
+    // Left out when the analytics didn't load, so it never reads "0 hours".
+    ...(personalAnalytics
+      ? [
+          {
+            key: "volunteer_hours",
+            label: "Hours Mentored",
+            // Logged session time from the backend (hours, 2 dp).
+            // `profile.hours` is the mentor's weekly-availability range, not
+            // time mentored.
+            value:
+              Math.round((personalAnalytics.hours_contributed ?? 0) * 10) / 10,
+            delta: 0,
+            delta_type: "neutral" as const,
+            period: "all_time",
+          },
+        ]
+      : []),
     {
       key: "sessions_conducted",
       label: "Sessions Done",
@@ -437,6 +471,7 @@ export function MentorHome() {
     <div className="space-y-5">
       <MentorHeroCard
         nextSession={nextSessionForHero}
+        sessionsKnown={!!scheduledSessions}
         isVerified={isVerified}
       />
 
@@ -456,17 +491,21 @@ export function MentorHome() {
 
       <MentorStatCards
         statCards={statCards}
-        isLoading={overviewLoading || sessionsLoading}
+        isLoading={overviewLoading || analyticsLoading}
       />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <UpcomingSessionsCard
           sessions={upcomingSessions}
           isLoading={sessionsLoading}
+          error={scheduledSessions ? undefined : scheduledError}
+          onRetry={() => refetchScheduled()}
         />
         <SessionRequestsCard
           sessions={pendingGlobalSessions}
-          isLoading={sessionsLoading}
+          isLoading={pendingLoading}
+          error={pendingSessions ? undefined : pendingError}
+          onRetry={() => refetchPending()}
         />
       </div>
 
@@ -496,7 +535,7 @@ export function MentorHome() {
                     <p className="text-2xl font-bold text-warning">
                       {pendingReviews}
                     </p>
-                    <p className="text-[11px] text-muted-foreground uppercase tracking-wide">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">
                       Pending
                     </p>
                   </div>
@@ -526,7 +565,7 @@ export function MentorHome() {
               <CardTitle className="text-base font-bold text-foreground">
                 Weekly Availability
               </CardTitle>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Set the hours you&apos;re open for sessions each week
               </p>
             </div>
@@ -572,6 +611,13 @@ export function MentorHome() {
                 ),
               )}
             </div>
+          ) : scheduleError && !serverSchedule ? (
+            // An empty picker here could be saved over the real schedule.
+            <QueryErrorState
+              title="Couldn't load your availability"
+              error={scheduleError}
+              onRetry={() => refetchSchedule()}
+            />
           ) : (
             <>
               <AvailabilitySlotPicker

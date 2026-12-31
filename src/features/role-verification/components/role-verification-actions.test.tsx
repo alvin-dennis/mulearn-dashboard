@@ -58,7 +58,7 @@ describe("Enabler tab — row actions", () => {
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(
       within(screen.getByTestId("confirm-dialog")).getByRole("button", {
-        name: "Reject & Delete",
+        name: "Reject and delete",
       }),
     );
     expect(remove).toHaveBeenCalledWith(item.id, expect.anything());

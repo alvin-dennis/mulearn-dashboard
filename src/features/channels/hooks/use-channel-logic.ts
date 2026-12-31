@@ -14,7 +14,7 @@ import {
 } from "./index";
 
 const EMPTY_CREATE: CreateChannelInput = { name: "", discord_id: "" };
-const EMPTY_EDIT: UpdateChannelInput = { name: "", discord_id: "" };
+const EMPTY_EDIT: UpdateChannelInput = { id: "", name: "", discord_id: "" };
 
 export function useChannelLogic() {
   // ── Pagination / filter state ──────────────────────────────
@@ -107,7 +107,7 @@ export function useChannelLogic() {
   }, []);
 
   const handleEditClick = useCallback((row: ChannelData) => {
-    setEditForm({ name: row.name, discord_id: row.discord_id });
+    setEditForm({ id: row.id, name: row.name, discord_id: row.discord_id });
     setOpenEdit(true);
   }, []);
 

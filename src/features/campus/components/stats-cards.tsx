@@ -9,7 +9,7 @@ export const StatsCards = ({ info }: { info: CampusInfo }) => {
         title="Total Karma"
         value={info.total_karma.toLocaleString()}
         description="accumulated over time"
-        accent="chart-4"
+        accent="chart-1"
         icon={<Zap className="size-5" />}
       />
       <StatCard
@@ -23,14 +23,14 @@ export const StatsCards = ({ info }: { info: CampusInfo }) => {
         title="Total Members"
         value={info.total_members}
         description="registered on µLearn"
-        accent="chart-2"
+        accent="chart-1"
         icon={<Users className="size-5" />}
       />
       <StatCard
         title="Active Members"
         value={info.active_members}
         description="active in last 30 days"
-        accent="chart-3"
+        accent="chart-1"
         icon={<Activity className="size-5" />}
       />
     </div>

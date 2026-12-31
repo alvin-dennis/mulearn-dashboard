@@ -146,13 +146,7 @@ function TaskListTableContent() {
     <>
       <TableTop
         onSearchText={handleSearch}
-        onPerPageNumber={handlePerPageChange}
-        perPage={perPage}
-        perPageOptions={[5, 10, 20, 50]}
-        CSV=""
-        searchPlaceholder="Search by user, task, status, or link…"
-        searchSize="md"
-        searchPosition="right"
+        searchPlaceholder="Search this page by user, task or status"
       />
       <Table
         rows={rows}
@@ -160,7 +154,9 @@ function TaskListTableContent() {
         error={error}
         onRetry={() => refetch()}
         emptyMessage={
-          search.trim() ? "No tasks on this page match your search." : undefined
+          search.trim()
+            ? "No tasks on this page match your search."
+            : "No tasks have been submitted on Discord yet."
         }
         page={currentPage}
         perPage={perPage}
@@ -171,20 +167,16 @@ function TaskListTableContent() {
           columnOrder={COLUMN_ORDER}
           onIconClick={handleSortChange}
           action={false}
-          thClassName="text-xl"
-          slNoClassName="w-1/5"
+          sort={sortBy}
         />
         <div>
           {!isLoading && (
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
-              handleNextClick={() =>
-                setCurrentPage((p) => Math.min(p + 1, totalPages))
-              }
-              handlePreviousClick={() =>
-                setCurrentPage((p) => Math.max(p - 1, 1))
-              }
+              onPageChange={setCurrentPage}
+              onPerPageChange={handlePerPageChange}
+              perPageOptions={[5, 10, 20, 50]}
               perPage={perPage}
               totalCount={totalCount}
             />

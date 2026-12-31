@@ -1,6 +1,5 @@
-import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/ui/back-link";
 import { hasAnyRole } from "@/lib/auth/permissions";
 import { ADMIN_ROLES, MANAGEMENT_ROLES } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/server";
@@ -16,15 +15,10 @@ export default async function FeaturesPage() {
 
   return (
     <div className="space-y-8 py-6">
-      {/* Breadcrumb Header */}
       <div className="space-y-4">
-        <Link
-          href="/dashboard/management/system"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          Back to System & Configurations
-        </Link>
+        <BackLink href="/dashboard/management/system">
+          System & Configurations
+        </BackLink>
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Features</h1>
           <p className="mt-1 text-muted-foreground">

@@ -3,13 +3,14 @@
  *
  * 📍 src/features/learning-circle/components/circle-card.tsx
  *
- * Bold widget-style cards with distinct category backgrounds,
- * decorative shapes, and strong visual hierarchy.
+ * Plain card. The interest group chip takes its cluster's colour; everything
+ * else is neutral. The title link covers the whole card.
  */
 
 "use client";
 
 import {
+  ArrowRight,
   BarChart3,
   Blocks,
   Clock,
@@ -17,133 +18,71 @@ import {
   Code2,
   Cpu,
   Database,
-  Globe,
   Loader2,
+  type LucideIcon,
   Palette,
-  Plus,
   Shield,
   Smartphone,
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { RemoteImage } from "@/components/ui/remote-image";
+import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
+import { cn } from "@/lib/utils";
 import { useIsCirclePendingJoin, useJoinCircle } from "../hooks";
 import type { LearningCircle, MemberInfo } from "../schemas";
 
-/* ─── Category theme system — bold, visible backgrounds ─── */
-
-interface CategoryTheme {
-  /** Token colour the card's background, pill and title hover derive from. */
-  accent: string;
-  icon: typeof Cloud;
-}
-
-// Mixes fill the hues (indigo, sky, orange) that have no token of their own.
-const CATEGORY_THEMES: Record<string, CategoryTheme> = {
-  cloud: { accent: "var(--chart-2)", icon: Cloud },
-  devops: {
-    accent: "color-mix(in srgb, var(--chart-1) 50%, var(--chart-2))",
-    icon: Cloud,
-  },
-  web: { accent: "var(--success)", icon: Code2 },
-  product: { accent: "var(--chart-1)", icon: BarChart3 },
-  design: {
-    accent: "color-mix(in srgb, var(--warning) 60%, var(--destructive))",
-    icon: Palette,
-  },
-  mobile: {
-    accent: "color-mix(in srgb, var(--chart-2) 50%, var(--chart-3))",
-    icon: Smartphone,
-  },
-  ai: { accent: "var(--chart-5)", icon: Cpu },
-  cyber: { accent: "var(--destructive)", icon: Shield },
-  data: { accent: "var(--chart-4)", icon: Database },
-  iot: { accent: "var(--chart-3)", icon: Blocks },
+/** Icon by a word in the interest group's name. */
+const TOPIC_ICONS: Record<string, LucideIcon> = {
+  cloud: Cloud,
+  devops: Cloud,
+  web: Code2,
+  product: BarChart3,
+  design: Palette,
+  mobile: Smartphone,
+  ai: Cpu,
+  cyber: Shield,
+  data: Database,
+  iot: Blocks,
 };
 
-const DEFAULT_THEME: CategoryTheme = {
-  accent: "var(--muted-foreground)",
-  icon: Globe,
-};
-
-function getTheme(ig: string): CategoryTheme {
-  const lower = ig.toLowerCase();
-  for (const [key, theme] of Object.entries(CATEGORY_THEMES)) {
-    if (lower.includes(key)) return theme;
-  }
-  const themes = Object.values(CATEGORY_THEMES);
-  const hash = ig.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  return themes[hash % themes.length] ?? DEFAULT_THEME;
+function getTopicIcon(ig: string): LucideIcon {
+  const words = ig.toLowerCase().split(/[^a-z]+/);
+  const topic = Object.keys(TOPIC_ICONS).find((key) => words.includes(key));
+  return topic ? TOPIC_ICONS[topic] : Users;
 }
 
-/* ─── Stacked avatar placeholders ─── */
+const MAX_AVATARS = 4;
 
-const AVATAR_COLORS = [
-  "bg-chart-1/30",
-  "bg-chart-3/30",
-  "bg-chart-2/30",
-  "bg-chart-5/30",
-  "bg-chart-4/30",
-];
-
-function StackedAvatars({
-  count,
-  members,
-}: {
-  count: number;
-  members: MemberInfo[];
-}) {
-  if (count === 0) {
-    return (
-      <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
-        <Users className="h-3.5 w-3.5" />
-        No members
-      </span>
-    );
-  }
-
-  const shown = Math.min(count, 4);
-  const overflow = count - shown;
-  const shownMembers = members.slice(0, shown);
-
+function StackedAvatars({ members }: { members: MemberInfo[] }) {
+  if (members.length === 0) return null;
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex items-center">
-        {shownMembers.map((member, i) => (
-          <div
-            key={member.id}
-            className={`relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-[2px] border-card text-[10px] font-bold text-foreground shadow-sm ${AVATAR_COLORS[i % AVATAR_COLORS.length]}`}
-            style={{ marginLeft: i > 0 ? "-6px" : "0", zIndex: shown - i }}
-            title={member.full_name}
-          >
-            <RemoteImage
-              src={member.profile_pic}
-              alt={member.full_name}
-              fill
-              sizes="28px"
-              className="object-cover"
-              fallback={member.full_name.charAt(0).toUpperCase()}
-            />
-          </div>
-        ))}
-        {overflow > 0 && (
-          <div
-            className="relative flex h-7 w-7 items-center justify-center rounded-full border-[2px] border-card bg-foreground text-[10px] font-bold text-background shadow-sm"
-            style={{ marginLeft: "-6px", zIndex: 0 }}
-          >
-            +{overflow}
-          </div>
-        )}
-      </div>
+    <div className="flex shrink-0 -space-x-1.5" aria-hidden="true">
+      {members.slice(0, MAX_AVATARS).map((member) => (
+        <div
+          key={member.id}
+          className="relative flex size-7 items-center justify-center overflow-hidden rounded-full border-2 border-card bg-muted text-xs font-semibold text-muted-foreground"
+        >
+          <RemoteImage
+            src={member.profile_pic}
+            alt=""
+            fill
+            sizes="28px"
+            className="object-cover"
+            fallback={member.full_name.charAt(0).toUpperCase()}
+          />
+        </div>
+      ))}
     </div>
   );
 }
 
-/* ─── Component ─── */
-
 interface CircleCardProps {
   circle: LearningCircle;
+  /** Cluster of the circle's interest group; the chip stays neutral without it. */
+  cluster?: string | null;
   /**
    * Force-hide the Join button regardless of the circle's `is_joined` /
    * `is_creator` flags. Use this when the card is rendered from a list that
@@ -155,9 +94,13 @@ interface CircleCardProps {
   hideJoin?: boolean;
 }
 
-export function CircleCard({ circle, hideJoin = false }: CircleCardProps) {
-  const theme = getTheme(circle.ig);
-  const CategoryIcon = theme.icon;
+export function CircleCard({
+  circle,
+  cluster,
+  hideJoin = false,
+}: CircleCardProps) {
+  const TopicIcon = getTopicIcon(circle.ig);
+  const clusterStyle = getClusterStyle(cluster);
   const joinCircle = useJoinCircle();
   const isPendingJoinHook = useIsCirclePendingJoin(circle.id);
 
@@ -173,116 +116,76 @@ export function CircleCard({ circle, hideJoin = false }: CircleCardProps) {
   const canJoin = !hideJoin && !isJoined && !isPendingJoin;
 
   const memberCount = circle.total_members || circle.attendees?.length || 0;
-  const members = circle.member_info ?? [];
-
-  const handleJoin = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    joinCircle.mutate(circle.id);
-  };
 
   return (
-    <Link href={`/dashboard/learning-circle/${circle.id}`}>
-      <div
-        className="group relative overflow-hidden rounded-[22px] bg-card bg-linear-to-br
-          from-(--circle-accent)/12 via-(--circle-accent)/6 to-(--circle-accent)/2
-          border border-border/60
-          shadow-[0_2px_8px] shadow-overlay/6
-          transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]
-          hover:-translate-y-1.5 hover:shadow-[0_20px_50px] hover:shadow-overlay/10"
-        style={
-          {
-            "--circle-accent": theme.accent,
-            "--circle-text":
-              "color-mix(in srgb, var(--circle-accent) 75%, var(--foreground))",
-            fontFamily:
-              "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
-            fontFeatureSettings: "'cv02', 'cv03', 'cv04'",
-          } as CSSProperties
-        }
-      >
-        {/* Decorative background shapes */}
-        <div
-          className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full opacity-[0.07] blur-xl"
-          style={{ backgroundColor: theme.accent }}
-        />
-        <div
-          className="pointer-events-none absolute -bottom-4 -left-4 h-20 w-20 rounded-full opacity-[0.05] blur-lg"
-          style={{ backgroundColor: theme.accent }}
-        />
-        {/* Large watermark icon */}
-        <div className="pointer-events-none absolute bottom-3 right-3 opacity-[0.04]">
-          <CategoryIcon
-            className="h-20 w-20"
-            style={{ color: theme.accent }}
-            strokeWidth={1}
-          />
+    <article className="group relative flex h-full flex-col rounded-2xl border border-border bg-card p-4 transition-colors focus-within:border-brand-blue hover:border-brand-blue/50">
+      <div className="flex items-center gap-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
+          <TopicIcon className="size-5" aria-hidden="true" />
         </div>
-
-        <div className="relative p-5 pb-5">
-          {/* Header: Category pill + Join button / Status badge */}
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-card/80 px-3 py-1.5 text-[11px] font-bold tracking-wide text-(color:--circle-text) uppercase shadow-sm backdrop-blur-sm">
-              <CategoryIcon className="h-3 w-3" />
-              {circle.ig}
-            </span>
-
-            {isPendingJoin ? (
-              <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide uppercase shadow-sm bg-card/80 backdrop-blur-sm text-warning">
-                <Clock className="h-3 w-3" />
-                Requested
-              </span>
-            ) : canJoin ? (
-              <button
-                type="button"
-                onClick={handleJoin}
-                disabled={joinCircle.isPending}
-                className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full
-                  bg-card/90 dark:bg-muted/40 dark:hover:bg-muted/60 dark:text-foreground
-                  backdrop-blur-sm text-muted-foreground shadow-sm
-                  border border-border/60
-                  transition-all duration-200
-                  hover:shadow-md hover:scale-110
-                  active:scale-95 disabled:opacity-40"
-                title="Join circle"
-                aria-label="Join circle"
-              >
-                {joinCircle.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Plus className="h-4 w-4" strokeWidth={2.5} />
-                )}
-              </button>
-            ) : null}
-          </div>
-
-          {/* Circle name — large, bold */}
-          <h4 className="mt-5 text-[18px] font-extrabold leading-snug tracking-[-0.02em] text-foreground line-clamp-2 transition-colors duration-200 group-hover:text-(color:--circle-text)">
+        <h2 className="min-w-0 text-base font-semibold leading-snug text-foreground wrap-anywhere">
+          <Link
+            href={`/dashboard/learning-circle/${circle.id}`}
+            className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
             {circle.title}
-          </h4>
-
-          {/* Separator — thin colored bar */}
-          <div
-            className="mt-3 h-[3px] w-10 rounded-full"
-            style={{ backgroundColor: theme.accent, opacity: 0.3 }}
-          />
-
-          {/* Footer: Organization + member count + Stacked avatars */}
-          <div className="mt-4 flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex min-w-0 items-center truncate rounded-full bg-card/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-sm backdrop-blur-sm">
-                {circle.org || "Open"}
-              </span>
-              <span className="shrink-0 text-[12px] font-bold text-(color:--circle-text)">
-                {memberCount} {memberCount === 1 ? "member" : "members"}
-              </span>
-            </div>
-            <div className="shrink-0">
-              <StackedAvatars count={memberCount} members={members} />
-            </div>
-          </div>
-        </div>
+          </Link>
+        </h2>
       </div>
-    </Link>
+
+      {circle.org && (
+        <p className="mt-3 text-sm text-muted-foreground">{circle.org}</p>
+      )}
+
+      <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+        <StackedAvatars members={circle.member_info ?? []} />
+        {memberCount} {memberCount === 1 ? "member" : "members"}
+      </div>
+
+      <Badge
+        variant="secondary"
+        className={cn("mt-3 max-w-full gap-1.5", clusterStyle?.chipClass)}
+      >
+        {clusterStyle && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              clusterStyle.dotClass,
+            )}
+          />
+        )}
+        <span className="truncate">{circle.ig}</span>
+      </Badge>
+
+      <div className="mt-auto pt-4">
+        {isPendingJoin ? (
+          <Badge variant="warning">
+            <Clock />
+            Requested
+          </Badge>
+        ) : canJoin ? (
+          <div className="relative z-10 w-fit">
+            <Button
+              size="sm"
+              onClick={() => joinCircle.mutate(circle.id)}
+              disabled={joinCircle.isPending}
+              aria-label={`Join ${circle.title}`}
+            >
+              {joinCircle.isPending && <Loader2 className="animate-spin" />}
+              Join
+            </Button>
+          </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex h-8 items-center gap-1 text-sm font-medium text-brand-blue"
+          >
+            Open circle
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </div>
+        )}
+      </div>
+    </article>
   );
 }

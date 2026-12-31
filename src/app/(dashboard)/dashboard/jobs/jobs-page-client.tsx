@@ -1,30 +1,26 @@
 "use client";
 
-import {
-  AlertTriangle,
-  ArrowDownUp,
-  Briefcase,
-  FileText,
-  Search,
-  X,
-} from "lucide-react";
-import { useCallback, useState } from "react";
+import { Briefcase, FileText, Search, X } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import Pagination from "@/components/dashboard/table/pagination";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  ApplicationRow,
+  ApplicationsTable,
   JobDetailModal,
+  JobDetailPanel,
   PublicJobCard,
 } from "@/features/company-jobs/components";
 import {
@@ -33,51 +29,6 @@ import {
 } from "@/features/company-jobs/hooks";
 import type { JobSortValue, PublicJob } from "@/features/company-jobs/types";
 import { useDebounce } from "@/hooks/use-debounce";
-
-// ─── Skeleton helpers ─────────────────────────────────────────────────────────
-
-function JobCardSkeleton() {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-      <Skeleton className="h-5 w-3/4 rounded" />
-      <Skeleton className="h-3 w-1/2 rounded" />
-      <div className="flex gap-2">
-        <Skeleton className="h-5 w-20 rounded-full" />
-        <Skeleton className="h-5 w-20 rounded-full" />
-      </div>
-      <div className="flex justify-between pt-2 border-t border-border">
-        <Skeleton className="h-3 w-24 rounded" />
-        <Skeleton className="h-7 w-16 rounded-lg" />
-      </div>
-    </div>
-  );
-}
-
-function ApplicationSkeleton() {
-  return (
-    <div className="flex items-center gap-4 rounded-xl border border-border bg-card px-4 py-3">
-      <div className="flex-1 space-y-1.5">
-        <Skeleton className="h-4 w-2/3 rounded" />
-        <Skeleton className="h-3 w-1/3 rounded" />
-      </div>
-      <Skeleton className="h-6 w-24 rounded-full" />
-    </div>
-  );
-}
-
-const JOB_SKELETONS = [
-  "job-s1",
-  "job-s2",
-  "job-s3",
-  "job-s4",
-  "job-s5",
-  "job-s6",
-];
-const APP_SKELETONS = ["app-s1", "app-s2", "app-s3", "app-s4", "app-s5"];
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
-// ─── Sort option definitions ──────────────────────────────────────────────────
 
 const JOB_SORT_OPTIONS = [
   { value: "-created_at", label: "Newest First" },
@@ -91,6 +42,80 @@ const APP_SORT_OPTIONS = [
   { value: "appliedAt", label: "Oldest First" },
 ] as const;
 
+const JOBS_PER_PAGE = 21;
+const APPLICATIONS_PER_PAGE = 30;
+
+/** Wide enough to show a job beside the list. */
+const WIDE_QUERY = "(min-width: 1024px)";
+
+function subscribeToWidth(onChange: () => void) {
+  const query = window.matchMedia(WIDE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/**
+ * How many items the server really puts on a page. It can ignore the size we
+ * ask for, which would make "Showing 1–21" wrong.
+ */
+function getPageSize(
+  requested: number,
+  page: number,
+  shown: number,
+  { count, totalPages }: { count: number; totalPages: number },
+) {
+  if (totalPages <= 1 || shown === 0) return requested;
+  if (page < totalPages) return shown;
+  return Math.round((count - shown) / (totalPages - 1)) || requested;
+}
+
+function JobsSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+    >
+      <div className="space-y-3">
+        {["one", "two", "three", "four", "five"].map((key) => (
+          <div
+            key={key}
+            className="flex gap-3 rounded-2xl border border-border bg-card p-4"
+          >
+            <Skeleton className="size-11 shrink-0 rounded-xl" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-5 w-3/4 rounded-full" />
+              <Skeleton className="h-4 w-1/3 rounded-full" />
+              <Skeleton className="h-3 w-2/3 rounded-full" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="hidden space-y-5 rounded-2xl border border-border bg-card p-6 lg:block">
+        <div className="flex gap-4">
+          <Skeleton className="size-14 shrink-0 rounded-xl" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-6 w-2/3 rounded-full" />
+            <Skeleton className="h-4 w-1/2 rounded-full" />
+          </div>
+        </div>
+        <Skeleton className="h-10 w-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-24 rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
+function CountBadge({ count }: { count: number | undefined }) {
+  if (!count) return null;
+  return (
+    <span className="ml-1 rounded-full bg-background px-1.5 py-0.5 text-xs font-semibold text-foreground">
+      {count}
+    </span>
+  );
+}
+
 export function LearnerJobsPageClient() {
   const [tab, setTab] = useState<"browse" | "applications">("browse");
   const [search, setSearch] = useState("");
@@ -100,14 +125,21 @@ export function LearnerJobsPageClient() {
   const [appSortBy, setAppSortBy] = useState<string>("-appliedAt");
   const [selectedJob, setSelectedJob] = useState<PublicJob | null>(null);
   const debouncedSearch = useDebounce(search, 300);
+  const isWide = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => false,
+  );
 
   const {
     data: publicJobsData,
     isLoading: loadingJobs,
     isError: jobsError,
+    error: jobsFailure,
+    refetch: refetchJobs,
   } = usePublicJobs({
     search: debouncedSearch || undefined,
-    perPage: 21,
+    perPage: JOBS_PER_PAGE,
     pageIndex: jobPageIndex,
     sortBy: jobSortBy,
   });
@@ -116,153 +148,88 @@ export function LearnerJobsPageClient() {
     data: applicationsData,
     isLoading: loadingApplications,
     isError: applicationsError,
+    error: applicationsFailure,
+    refetch: refetchApplications,
   } = useLearnerApplications({
     search: debouncedSearch || undefined,
-    perPage: 30,
+    perPage: APPLICATIONS_PER_PAGE,
     sortBy: appSortBy,
     pageIndex: pageIndex,
   });
 
   const jobs = publicJobsData?.jobs ?? [];
   const applications = applicationsData?.applications ?? [];
+  const jobPages = publicJobsData?.pagination;
+  const applicationPages = applicationsData?.pagination;
+  // Beside the list there's always a job: the picked one, or the first.
+  const shownJob =
+    jobs.find((job) => job.id === selectedJob?.id) ?? jobs[0] ?? null;
 
-  const handleSearchClear = useCallback(() => {
-    setSearch("");
+  const handleSearch = (value: string) => {
+    setSearch(value);
     setJobPageIndex(1);
     setPageIndex(1);
-  }, []);
+  };
+
+  const handleJobPageChange = (page: number) => {
+    setJobPageIndex(page);
+    setSelectedJob(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const clearSearchButton = (
+    <Button variant="outline" size="sm" onClick={() => handleSearch("")}>
+      Clear search
+    </Button>
+  );
+
+  const isBrowsing = tab === "browse";
+  const searchLabel = isBrowsing ? "Search jobs" : "Search applications";
+  const applicationsPageSize = applicationPages
+    ? getPageSize(
+        APPLICATIONS_PER_PAGE,
+        pageIndex,
+        applications.length,
+        applicationPages,
+      )
+    : APPLICATIONS_PER_PAGE;
 
   return (
     <div className="space-y-6">
-      {/* Page header */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Jobs
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Discover opportunities that match your skills and karma level.
-        </p>
-      </div>
+      <PageHeader
+        title={
+          <>
+            Find your next <span className="text-brand-blue">job</span>
+          </>
+        }
+        description="Discover opportunities that match your skills and karma level."
+      />
 
-      {/* Tabs */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <TabsList data-tour-id="page:jobs:tabs">
-            <TabsTrigger value="browse" className="gap-2 text-xs">
-              <Briefcase className="h-3.5 w-3.5" />
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <TabsList>
+            <TabsTrigger value="browse" className="gap-2">
+              <Briefcase className="size-3.5" />
               Browse Jobs
-              {publicJobsData?.pagination.count ? (
-                <span className="ml-1 rounded-full bg-background px-1.5 py-0.5 text-xs font-semibold text-foreground">
-                  {publicJobsData.pagination.count}
-                </span>
-              ) : null}
+              <CountBadge count={jobPages?.count} />
             </TabsTrigger>
-            <TabsTrigger value="applications" className="gap-2 text-xs">
-              <FileText className="h-3.5 w-3.5" />
+            <TabsTrigger value="applications" className="gap-2">
+              <FileText className="size-3.5" />
               My Applications
-              {applicationsData?.pagination.count ? (
-                <span className="ml-1 rounded-full bg-background px-1.5 py-0.5 text-xs font-semibold text-foreground">
-                  {applicationsData.pagination.count}
-                </span>
-              ) : null}
+              <CountBadge count={applicationPages?.count} />
             </TabsTrigger>
           </TabsList>
 
-          <div className="flex items-center gap-2">
-            {/* Sort Dropdown — Browse Jobs */}
-            {tab === "browse" && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="default"
-                    id="browse-jobs-sort-trigger"
-                    className="gap-2 text-sm"
-                  >
-                    <ArrowDownUp className="h-3.5 w-3.5" />
-                    Sort
-                    <span className="ml-1 hidden rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary sm:inline">
-                      {JOB_SORT_OPTIONS.find((o) => o.value === jobSortBy)
-                        ?.label ?? ""}
-                    </span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-[160px]">
-                  <DropdownMenuRadioGroup
-                    value={jobSortBy}
-                    onValueChange={(v) => {
-                      setJobSortBy(v as JobSortValue);
-                      setJobPageIndex(1);
-                    }}
-                  >
-                    {JOB_SORT_OPTIONS.map((opt) => (
-                      <DropdownMenuRadioItem
-                        key={opt.value}
-                        value={opt.value}
-                        className="text-xs"
-                      >
-                        {opt.label}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            {/* Sort Dropdown — My Applications */}
-            {tab === "applications" && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="default"
-                    id="applications-sort-trigger"
-                    className="gap-2 text-sm"
-                  >
-                    <ArrowDownUp className="h-3.5 w-3.5" />
-                    Sort
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-[140px]">
-                  <DropdownMenuRadioGroup
-                    value={appSortBy}
-                    onValueChange={(v) => {
-                      setAppSortBy(v);
-                      setPageIndex(1);
-                    }}
-                  >
-                    {APP_SORT_OPTIONS.map((opt) => (
-                      <DropdownMenuRadioItem
-                        key={opt.value}
-                        value={opt.value}
-                        className="text-xs"
-                      >
-                        {opt.label}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            {/* Search bar */}
-            <div
-              className="relative w-full max-w-xs"
-              data-tour-id="page:jobs:search"
-            >
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="jobs-search"
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setJobPageIndex(1);
-                  setPageIndex(1);
-                }}
-                placeholder={
-                  tab === "browse" ? "Search jobs…" : "Search applications…"
-                }
-                className="h-9 pl-9 pr-8 text-sm"
+                onChange={(e) => handleSearch(e.target.value)}
+                placeholder={`${searchLabel}…`}
+                aria-label={searchLabel}
+                className="h-10 rounded-full pr-10 pl-9 text-sm"
               />
               {search && (
                 <Button
@@ -270,91 +237,130 @@ export function LearnerJobsPageClient() {
                   variant="plain"
                   size="icon-sm"
                   aria-label="Clear search"
-                  onClick={handleSearchClear}
-                  className="absolute right-1 top-1/2 -translate-y-1/2"
+                  onClick={() => handleSearch("")}
+                  className="absolute top-1/2 right-1 -translate-y-1/2"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-4" />
                 </Button>
               )}
             </div>
+
+            <Select
+              value={isBrowsing ? jobSortBy : appSortBy}
+              onValueChange={(value) => {
+                if (isBrowsing) {
+                  setJobSortBy(value as JobSortValue);
+                  setJobPageIndex(1);
+                } else {
+                  setAppSortBy(value);
+                  setPageIndex(1);
+                }
+              }}
+            >
+              <SelectTrigger
+                aria-label={isBrowsing ? "Sort jobs" : "Sort applications"}
+                className="rounded-full px-4 data-[size=default]:h-10"
+              >
+                <span>
+                  Sort: <SelectValue />
+                </span>
+              </SelectTrigger>
+              <SelectContent align="end">
+                {(isBrowsing ? JOB_SORT_OPTIONS : APP_SORT_OPTIONS).map(
+                  (option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ),
+                )}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        {/* Browse tab */}
         <TabsContent value="browse" className="mt-4">
           {loadingJobs ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {JOB_SKELETONS.map((s) => (
-                <JobCardSkeleton key={s} />
-              ))}
-            </div>
+            <JobsSkeleton />
           ) : jobsError ? (
-            <ErrorState message="Failed to load jobs. Please try again." />
+            <QueryErrorState
+              title="Couldn't load jobs"
+              error={jobsFailure}
+              onRetry={() => refetchJobs()}
+            />
           ) : jobs.length === 0 ? (
             <StateDisplay
               variant={debouncedSearch ? "no-results" : "no-opportunities"}
-              title={debouncedSearch ? undefined : "No jobs available"}
+              title={
+                debouncedSearch
+                  ? `No jobs match "${debouncedSearch}"`
+                  : "No jobs open right now"
+              }
               description={
                 debouncedSearch
-                  ? undefined
-                  : "Check back soon for new opportunities."
+                  ? "Try a different word, or clear the search to see every job."
+                  : "New openings show up here as companies post them."
               }
+              action={debouncedSearch ? clearSearchButton : undefined}
             />
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {jobs.map((job) => (
-                  <PublicJobCard
-                    key={job.id}
-                    job={job}
-                    onView={setSelectedJob}
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+                <ul className="space-y-3">
+                  {jobs.map((job) => (
+                    <li key={job.id}>
+                      <PublicJobCard
+                        job={job}
+                        onView={setSelectedJob}
+                        isSelected={isWide && job.id === shownJob?.id}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {isWide && shownJob && (
+                  <JobDetailPanel
+                    key={shownJob.id}
+                    job={shownJob}
+                    isViewCounted={shownJob.id === selectedJob?.id}
+                    className="sticky top-23 max-h-[calc(100dvh-7.5rem)] overflow-hidden rounded-2xl border border-border bg-card"
                   />
-                ))}
+                )}
               </div>
 
-              {/* Pagination */}
-              {publicJobsData?.pagination.totalPages &&
-                publicJobsData.pagination.totalPages > 1 && (
-                  <div className="flex justify-between items-center mt-4">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setJobPageIndex((p) => Math.max(1, p - 1))}
-                      disabled={jobPageIndex === 1}
-                      className="h-8 text-xs"
-                    >
-                      Previous
-                    </Button>
-                    <span className="text-xs text-muted-foreground">
-                      Page {jobPageIndex} of{" "}
-                      {publicJobsData.pagination.totalPages}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setJobPageIndex((p) => p + 1)}
-                      disabled={!publicJobsData.pagination.isNext}
-                      className="h-8 text-xs"
-                    >
-                      Next
-                    </Button>
-                  </div>
-                )}
+              {jobPages && jobPages.totalPages > 1 && (
+                <Pagination
+                  currentPage={jobPageIndex}
+                  totalPages={jobPages.totalPages}
+                  perPage={getPageSize(
+                    JOBS_PER_PAGE,
+                    jobPageIndex,
+                    jobs.length,
+                    jobPages,
+                  )}
+                  totalCount={jobPages.count}
+                  onPageChange={handleJobPageChange}
+                />
+              )}
             </>
           )}
         </TabsContent>
 
-        {/* My Applications tab */}
         <TabsContent value="applications" className="mt-4">
-          {loadingApplications ? (
-            <div className="space-y-3">
-              {APP_SKELETONS.map((s) => (
-                <ApplicationSkeleton key={s} />
-              ))}
-            </div>
-          ) : applicationsError ? (
-            <ErrorState message="Failed to load your applications." />
-          ) : applications.length === 0 ? (
+          {applicationsError ? (
+            <QueryErrorState
+              title="Couldn't load your applications"
+              error={applicationsFailure}
+              onRetry={() => refetchApplications()}
+            />
+          ) : !loadingApplications &&
+            applications.length === 0 &&
+            debouncedSearch ? (
+            <StateDisplay
+              variant="no-results"
+              title={`No applications match "${debouncedSearch}"`}
+              description="Try a different word, or clear the search to see all of yours."
+              action={clearSearchButton}
+            />
+          ) : !loadingApplications && applications.length === 0 ? (
             <StateDisplay
               variant="no-opportunities"
               title="No applications yet"
@@ -370,66 +376,33 @@ export function LearnerJobsPageClient() {
               }
             />
           ) : (
-            <>
-              <div className="space-y-3">
-                {applications.map((app) => (
-                  <ApplicationRow key={app.id} application={app} />
-                ))}
-              </div>
-
-              {/* Pagination */}
-              {applicationsData?.pagination.totalPages &&
-                applicationsData.pagination.totalPages > 1 && (
-                  <div className="flex justify-between items-center mt-4">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPageIndex((p) => Math.max(1, p - 1))}
-                      disabled={pageIndex === 1}
-                      className="h-8 text-xs"
-                    >
-                      Previous
-                    </Button>
-                    <span className="text-xs text-muted-foreground">
-                      Page {pageIndex} of{" "}
-                      {applicationsData.pagination.totalPages}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPageIndex((p) => p + 1)}
-                      disabled={!applicationsData.pagination.isNext}
-                      className="h-8 text-xs"
-                    >
-                      Next
-                    </Button>
-                  </div>
-                )}
-            </>
+            <ApplicationsTable
+              applications={applications}
+              isLoading={loadingApplications}
+              page={pageIndex}
+              perPage={applicationsPageSize}
+            >
+              {applicationPages && applicationPages.totalPages > 1 && (
+                <Pagination
+                  currentPage={pageIndex}
+                  totalPages={applicationPages.totalPages}
+                  perPage={applicationsPageSize}
+                  totalCount={applicationPages.count}
+                  onPageChange={setPageIndex}
+                />
+              )}
+            </ApplicationsTable>
           )}
         </TabsContent>
       </Tabs>
 
-      <JobDetailModal
-        job={selectedJob}
-        open={!!selectedJob}
-        onOpenChange={(open) => !open && setSelectedJob(null)}
-      />
+      {!isWide && (
+        <JobDetailModal
+          job={selectedJob}
+          open={!!selectedJob}
+          onOpenChange={(open) => !open && setSelectedJob(null)}
+        />
+      )}
     </div>
-  );
-}
-
-// ─── Shared UI helpers ────────────────────────────────────────────────────────
-
-function ErrorState({ message }: { message: string }) {
-  return (
-    <Card className="border-border">
-      <CardContent className="flex min-h-[200px] flex-col items-center justify-center gap-3 py-12">
-        <div className="rounded-full bg-destructive/10 p-3">
-          <AlertTriangle className="h-6 w-6 text-destructive" />
-        </div>
-        <p className="text-sm text-muted-foreground">{message}</p>
-      </CardContent>
-    </Card>
   );
 }

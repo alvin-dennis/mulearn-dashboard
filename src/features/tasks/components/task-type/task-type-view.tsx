@@ -10,6 +10,7 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDebounce } from "@/hooks/use-debounce";
 import { getApiResponseError } from "@/hooks/use-get-error";
 import {
@@ -56,6 +57,7 @@ export default function TaskTypeView() {
 
   const [editId, setEditId] = useState("");
   const [deleteId, setDeleteId] = useState("");
+  const [deleteTitle, setDeleteTitle] = useState("this task type");
   const [titleInput, setTitleInput] = useState("");
 
   // CSV download state
@@ -193,6 +195,7 @@ export default function TaskTypeView() {
             setTitleInput(String(row.title ?? ""));
             setModalType("edit");
           }}
+          aria-label={`Edit ${row.title}`}
           className="h-8 w-8 p-0"
         >
           <Pencil className="size-4 text-muted-foreground" />
@@ -202,8 +205,10 @@ export default function TaskTypeView() {
           size="sm"
           onClick={() => {
             setDeleteId(String(row.id ?? ""));
+            setDeleteTitle(String(row.title ?? "this task type"));
             setModalType("delete");
           }}
+          aria-label={`Delete ${row.title}`}
           className="h-8 w-8 p-0"
         >
           <Trash2 className="size-4" />
@@ -216,11 +221,11 @@ export default function TaskTypeView() {
     <Card className="border-0 bg-transparent shadow-none rounded-none">
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between px-0">
         <div>
-          <CardTitle className="text-2xl font-bold text-foreground">
-            Task Type
+          <CardTitle asChild className="text-2xl font-bold text-foreground">
+            <h1>Task Types</h1>
           </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage Task Types
+            The kinds of task you can choose from when creating one.
           </p>
         </div>
         <Button
@@ -241,30 +246,22 @@ export default function TaskTypeView() {
             setCurrentPage(1);
             setSearchInput(val);
           }}
-          onPerPageNumber={(val) => {
-            setCurrentPage(1);
-            setPerPage(val);
-          }}
-          perPage={perPage}
-          perPageOptions={[10, 20, 50]}
-          CSV="true"
           onCsvDownload={handleCsvDownload}
           isCsvDownloading={isCsvDownloading}
-          searchPlaceholder="Search task type..."
-          searchSize="md"
-          searchPosition="right"
-          searchWrapperClassName="md:max-w-[680px]"
-          searchFieldWrapperClassName="lg:max-w-[380px]"
-          searchInputClassName="h-10 text-sm"
+          searchPlaceholder="Search task types…"
         />
 
-        <div className="w-full overflow-x-auto">
+        <div className="w-full">
           <Table
             rows={rows}
             isLoading={isLoading}
             error={error}
             onRetry={() => refetch()}
-            emptyMessage="No task types found."
+            emptyMessage={
+              debouncedSearch
+                ? "No task types match your search."
+                : "No task types have been added yet."
+            }
             page={currentPage}
             perPage={perPage}
             columnOrder={columns}
@@ -275,18 +272,18 @@ export default function TaskTypeView() {
               columnOrder={columns}
               onIconClick={handleSortChange}
               action={true}
+              sort={sort}
             />
 
             {!isLoading && (
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
-                handleNextClick={() =>
-                  setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                }
-                handlePreviousClick={() =>
-                  setCurrentPage((p) => Math.max(p - 1, 1))
-                }
+                onPageChange={setCurrentPage}
+                onPerPageChange={(val) => {
+                  setCurrentPage(1);
+                  setPerPage(val);
+                }}
                 perPage={perPage}
                 totalCount={totalCount}
               />
@@ -316,16 +313,14 @@ export default function TaskTypeView() {
       />
 
       {/* Delete Confirmation Modal */}
-      <TaskTypeDialog
-        isOpen={modalType === "delete"}
-        onClose={() => setModalType(null)}
-        title="Delete Task Type"
-        description="Are you sure you want to delete this task type? This action cannot be undone."
-        type="confirm"
-        onSubmit={handleDeleteConfirm}
-        isPending={deleteMutation.isPending}
+      <ConfirmDialog
+        open={modalType === "delete"}
+        onOpenChange={(open) => !open && setModalType(null)}
         variant="destructive"
-        actionText="Delete"
+        title={`Delete ${deleteTitle}?`}
+        description="You can no longer pick this type for a task. This can't be undone."
+        onConfirm={handleDeleteConfirm}
+        isPending={deleteMutation.isPending}
       />
     </Card>
   );

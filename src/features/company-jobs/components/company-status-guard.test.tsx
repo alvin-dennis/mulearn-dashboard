@@ -28,7 +28,7 @@ describe("CompanyStatusGuard", () => {
     });
     render(<CompanyStatusGuard>child</CompanyStatusGuard>);
     expect(
-      screen.getByText("You're not part of a company on muLearn"),
+      screen.getByText("You're not part of a company on µLearn"),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("Unable to load company profile"),

@@ -2,7 +2,6 @@
 
 import {
   Activity,
-  ArrowLeft,
   CalendarDays,
   Check,
   Copy,
@@ -15,9 +14,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { use, useState } from "react";
 import { toast } from "sonner";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -34,6 +33,7 @@ import {
   SourceBreakdown,
   useShortUrlAnalytics,
 } from "@/features/url-shortener";
+import { formatShortDate } from "@/lib/datetime";
 
 /* ─── Dynamic chart imports ───────────────────────────────────────────── */
 const BrowserBreakdown = dynamic(
@@ -189,7 +189,7 @@ function StatPill({
       <span className="text-2xl font-bold leading-none tracking-tight text-foreground">
         {value}
       </span>
-      <span className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
         {label}
       </span>
     </div>
@@ -338,16 +338,7 @@ export const AnalyticsView = ({ params }: AnalyticsViewProps) => {
         <div className="max-w-full mx-auto px-4 sm:px-6 pt-5 pb-6">
           {/* Top row: back + refresh */}
           <div className="flex items-center justify-between mb-5">
-            <Link href="/dashboard/url-shortener" aria-label="Back">
-              <Button
-                type="button"
-                variant="link"
-                className="flex items-center gap-1.5"
-              >
-                <ArrowLeft className="size-3.5" />
-                <span className="hidden sm:inline">URL Shortener</span>
-              </Button>
-            </Link>
+            <BackLink href="/dashboard/url-shortener">URL shortener</BackLink>
 
             <Button
               type="button"
@@ -373,7 +364,7 @@ export const AnalyticsView = ({ params }: AnalyticsViewProps) => {
               <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="flex flex-1 min-w-0 items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5">
                   <Link2 className="size-3 shrink-0 text-muted-foreground" />
-                  <span className="truncate font-mono text-[11px] text-foreground">
+                  <span className="truncate text-xs text-foreground">
                     {shortFull}
                   </span>
                   <CopyBtn text={shortFull} />
@@ -390,7 +381,7 @@ export const AnalyticsView = ({ params }: AnalyticsViewProps) => {
                 {long_url && (
                   <div className="flex flex-1 min-w-0 items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5">
                     <Globe className="size-3 shrink-0 text-muted-foreground" />
-                    <span className="truncate font-mono text-[11px] text-muted-foreground">
+                    <span className="truncate text-xs text-muted-foreground">
                       {long_url}
                     </span>
                   </div>
@@ -423,15 +414,7 @@ export const AnalyticsView = ({ params }: AnalyticsViewProps) => {
             />
             <StatPill
               label="Created"
-              value={
-                created_on
-                  ? new Date(created_on).toLocaleDateString("en-US", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })
-                  : "—"
-              }
+              value={formatShortDate(created_on)}
               icon={<CalendarDays className="size-4" />}
             />
           </div>
@@ -462,7 +445,7 @@ export const AnalyticsView = ({ params }: AnalyticsViewProps) => {
                 Click Timeline
               </span>
             </div>
-            <span className="rounded-full bg-brand-purple/10 px-2.5 py-0.5 text-[11px] font-bold text-brand-purple">
+            <span className="rounded-full bg-brand-purple/10 px-2.5 py-0.5 text-xs font-bold text-brand-purple">
               {total_clicks.toLocaleString()} clicks
             </span>
           </div>

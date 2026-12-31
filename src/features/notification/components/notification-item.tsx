@@ -1,6 +1,6 @@
 "use client";
 
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { Check, ExternalLink, X } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { formatExactTime } from "../lib/announcements";
 import { resolveNotificationHref } from "../lib/notification-href";
 import type { NotificationItem as NotificationItemData } from "../schemas";
 
@@ -122,7 +123,7 @@ export function NotificationItem({
         <div className="mt-2 flex items-center gap-2">
           <time
             dateTime={item.created_at}
-            title={format(createdAt, "PPpp")}
+            title={formatExactTime(createdAt)}
             className="text-xs text-muted-foreground"
           >
             {formatDistanceToNow(createdAt, { addSuffix: true })}

@@ -255,7 +255,7 @@ export function AvailabilitySlotPicker({ value, onChange, disabled }: Props) {
                   <div className="flex flex-col items-center gap-1.5">
                     <span
                       className={cn(
-                        "text-[10px] font-bold uppercase tracking-widest",
+                        "text-xs font-bold uppercase tracking-widest",
                         enabled ? "text-primary" : "text-muted-foreground/60",
                       )}
                     >
@@ -312,7 +312,7 @@ export function AvailabilitySlotPicker({ value, onChange, disabled }: Props) {
                                     }),
                                   )
                                 }
-                                className="w-full bg-transparent text-[11px] font-semibold text-foreground focus:outline-none disabled:opacity-50 cursor-pointer"
+                                className="w-full bg-transparent text-xs font-semibold text-foreground focus:outline-none disabled:opacity-50 cursor-pointer"
                               />
                               <div className="mx-0.5 h-px bg-border" />
                               <ScrollableTimePicker
@@ -327,7 +327,7 @@ export function AvailabilitySlotPicker({ value, onChange, disabled }: Props) {
                                     }),
                                   )
                                 }
-                                className="w-full bg-transparent text-[11px] text-muted-foreground focus:outline-none disabled:opacity-50 cursor-pointer"
+                                className="w-full bg-transparent text-xs text-muted-foreground focus:outline-none disabled:opacity-50 cursor-pointer"
                               />
                             </div>
                             {/* Delete button — visible on hover */}
@@ -343,7 +343,7 @@ export function AvailabilitySlotPicker({ value, onChange, disabled }: Props) {
                               <Trash2 className="size-3" />
                             </button>
                             {overlappingIdx.has(idx) && (
-                              <p className="mt-1 text-[10px] font-medium text-destructive">
+                              <p className="mt-1 text-xs font-medium text-destructive">
                                 Overlaps another slot
                               </p>
                             )}
@@ -356,7 +356,7 @@ export function AvailabilitySlotPicker({ value, onChange, disabled }: Props) {
                         type="button"
                         onClick={() => onChange(addSlot(value, num))}
                         disabled={disabled}
-                        className="flex items-center justify-center gap-1 rounded-full border border-dashed border-primary/30 py-1.5 text-[11px] font-medium text-primary/60 transition-colors hover:border-primary/60 hover:text-primary disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+                        className="flex items-center justify-center gap-1 rounded-full border border-dashed border-primary/30 py-1.5 text-xs font-medium text-primary/60 transition-colors hover:border-primary/60 hover:text-primary disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
                       >
                         <Plus className="size-3" />
                         Add
@@ -371,7 +371,7 @@ export function AvailabilitySlotPicker({ value, onChange, disabled }: Props) {
       </div>
 
       {/* Legend */}
-      <p className="mt-3 text-[11px] text-muted-foreground">
+      <p className="mt-3 text-xs text-muted-foreground">
         Toggle a day to set your availability. Hover a slot to remove it.
       </p>
     </div>

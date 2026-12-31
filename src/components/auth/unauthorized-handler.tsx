@@ -1,48 +1,40 @@
 /**
- * Unauthorized Toast Handler
+ * Unauthorized Handler
  *
  * 📍 src/components/auth/unauthorized-handler.tsx
  *
- * Client component that watches for ?unauthorized=true in the URL
- * (set by middleware when role check fails) and shows a toast notification.
- * Place this in the dashboard layout so it catches all unauthorized redirects.
+ * The proxy and server guards send people without the right role to a page
+ * with `?unauthorized=true`. This shows a "no access" page there instead of
+ * that page's content, so they know what happened and where to go next.
  */
 
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
-import { toast } from "sonner";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { StateDisplay } from "@/components/ui/state-display";
 
-/**
- * Watches for `?unauthorized=true` in the URL and shows a toast.
- * Cleans up the URL parameter after showing the notification.
- *
- * @example
- * ```tsx
- * // In (dashboard)/layout.tsx
- * <UnauthorizedHandler />
- * ```
- */
-export function UnauthorizedHandler() {
-  const router = useRouter();
+export function UnauthorizedHandler({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
 
-  useEffect(() => {
-    if (searchParams.get("unauthorized") === "true") {
-      // Use a small delay to ensure the page has rendered
-      const timer = setTimeout(() => {
-        toast.error("You don't have permission to access that page.");
+  if (searchParams.get("unauthorized") !== "true") return children;
 
-        // Clean up the URL parameter
-        const url = new URL(window.location.href);
-        url.searchParams.delete("unauthorized");
-        router.replace(url.pathname + url.search, { scroll: false });
-      }, 100);
-
-      return () => clearTimeout(timer);
-    }
-  }, [searchParams, router]);
-
-  return null;
+  return (
+    <StateDisplay
+      variant="no-access"
+      titleAs="h1"
+      title="You don't have access to this page"
+      description="It's for a role your account doesn't have. If you think you should have it, ask your campus lead or the µLearn team."
+      action={
+        <Button asChild>
+          <Link href={pathname}>
+            {pathname === "/dashboard" ? "Go to Home" : "Go back"}
+          </Link>
+        </Button>
+      }
+    />
+  );
 }

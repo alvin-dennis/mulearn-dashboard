@@ -1,7 +1,9 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { Combobox } from "@/components/ui/combobox";
 import {
   FormControl,
   FormDescription,
@@ -19,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { type SkillResult, useSkillSearch } from "@/hooks/use-skill-search";
 import {
   MILESTONE_TYPE_OPTIONS,
   STREAK_TYPE_OPTIONS,
@@ -103,6 +106,8 @@ export function IGKarmaFields({ igs, isLoadingIgs }: IGKarmaFieldsProps) {
 
 export function SkillFields() {
   const { control } = useFormContext();
+  const { query, results, isSettled, handleSearch } = useSkillSearch();
+  const [pickedSkill, setPickedSkill] = useState<SkillResult | null>(null);
 
   return (
     <div className="space-y-4">
@@ -111,17 +116,38 @@ export function SkillFields() {
         name="skill_id"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Skill ID</FormLabel>
+            <FormLabel>Skill</FormLabel>
             <FormControl>
-              <Input
-                placeholder="UUID of the skill"
-                {...field}
-                value={field.value ?? ""}
+              <Combobox
+                className="h-10"
+                placeholder="Search skills by name"
+                options={results.map((skill) => ({
+                  id: skill.id,
+                  title: skill.name,
+                }))}
+                value={(field.value ?? "") as string}
+                // A saved rule only holds the skill's id, not its name.
+                selectedLabel={
+                  field.value
+                    ? pickedSkill?.id === field.value
+                      ? pickedSkill?.name
+                      : `Saved skill (${String(field.value).slice(0, 8)}…)`
+                    : undefined
+                }
+                onSearchChange={handleSearch}
+                loading={Boolean(query.trim()) && !isSettled}
+                emptyText={
+                  query.trim()
+                    ? "No skills match that search"
+                    : "Type a skill name"
+                }
+                onValueChange={(skillId) => {
+                  field.onChange(skillId);
+                  const picked = results.find((skill) => skill.id === skillId);
+                  if (picked) setPickedSkill(picked);
+                }}
               />
             </FormControl>
-            <FormDescription>
-              Paste the UUID of the skill from the skills list.
-            </FormDescription>
             <FormMessage />
           </FormItem>
         )}
@@ -293,7 +319,7 @@ export function EventFields() {
             <FormLabel>Event Name</FormLabel>
             <FormControl>
               <Input
-                placeholder='e.g. "MuLearn Summit 2024"'
+                placeholder='e.g. "µLearn Summit 2024"'
                 {...field}
                 value={field.value ?? ""}
               />
@@ -419,7 +445,7 @@ export function CustomFields({
                   placeholder="key"
                   value={pair.key}
                   onChange={(e) => updatePair(pair.id, "key", e.target.value)}
-                  className="flex-1 font-mono text-xs h-8"
+                  className="flex-1 text-xs h-8"
                 />
                 <span className="text-muted-foreground text-xs shrink-0">
                   :
@@ -428,11 +454,12 @@ export function CustomFields({
                   placeholder="value"
                   value={pair.value}
                   onChange={(e) => updatePair(pair.id, "value", e.target.value)}
-                  className="flex-1 font-mono text-xs h-8"
+                  className="flex-1 text-xs h-8"
                 />
                 <button
                   type="button"
                   onClick={() => removePair(pair.id)}
+                  aria-label={`Remove condition ${pair.key}`}
                   className="shrink-0 text-muted-foreground hover:text-destructive transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

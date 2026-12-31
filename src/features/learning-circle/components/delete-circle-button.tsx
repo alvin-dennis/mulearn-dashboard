@@ -52,13 +52,8 @@ export function DeleteCircleButton({
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden rounded-[20px] border border-border p-0 shadow-[0_20px_60px] shadow-overlay/12 sm:max-w-[420px]">
-          <div
-            style={{
-              fontFamily:
-                "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
-            }}
-          >
+        <DialogContent className="overflow-hidden rounded-2xl border border-border p-0 sm:max-w-[420px]">
+          <div>
             <DialogHeader className="px-6 pt-6 pb-4">
               <DialogTitle className="flex items-center gap-3 text-lg">
                 <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-destructive/10 border border-destructive/20">

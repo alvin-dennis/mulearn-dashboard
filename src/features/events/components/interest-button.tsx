@@ -9,6 +9,8 @@ import type { ViewerInterestStatus } from "../types";
 
 interface InterestButtonProps {
   eventId: string;
+  /** Read out after the label, so buttons in a list can be told apart. */
+  eventTitle?: string;
   status: ViewerInterestStatus | null;
   count: number;
   disabled?: boolean;
@@ -18,6 +20,7 @@ interface InterestButtonProps {
 
 export function InterestButton({
   eventId,
+  eventTitle,
   status,
   count,
   disabled,
@@ -44,14 +47,15 @@ export function InterestButton({
       onClick={handleClick}
     >
       {mutation.isPending ? (
-        <Loader2 className="mr-2 size-4 animate-spin" />
+        <Loader2 className="size-4 animate-spin" />
       ) : (
         <Heart
-          className="mr-2 size-4"
+          className="size-4"
           fill={isInterested ? "currentColor" : "none"}
         />
       )}
       {isInterested ? `Going · ${count}` : `I'm Going · ${count}`}
+      {eventTitle && <span className="sr-only">, {eventTitle}</span>}
     </Button>
   );
 }

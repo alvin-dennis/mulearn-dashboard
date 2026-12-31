@@ -90,7 +90,7 @@ export function BulkImportDialog({
           <DialogDescription>
             {showResults
               ? "Import results summary"
-              : "Download the template, fill in the MUID and Role columns (plus team, join_date and end_date for Intern / Intern Lead), then upload the completed file."}
+              : "Download the template, fill in the muid and role columns (plus team, join_date and end_date for Intern / Intern Lead), then upload the completed file."}
           </DialogDescription>
         </DialogHeader>
 
@@ -192,7 +192,7 @@ export function BulkImportDialog({
                         <div className="space-y-1">
                           {err.muid && (
                             <p className="font-medium text-foreground">
-                              MUID: {err.muid}
+                              muid: {err.muid}
                             </p>
                           )}
                           {err.role && (

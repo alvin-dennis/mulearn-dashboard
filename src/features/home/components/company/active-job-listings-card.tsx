@@ -11,7 +11,9 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import { type Job, useJobApplicants, useJobs } from "@/features/company-jobs";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +44,7 @@ function JobRow({ job }: { job: Job }) {
 
   const applicantCount = hasEmbeddedCount
     ? embeddedCount
-    : (applicantData?.pagination.count ?? 0);
+    : (applicantData?.pagination.count ?? "—");
 
   return (
     <Link
@@ -56,14 +58,14 @@ function JobRow({ job }: { job: Job }) {
           </p>
           <span
             className={cn(
-              "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+              "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
               statusStyle,
             )}
           >
             {job.status.toLowerCase()}
           </span>
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+        <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <BriefcaseBusiness className="size-3" />
             {job.job_type}
@@ -82,7 +84,7 @@ function JobRow({ job }: { job: Job }) {
       </div>
       <div className="ml-4 shrink-0 text-right">
         <p className="text-lg font-bold text-foreground">{applicantCount}</p>
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">
           applicants
         </p>
       </div>
@@ -96,7 +98,7 @@ export function ActiveJobListingsCard({
   isVerified?: boolean;
 }) {
   // JobsListParams does not support a status filter — filter client-side
-  const { data, isLoading } = useJobs({ pageIndex: 1 });
+  const { data, isLoading, error, refetch } = useJobs({ pageIndex: 1 });
   const jobs = (data?.jobs ?? []).filter((j) => j.status === "Active");
 
   return (
@@ -114,7 +116,7 @@ export function ActiveJobListingsCard({
           </CardTitle>
         </div>
         {!isVerified ? (
-          <span className="inline-flex items-center rounded-full bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="inline-flex items-center rounded-full bg-muted px-2 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Locked
           </span>
         ) : (
@@ -145,12 +147,26 @@ export function ActiveJobListingsCard({
               </div>
             ))}
           </div>
+        ) : error && !data ? (
+          <QueryErrorState
+            title="Couldn't load your jobs"
+            error={error}
+            onRetry={() => refetch()}
+          />
         ) : jobs.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-sm text-muted-foreground">
-              No active jobs. Post your first job!
-            </p>
-          </div>
+          <StateDisplay
+            variant="no-opportunities"
+            size="sm"
+            titleAs="h3"
+            className="py-4"
+            title="No active jobs"
+            description="Jobs you publish are listed here with their applicant count."
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link href="/dashboard/company/jobs">View all jobs</Link>
+              </Button>
+            }
+          />
         ) : (
           <div>
             {jobs.slice(0, 6).map((job) => (

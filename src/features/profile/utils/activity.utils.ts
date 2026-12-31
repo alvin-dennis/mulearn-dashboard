@@ -12,9 +12,6 @@ import type { UserLogData } from "../schemas";
 /** Weeks rendered in the grid (52 back + the current one). */
 export const HEATMAP_WEEKS = 53;
 
-/** Cell size + gap, in px. Column pitch for month label positioning. */
-export const CELL_PITCH = 15;
-
 const MONTHS = [
   "Jan",
   "Feb",
@@ -94,7 +91,13 @@ function buildWeeks(today: Date): Date[][] {
   return weeks;
 }
 
-/** One label per month transition, positioned by week column. */
+/** Columns a month label needs so it doesn't touch the next one. */
+const MIN_LABEL_WEEKS = 3;
+
+/**
+ * One label per month transition, positioned by week column. The first month
+ * loses its label when only a week or two of it is in the window.
+ */
 function buildMonthLabels(weeks: Date[][]): MonthLabel[] {
   const labels: MonthLabel[] = [];
   let lastMonth = -1;
@@ -102,6 +105,10 @@ function buildMonthLabels(weeks: Date[][]): MonthLabel[] {
   weeks.forEach((week, weekIndex) => {
     const month = week[0].getMonth();
     if (month !== lastMonth) {
+      const previous = labels.at(-1);
+      if (previous && weekIndex - previous.weekIndex < MIN_LABEL_WEEKS) {
+        labels.pop();
+      }
       labels.push({ month: MONTHS[month], weekIndex });
       lastMonth = month;
     }

@@ -14,7 +14,8 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,9 +109,11 @@ function AnalyticsError({
 function AnalyticsEmpty({
   title,
   description,
+  action,
 }: {
   title: string;
   description: string;
+  action?: ReactNode;
 }) {
   return (
     <StateDisplay
@@ -119,6 +122,7 @@ function AnalyticsEmpty({
       className="rounded-2xl border border-dashed"
       title={title}
       description={description}
+      action={action}
     />
   );
 }
@@ -175,12 +179,10 @@ export function CompanyAnalyticsPageClient() {
 
   return (
     <div className="space-y-6">
-      <div data-tour-id="page:company-analytics:header">
-        <PageHeader
-          title="Analytics & Insights"
-          description="Monitor your job listing engagement, gig performance, campus outreach, task outcomes, and community talent pool statistics."
-        />
-      </div>
+      <PageHeader
+        title="Analytics & Insights"
+        description="Monitor your job listing engagement, gig performance, campus outreach, task outcomes, and community talent pool statistics."
+      />
 
       <Tabs
         value={activeTab}
@@ -188,7 +190,7 @@ export function CompanyAnalyticsPageClient() {
         className="space-y-6"
       >
         <div className="scrollbar-none overflow-x-auto">
-          <TabsList data-tour-id="page:company-analytics:tabs">
+          <TabsList>
             <TabsTrigger value="dashboard-summary">
               Dashboard Summary
             </TabsTrigger>
@@ -265,7 +267,7 @@ function DashboardSummaryView() {
 
   return (
     <div className="space-y-6">
-      <Card data-tour-id="page:company-analytics:period-filter">
+      <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <div>
             <CardTitle>Dashboard Summary Filters</CardTitle>
@@ -275,7 +277,7 @@ function DashboardSummaryView() {
           </div>
           <div className="flex items-center gap-3">
             <Select value={period} onValueChange={setPeriod}>
-              <SelectTrigger className="w-36">
+              <SelectTrigger aria-label="Period" className="w-36">
                 <SelectValue placeholder="Select Period" />
               </SelectTrigger>
               <SelectContent>
@@ -315,10 +317,7 @@ function DashboardSummaryView() {
       ) : (
         <>
           {/* Quick Stats Grid */}
-          <div
-            data-tour-id="page:company-analytics:summary-cards"
-            className={STAT_GRID}
-          >
+          <div className={STAT_GRID}>
             {cards.map((card) => (
               <StatCard
                 key={card.key}
@@ -501,7 +500,12 @@ function GigAnalyticsView() {
 
 // ─── 3. Job Engagement View ───────────────────────────────────────────────
 function JobEngagementView() {
-  const { data: jobsResponse, isLoading: jobsLoading } = useJobs({
+  const {
+    data: jobsResponse,
+    isLoading: jobsLoading,
+    error: jobsError,
+    refetch: refetchJobs,
+  } = useJobs({
     perPage: 100,
   });
   const [selectedJobId, setSelectedJobId] = useState<string>("");
@@ -514,6 +518,30 @@ function JobEngagementView() {
   } = useJobEngagementAnalytics(selectedJobId);
 
   const jobsList = jobsResponse?.jobs ?? [];
+
+  if (jobsError && !jobsResponse) {
+    return (
+      <AnalyticsError
+        title="Failed to load your job listings"
+        error={jobsError}
+        onRetry={() => refetchJobs()}
+      />
+    );
+  }
+
+  if (!jobsLoading && jobsList.length === 0) {
+    return (
+      <AnalyticsEmpty
+        title="No job listings yet"
+        description="Post a job first. Its views, applications and hires show up here."
+        action={
+          <Button asChild variant="outline" size="sm">
+            <Link href="/dashboard/company/jobs/create">Create a job</Link>
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -532,7 +560,7 @@ function JobEngagementView() {
                 <Skeleton className="h-10 w-full rounded-md" />
               ) : (
                 <Select value={selectedJobId} onValueChange={setSelectedJobId}>
-                  <SelectTrigger id="job-select">
+                  <SelectTrigger id="job-select" className="w-full">
                     <SelectValue placeholder="Select a job..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -898,7 +926,7 @@ function CampusRankCard({
       <CardContent>
         {rows.length === 0 ? (
           <p className="py-4 text-center text-sm text-muted-foreground">
-            No data available
+            No campus has any yet. The top campuses are listed here.
           </p>
         ) : (
           <div className="space-y-3">
@@ -956,8 +984,9 @@ function CampusTrendView() {
         <CardContent>
           <div className="flex flex-col sm:flex-row gap-4 items-end">
             <div className="w-full flex-1 space-y-1.5">
-              <Label>Campus</Label>
+              <Label htmlFor="trend-campus">Campus</Label>
               <Combobox
+                id="trend-campus"
                 options={colleges}
                 value={campus?.id}
                 selectedLabel={campus?.label}
@@ -977,12 +1006,12 @@ function CampusTrendView() {
               />
             </div>
             <div className="w-full space-y-1.5 sm:w-36">
-              <Label>Quarters</Label>
+              <Label htmlFor="trend-quarters">Quarters</Label>
               <Select
                 value={String(quarters)}
                 onValueChange={(v) => setQuarters(Number(v))}
               >
-                <SelectTrigger>
+                <SelectTrigger id="trend-quarters" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1125,8 +1154,9 @@ function TalentPoolInsightsView() {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-1.5">
-              <Label>Min Karma</Label>
+              <Label htmlFor="pool-karma-min">Min Karma</Label>
               <Input
+                id="pool-karma-min"
                 type="number"
                 placeholder="e.g. 500"
                 value={karmaMin ?? ""}
@@ -1138,8 +1168,9 @@ function TalentPoolInsightsView() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Max Karma</Label>
+              <Label htmlFor="pool-karma-max">Max Karma</Label>
               <Input
+                id="pool-karma-max"
                 type="number"
                 placeholder="e.g. 5000"
                 value={karmaMax ?? ""}
@@ -1151,8 +1182,9 @@ function TalentPoolInsightsView() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Min Level Order</Label>
+              <Label htmlFor="pool-level-min">Min Level</Label>
               <Input
+                id="pool-level-min"
                 type="number"
                 placeholder="e.g. 2"
                 value={levelMin ?? ""}
@@ -1163,8 +1195,10 @@ function TalentPoolInsightsView() {
                 }
               />
             </div>
-            <div className="space-y-1.5">
-              <Label>Interest Groups</Label>
+            <fieldset className="min-w-0 space-y-1.5">
+              <legend className="mb-1.5 text-sm font-medium leading-none">
+                Interest Groups
+              </legend>
               <MultiSelect
                 options={igOptions}
                 value={igIds}
@@ -1176,7 +1210,7 @@ function TalentPoolInsightsView() {
                     : "All interest groups"
                 }
               />
-            </div>
+            </fieldset>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t">

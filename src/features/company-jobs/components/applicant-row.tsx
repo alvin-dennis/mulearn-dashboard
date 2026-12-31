@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
+import { formatShortDate } from "@/lib/datetime";
 import type { AppStatus } from "../constants";
 import { APP_STATUS_META, APP_STATUS_TRANSITIONS } from "../constants";
 import { useUpdateApplicantStatus } from "../hooks";
@@ -99,16 +100,7 @@ export function ApplicantRow({ applicant, jobId: _jobId }: ApplicantRowProps) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <span>{applicant.applicant_email}</span>
           <span>·</span>
-          <span>
-            {(() => {
-              const d = applicant.applied_at
-                ? new Date(applicant.applied_at)
-                : null;
-              return d && !Number.isNaN(d.getTime())
-                ? `Applied on ${d.toLocaleDateString()}`
-                : "Applied on N/A";
-            })()}
-          </span>
+          <span>Applied on {formatShortDate(applicant.applied_at)}</span>
           {applicant.resume_link && (
             <>
               <span>·</span>

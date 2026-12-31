@@ -1,28 +1,21 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Edit,
-  MessageSquareDot,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { Edit, MessageSquareDot, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table from "@/components/dashboard/table/Table";
+import TableTop from "@/components/dashboard/table/TableTop";
+import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+import { PageHeader } from "@/components/ui/page-header";
 import type { TManageTask, TUpdateTaskPayload } from "@/features/intern";
 import {
   EMPTY_COMPLEXITY,
+  formatDateOnly,
   getComplexityColor,
   getComplexityError,
   getHashtagError,
@@ -40,7 +33,6 @@ import {
   useTaskQuestionnaire,
   useUpdateTask,
 } from "@/features/intern";
-import { useDebounce } from "@/hooks/use-debounce";
 import { getApiResponseError } from "@/hooks/use-get-error";
 import {
   AssignTaskDialog,
@@ -124,7 +116,7 @@ export function AdminTasksPageClient() {
   // Dialogs
   const [createOpen, setCreateOpen] = useState(false);
   const [editTask, setEditTask] = useState<TManageTask | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TManageTask | null>(null);
   const [reviewTarget, setReviewTarget] = useState<TManageTask | null>(null);
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const {
@@ -176,8 +168,6 @@ export function AdminTasksPageClient() {
     }));
   }, [internsList, assigneeQuery]);
 
-  const debouncedSearch = useDebounce(searchText, 300);
-
   const {
     data: tasksData,
     isLoading,
@@ -186,7 +176,7 @@ export function AdminTasksPageClient() {
   } = useManageTasks({
     page,
     perPage,
-    search: debouncedSearch || undefined,
+    search: searchText || undefined,
     // Backend: search covers title/status/category/assignee; sorts by created_at/status.
     team_id: teamFilter === "ALL" ? undefined : teamFilter,
     include_former: includeFormer || undefined,
@@ -274,7 +264,7 @@ export function AdminTasksPageClient() {
               </span>
               {task.hashtag && (
                 <span
-                  className="text-xs font-mono text-brand-blue mt-1 truncate max-w-[150px]"
+                  className="text-xs text-brand-blue mt-1 truncate max-w-[150px]"
                   title={task.hashtag}
                 >
                   {task.hashtag}
@@ -319,13 +309,7 @@ export function AdminTasksPageClient() {
         case "deadline":
           return (
             <span className="text-xs font-bold text-foreground">
-              {task.deadline
-                ? new Date(task.deadline).toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })
-                : "—"}
+              {task.deadline ? formatDateOnly(task.deadline.slice(0, 10)) : "—"}
             </span>
           );
         default:
@@ -392,7 +376,7 @@ export function AdminTasksPageClient() {
             <Button
               size="icon-sm"
               variant="ghost"
-              onClick={() => setDeleteTarget(task.id)}
+              onClick={() => setDeleteTarget(task)}
               className="hover:text-destructive"
               title="Delete Task"
             >
@@ -511,7 +495,7 @@ export function AdminTasksPageClient() {
   // ── Delete task ───────────────────────────────────────────
   const handleDelete = () => {
     if (!deleteTarget) return;
-    deleteMutation.mutate(deleteTarget, {
+    deleteMutation.mutate(deleteTarget.id, {
       onSuccess: () => setDeleteTarget(null),
     });
   };
@@ -524,149 +508,92 @@ export function AdminTasksPageClient() {
   return (
     <div className="space-y-4 w-full">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">
-            Task Management
-          </h2>
-          <p className="text-muted-foreground mt-1 font-medium italic">
-            Create, assign, and manage tasks for your intern cohort.
-          </p>
-        </div>
-        <Button
-          size="lg"
-          onClick={() => {
-            setForm({ ...blankForm });
-            setAssigneeQuery("");
-            setCreateOpen(true);
-          }}
-          className="gap-2 text-xs shadow-lg"
-        >
-          <Plus className="w-4 h-4" />
-          Assign New Task
-        </Button>
-      </div>
+      <PageHeader
+        title="Intern Tasks"
+        description="Create, assign and review tasks for your interns."
+        action={
+          <Button
+            onClick={() => {
+              setForm({ ...blankForm });
+              setAssigneeQuery("");
+              setCreateOpen(true);
+            }}
+          >
+            <Plus className="w-4 h-4" />
+            Assign task
+          </Button>
+        }
+      />
 
       {/* Search bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 bg-card/40 backdrop-blur-md border border-border/40 p-4 rounded-2xl shadow-md">
-        <div className="relative w-full md:w-48 focus-within:md:w-80 transition-all duration-300 ease-in-out shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
-          <Input
-            placeholder="Search title, status, category, intern..."
-            value={searchText}
-            onChange={(e) => {
-              setSearchText(e.target.value);
-              setPage(1);
-            }}
-            className="w-full pl-10 h-10 bg-background/50 border-border/50 font-medium"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-4 flex-1">
-          <TeamFilterSelect
-            value={teamFilter}
-            onChange={(value) => {
-              setTeamFilter(value);
-              setPage(1);
-            }}
-            className="w-48 h-10 bg-background/50 border-border/50 font-medium text-xs"
-          />
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="tasks-include-former"
-              checked={includeFormer}
-              onCheckedChange={(c) => {
-                setIncludeFormer(c === true);
+      <TableTop
+        onSearchText={(text) => {
+          setSearchText(text);
+          setPage(1);
+        }}
+        searchPlaceholder="Search title, status, category or intern"
+        filters={
+          <>
+            <TeamFilterSelect
+              value={teamFilter}
+              onChange={(value) => {
+                setTeamFilter(value);
                 setPage(1);
               }}
+              className="rounded-full sm:w-[160px]"
             />
-            <Label
-              htmlFor="tasks-include-former"
-              className="text-xs font-bold text-muted-foreground"
-            >
-              Include former
-            </Label>
-          </div>
-        </div>
-      </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="tasks-include-former"
+                checked={includeFormer}
+                onCheckedChange={(c) => {
+                  setIncludeFormer(c === true);
+                  setPage(1);
+                }}
+              />
+              <Label
+                htmlFor="tasks-include-former"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Include former
+              </Label>
+            </div>
+          </>
+        }
+      />
 
       {/* Task table */}
-      {isLoading ? (
-        <div className="flex h-[40vh] items-center justify-center">
-          <Spinner className="w-8 h-8 text-primary" />
-        </div>
-      ) : (
-        <Table
-          rows={tableRows}
-          isLoading={isLoading}
-          error={tasksError}
-          onRetry={() => refetchTasks()}
-          page={page}
-          perPage={perPage}
+      <Table
+        rows={tableRows}
+        isLoading={isLoading}
+        error={tasksError}
+        onRetry={() => refetchTasks()}
+        emptyMessage={
+          searchText || teamFilter !== "ALL"
+            ? "No tasks match these filters."
+            : "No tasks yet. Assign one to an intern to get started."
+        }
+        page={page}
+        perPage={perPage}
+        columnOrder={columnOrder}
+        id={["id"]}
+        customCellRender={customCellRender}
+        customActionRender={customActionRender}
+      >
+        <THead
           columnOrder={columnOrder}
-          id={["id"]}
-          slNoCellClassName="font-semibold text-muted-foreground/40"
-          customCellRender={customCellRender}
-          customActionRender={customActionRender}
-        >
-          <thead>
-            <tr>
-              <th className="border-b border-border px-3.5 py-3 text-left text-xs font-semibold w-16 bg-muted/20 h-12">
-                Sl.no
-              </th>
-              {columnOrder.map((col) => (
-                <th
-                  key={col.column}
-                  className={`border-b border-border px-3.5 py-3 text-left text-xs font-semibold bg-muted/20 h-12 ${
-                    col.isSortable
-                      ? "cursor-pointer select-none hover:bg-muted/10 transition-colors"
-                      : ""
-                  } ${col.width || ""}`}
-                  onClick={() => col.isSortable && handleSort(col.column)}
-                >
-                  <div className="flex items-center gap-2">
-                    <span>{col.Label}</span>
-                    {col.isSortable && (
-                      <span className="inline-flex shrink-0">
-                        {sortBy === col.column ? (
-                          sortOrder === "asc" ? (
-                            <ArrowUp className="size-3 text-brand-blue font-bold" />
-                          ) : (
-                            <ArrowDown className="size-3 text-brand-blue font-bold" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="size-3 text-muted-foreground/40" />
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </th>
-              ))}
-              <th className="border-b border-border px-3.5 py-3 text-center text-xs font-semibold w-32 bg-muted/20 h-12">
-                Action
-              </th>
-            </tr>
-          </thead>
-          <div>
-            {tasksData?.pagination && tasksData.pagination.totalPages > 1 && (
-              <div className="p-4 border-t border-border/20">
-                <Pagination
-                  currentPage={page}
-                  totalPages={tasksData.pagination.totalPages}
-                  perPage={perPage}
-                  totalCount={tasksData.pagination.count}
-                  handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-                  handleNextClick={() =>
-                    setPage((p) =>
-                      Math.min(tasksData.pagination.totalPages, p + 1),
-                    )
-                  }
-                />
-              </div>
-            )}
-          </div>
-          <div />
-        </Table>
-      )}
+          onIconClick={handleSort}
+          action
+          sort={sortBy && `${sortOrder === "desc" ? "-" : ""}${sortBy}`}
+        />
+        <Pagination
+          currentPage={page}
+          totalPages={tasksData?.pagination?.totalPages ?? 1}
+          perPage={perPage}
+          totalCount={tasksData?.pagination?.count}
+          onPageChange={setPage}
+        />
+      </Table>
 
       {/* Dialogs */}
       <AssignTaskDialog
@@ -726,8 +653,9 @@ export function AdminTasksPageClient() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete task?"
-        description="This is permanent and can't be undone."
+        variant="destructive"
+        title={`Delete ${deleteTarget?.title ?? "this task"}?`}
+        description={`It's removed from ${deleteTarget?.assigned_to_name ?? "the intern"}'s tasks for good. This can't be undone.`}
         confirmLabel="Delete task"
         isPending={deleteMutation.isPending}
         onConfirm={handleDelete}

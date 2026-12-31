@@ -12,33 +12,24 @@ import {
   Lightbulb,
   Lock,
   type LucideIcon,
-  MapPin,
   Megaphone,
   MessagesSquare,
   Mic,
   Presentation,
-  Radio,
   Sparkles,
   Trophy,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { RemoteImage } from "@/components/ui/remote-image";
+import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
+import { formatShortDate } from "@/lib/datetime";
+import { cn } from "@/lib/utils";
 import { resolveEventTypeValue } from "../hooks";
 import type { EventListItem, OrganizerInfo } from "../types";
 import { EventStatusBadge } from "./event-status-badge";
 import { InterestButton } from "./interest-button";
-
-const BADGE_CONFIG: Record<
-  string,
-  { label: string; icon: LucideIcon; className: string }
-> = {
-  // Clusters
-  coder: { label: "Coder", icon: Code, className: "ig-cat-coder" },
-  maker: { label: "Maker", icon: Users, className: "ig-cat-maker" },
-  creative: { label: "Creative", icon: Compass, className: "ig-cat-creative" },
-  manager: { label: "Manager", icon: Trophy, className: "ig-cat-manager" },
-};
 
 const EVENT_TYPE_ICONS: Record<string, LucideIcon> = {
   workshop: BookOpen,
@@ -59,24 +50,17 @@ const EVENT_TYPE_ICONS: Record<string, LucideIcon> = {
   others: Compass,
 };
 
-function VenueIcon({
-  venueType,
-  className,
-}: {
-  venueType?: string;
-  className?: string;
-}) {
-  if (venueType === "online") return <Globe className={className} />;
-  if (venueType === "hybrid") return <Radio className={className} />;
-  return <MapPin className={className} />;
+/** Some events only carry the slug: "tech_talk" becomes "Tech talk". */
+function formatTypeLabel(label: string): string {
+  const text = label.replace(/_/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 interface EventCardProps {
   event: EventListItem;
   isManageView?: boolean;
-  onDelete?: () => void;
-  onEdit?: (event: EventListItem) => void;
-  onView?: (event: EventListItem) => void;
+  /** The event's page. The whole card opens it. */
+  href?: string;
 }
 
 function getOrganizerName(organizer: OrganizerInfo): string {
@@ -112,23 +96,14 @@ function getOrganizerName(organizer: OrganizerInfo): string {
   return "µLearn";
 }
 
-export function EventCard({ event, isManageView, onView }: EventCardProps) {
-  const formattedDate = new Date(event.start_datetime).toLocaleDateString(
-    undefined,
-    {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    },
-  );
-
+export function EventCard({ event, isManageView, href }: EventCardProps) {
   const venueType = event.venue.type;
   const venueDisplay =
     venueType === "online"
-      ? "Online Event"
+      ? "Online"
       : venueType === "hybrid"
-        ? "Hybrid Event"
-        : "Physical Event";
+        ? "Hybrid"
+        : event.venue.city || "In person";
 
   const isEnded = new Date(event.end_datetime).getTime() < Date.now();
 
@@ -142,8 +117,7 @@ export function EventCard({ event, isManageView, onView }: EventCardProps) {
     event.organizer?.ig?.category ||
     event.organizer?.organiser_ig?.category;
 
-  const cluster = rawCluster?.toLowerCase() ?? null;
-  const clusterBadge = cluster ? BADGE_CONFIG[cluster] : null;
+  const cluster = getClusterStyle(rawCluster);
 
   // ── Event type ────────────────────────────────────────────────────────────
   // category_name is the human-readable label (e.g. "Sprint", "Workshop").
@@ -160,98 +134,102 @@ export function EventCard({ event, isManageView, onView }: EventCardProps) {
       : null;
 
   return (
-    <article className="group relative h-full overflow-hidden rounded-2xl border border-border bg-card lc-card-shadow transition-all duration-300 hover:-translate-y-1 lc-card-shadow-hover cursor-pointer lc-slide-up">
-      {onView ? (
-        <button
-          type="button"
-          className="absolute inset-0 z-20 cursor-pointer"
-          onClick={() => onView(event)}
-          aria-label="View event details"
-        />
-      ) : null}
-
-      <div className="relative aspect-[4/5] w-full overflow-hidden">
+    <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors focus-within:border-brand-blue hover:border-brand-blue/50">
+      <div className="relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-muted">
         <RemoteImage
           src={event.cover_image ?? "/images/fallback.webp"}
-          alt={event.title}
+          alt=""
           fill
-          sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, 50vw"
           quality={90}
           className="object-cover"
         />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-overlay/90 via-overlay/45 to-transparent" />
-        <div className="absolute inset-0 bg-overlay/35 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-        {/* Top-left stickers: event type + cluster */}
-        <div className="absolute left-3 top-3 z-30 flex flex-col gap-1.5 pointer-events-none">
-          {EventTypeIcon && eventTypeLabel && (
-            <Badge
-              className={`ig-cat-${eventTypeSlug ?? "others"} font-medium gap-1 text-[11px] px-2.5 py-0.5 rounded-full shadow-sm w-fit`}
-            >
-              <EventTypeIcon className="h-3 w-3 shrink-0" />
-              {eventTypeLabel}
-            </Badge>
-          )}
-          {clusterBadge && (
-            <Badge
-              className={`${clusterBadge.className} font-medium gap-1 text-[11px] px-2.5 py-0.5 rounded-full shadow-sm w-fit`}
-            >
-              <clusterBadge.icon className="h-3 w-3 shrink-0" />
-              {clusterBadge.label}
-            </Badge>
-          )}
-        </div>
-
         {isManageView ? (
-          <div className="absolute right-3 top-3 z-30 pointer-events-none">
-            <EventStatusBadge status={event.status} />
-          </div>
+          <EventStatusBadge
+            status={event.status}
+            className="absolute right-3 top-3"
+          />
         ) : null}
 
-        <div className="absolute inset-x-0 bottom-0 z-30 p-4 text-on-overlay pointer-events-none">
-          <p className="text-[11px] opacity-80">{formattedDate}</p>
-          <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-tight">
-            {event.title}
-          </h3>
-          <p className="mt-1 text-xs opacity-85">
-            By {getOrganizerName(event.organizer)}
-          </p>
-          <p className="mt-1 flex items-center gap-1 text-xs opacity-85">
-            <VenueIcon venueType={venueType} className="h-3.5 w-3.5" />
-            <span>{venueDisplay}</span>
-          </p>
+        {event.min_karma && !isEnded ? (
+          <Badge
+            variant="secondary"
+            className="absolute bottom-3 right-3 gap-1 text-foreground"
+          >
+            <Lock className="size-3" aria-hidden="true" />
+            {event.min_karma.toLocaleString()} karma
+          </Badge>
+        ) : null}
+      </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2">
-            {isManageView ? (
-              <div className="flex items-center gap-2 text-xs opacity-90">
-                <span>{event.interest_count} interested</span>
-                {event.is_collaboration ? (
-                  <Badge variant="outline">Collab</Badge>
-                ) : null}
-              </div>
-            ) : isEnded ? (
-              <span className="rounded-full bg-on-overlay/15 px-3 py-1 text-xs font-medium text-on-overlay/80 backdrop-blur-sm">
-                Event Ended
-              </span>
-            ) : (
-              <div className="relative z-40 pointer-events-auto">
-                <InterestButton
-                  eventId={event.id}
-                  status={event.viewer_interest_status}
-                  count={event.interest_count}
-                  onPhoto
-                />
-              </div>
-            )}
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+        <h2 className="text-base font-semibold leading-snug text-foreground wrap-anywhere">
+          {href ? (
+            <Link
+              href={href}
+              className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+            >
+              {event.title}
+            </Link>
+          ) : (
+            event.title
+          )}
+        </h2>
 
-            {event.min_karma != null && !isEnded ? (
-              <div className="flex items-center gap-1 rounded-full bg-on-overlay/15 px-2 py-1 text-xs backdrop-blur-sm">
-                <Lock className="h-3 w-3" />
-                <span>{event.min_karma.toLocaleString()}</span>
-              </div>
-            ) : null}
+        <div className="space-y-0.5 text-sm leading-snug text-muted-foreground">
+          <div>
+            <span className="font-medium text-foreground">
+              {formatShortDate(event.start_datetime)}
+            </span>{" "}
+            · {venueDisplay}
           </div>
+          <div className="wrap-anywhere">
+            By {getOrganizerName(event.organizer)}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {EventTypeIcon && eventTypeLabel && (
+            <Badge variant="secondary" className="gap-1">
+              <EventTypeIcon className="size-3 shrink-0" aria-hidden="true" />
+              {formatTypeLabel(eventTypeLabel)}
+            </Badge>
+          )}
+          {cluster && (
+            <Badge
+              variant="secondary"
+              className={cn("gap-1.5", cluster.chipClass)}
+            >
+              <span
+                aria-hidden="true"
+                className={cn("size-1.5 rounded-full", cluster.dotClass)}
+              />
+              {cluster.label}
+            </Badge>
+          )}
+          {isManageView && event.is_collaboration ? (
+            <Badge variant="outline">Collab</Badge>
+          ) : null}
+        </div>
+
+        <div className="mt-auto pt-1">
+          {isManageView ? (
+            <span className="text-sm text-muted-foreground">
+              {event.interest_count} interested
+            </span>
+          ) : isEnded ? (
+            <Badge variant="secondary">Event ended</Badge>
+          ) : (
+            <div className="relative z-10 w-fit max-w-full">
+              <InterestButton
+                eventId={event.id}
+                eventTitle={event.title}
+                status={event.viewer_interest_status}
+                count={event.interest_count}
+              />
+            </div>
+          )}
         </div>
       </div>
     </article>

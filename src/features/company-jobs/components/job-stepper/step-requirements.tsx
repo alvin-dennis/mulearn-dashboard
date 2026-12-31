@@ -13,6 +13,7 @@
  */
 
 import type { UseFormReturn } from "react-hook-form";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import {
   FormControl,
   FormField,
@@ -125,13 +126,10 @@ export function StepRequirements({ form }: StepRequirementsProps) {
                 </span>
               </FormLabel>
               <FormControl>
-                <Input
-                  type="datetime-local"
+                <CustomDateTimePicker
+                  clearable
                   value={field.value ?? ""}
                   onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  ref={field.ref}
                 />
               </FormControl>
               <FieldHint>
@@ -233,7 +231,7 @@ export function StepRequirements({ form }: StepRequirementsProps) {
                       <FormLabel className="cursor-pointer text-sm font-medium">
                         Completion Certificate
                       </FormLabel>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Issued to the candidate when the work wraps up
                       </p>
                     </div>

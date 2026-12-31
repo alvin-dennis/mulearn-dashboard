@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatDateTime } from "@/lib/datetime";
 import { useSessionParticipants } from "../hooks/use-mentees";
 import type { SessionParticipantListItem } from "../schemas";
 import { UpdateParticipantDialog } from "./update-participant-dialog";
@@ -61,13 +62,6 @@ const ATTENDANCE_COLORS: Record<string, string> = {
   ABSENT: "border-destructive/20 bg-destructive/10 text-destructive",
   INVITED: "border-warning/20 bg-warning/10 text-warning",
 };
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
 
 export function ParticipantHistorySheet({
   open,
@@ -213,7 +207,7 @@ export function ParticipantHistorySheet({
                     </TableCell>
 
                     <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {formatDate(item.created_at)}
+                      {formatDateTime(item.created_at)}
                     </TableCell>
 
                     <TableCell>

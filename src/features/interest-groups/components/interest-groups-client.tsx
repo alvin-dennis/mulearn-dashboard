@@ -9,36 +9,31 @@
 "use client";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { useInterestGroupsList } from "../hooks";
 import { InterestGroupsGrid } from "./interest-groups-grid";
 
 export function InterestGroupsClient() {
-  const { data, isLoading, error } = useInterestGroupsList();
+  const { data, isLoading, error, refetch } = useInterestGroupsList();
 
   const groups = data?.response?.interestGroup || [];
 
   return (
-    <div className="w-full space-y-8">
-      {/* Header Section */}
+    <div className="w-full space-y-6">
       <PageHeader
-        title="Discover Interest Groups"
+        title="Interest Groups"
         description="Join communities that share your passion. Connect, learn, and grow with like-minded individuals."
       />
 
-      {/* Error State */}
-      {error && (
-        <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6">
-          <h3 className="font-semibold text-destructive">
-            Failed to load interest groups
-          </h3>
-          <p className="mt-1 text-sm text-destructive/80">
-            Please try again later or contact support if the issue persists.
-          </p>
-        </div>
+      {error ? (
+        <QueryErrorState
+          title="Interest groups didn't load"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      ) : (
+        <InterestGroupsGrid groups={groups} isLoading={isLoading} />
       )}
-
-      {/* Interest Groups Grid */}
-      <InterestGroupsGrid groups={groups} isLoading={isLoading} />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatShortDate } from "@/lib/datetime";
 import Modal from "./Modal";
 
 export interface Data {
@@ -61,11 +62,7 @@ function convertToTableData(dateString: unknown): string {
   const str = String(dateString);
   const date = new Date(str);
   if (!Number.isNaN(date.getTime()) && str.includes("T")) {
-    return date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    return formatShortDate(str);
   }
   return str;
 }
@@ -383,7 +380,7 @@ const Table: FC<TableProps> = (props) => {
 
           {!hasData && !props.isLoading && (
             <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-              {props.emptyMessage ?? "No data to display"}
+              {props.emptyMessage ?? "Nothing here yet"}
             </div>
           )}
 

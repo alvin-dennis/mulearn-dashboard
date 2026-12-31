@@ -8,9 +8,9 @@
 
 "use client";
 
-import { Check, Copy, Download, Link2, QrCode } from "lucide-react";
+import { Check, Copy, Download, Link2, Share2 } from "lucide-react";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import QRCode from "react-qr-code";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { useTogglePublicProfile } from "../hooks";
 
 const LOGO_SRC = "/favicon.ico";
 const EXPORT_SIZE = 512;
@@ -43,6 +46,8 @@ interface ShareProfileModalProps {
   onOpenChange: (open: boolean) => void;
   muid: string;
   isPublic: boolean | null;
+  /** Shows the Public Profile switch. Off for company profiles. */
+  canChangeVisibility?: boolean;
 }
 
 export function ShareProfileModal({
@@ -50,7 +55,10 @@ export function ShareProfileModal({
   onOpenChange,
   muid,
   isPublic,
+  canChangeVisibility = false,
 }: ShareProfileModalProps) {
+  const visibilityId = useId();
+  const togglePublic = useTogglePublicProfile();
   const [copied, setCopied] = useState(false);
   const qrRef = useRef<HTMLDivElement>(null);
 
@@ -118,8 +126,8 @@ export function ShareProfileModal({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "My μLearn Profile",
-          text: "Check out my μLearn profile!",
+          title: "My µLearn Profile",
+          text: "Check out my µLearn profile!",
           url: profileUrl,
         });
       } catch (error) {
@@ -147,15 +155,35 @@ export function ShareProfileModal({
 
         <div className="overflow-y-auto px-6 pb-6 space-y-4">
           {/* Privacy Warning */}
-          {!isPublic && (
-            <div className="rounded-lg bg-warning/10 p-3 text-sm text-warning">
-              <p className="font-medium">Your profile is private</p>
-              <p className="mt-1 text-xs text-warning/80">
-                Others won't be able to view your profile until you make it
-                public. Scroll down to the "Profile Settings" section on this
-                page to change visibility.
-              </p>
+          {canChangeVisibility ? (
+            <div className="flex items-center gap-3 rounded-xl border border-border p-3">
+              <div className="min-w-0 flex-1">
+                <p id={visibilityId} className="text-sm font-medium">
+                  Public Profile
+                </p>
+                <p
+                  id={`${visibilityId}-hint`}
+                  className="text-xs text-muted-foreground"
+                >
+                  {isPublic
+                    ? "Anyone with the link can see your profile."
+                    : "Only you can see this profile. Turn this on to share it."}
+                </p>
+              </div>
+              <Switch
+                checked={isPublic ?? false}
+                onCheckedChange={(checked) => togglePublic.mutate(checked)}
+                disabled={togglePublic.isPending}
+                aria-labelledby={visibilityId}
+                aria-describedby={`${visibilityId}-hint`}
+              />
             </div>
+          ) : (
+            !isPublic && (
+              <p className="rounded-xl bg-warning/10 p-3 text-sm text-foreground">
+                This profile is private, so others can't open the link yet.
+              </p>
+            )
           )}
 
           {/* QR Code Section */}
@@ -193,22 +221,13 @@ export function ShareProfileModal({
 
           {/* Profile URL */}
           <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">Profile Link</p>
-            <div className="flex gap-2">
-              <Input value={profileUrl} readOnly className="bg-muted" />
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={handleCopy}
-                className="shrink-0"
-              >
-                {copied ? (
-                  <Check className="h-4 w-4 text-success" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
-              </Button>
-            </div>
+            <Label htmlFor="share-profile-link">Profile Link</Label>
+            <Input
+              id="share-profile-link"
+              value={profileUrl}
+              readOnly
+              className="bg-muted"
+            />
           </div>
 
           {/* Share Options */}
@@ -218,16 +237,16 @@ export function ShareProfileModal({
               className="w-full gap-2"
               onClick={handleCopy}
             >
-              <Copy className="h-4 w-4" />
-              Copy Link
+              {copied ? (
+                <Check className="h-4 w-4 text-success" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+              {copied ? "Copied" : "Copy link"}
             </Button>
-            <Button
-              variant="outline"
-              className="w-full gap-2"
-              onClick={handleNativeShare}
-            >
-              <QrCode className="h-4 w-4" />
-              Share Profile Link
+            <Button className="w-full gap-2" onClick={handleNativeShare}>
+              <Share2 className="h-4 w-4" />
+              Share
             </Button>
           </div>
         </div>

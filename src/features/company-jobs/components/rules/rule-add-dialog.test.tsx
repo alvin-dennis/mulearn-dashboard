@@ -20,7 +20,7 @@ describe("RuleValueField — skill rule", () => {
     const onChange = vi.fn();
     render(<RuleValueField ruleType="skill" value="" onChange={onChange} />);
     fireEvent.click(screen.getByPlaceholderText(/search skills/i));
-    fireEvent.click(screen.getByRole("button", { name: "Python" }));
+    fireEvent.click(screen.getByRole("option", { name: "Python" }));
     expect(onChange).toHaveBeenCalledWith("skill-1");
     expect(onChange).not.toHaveBeenCalledWith("Python");
   });

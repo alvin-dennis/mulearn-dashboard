@@ -61,11 +61,11 @@ export function StudentLevelsCard() {
   return (
     <Card className="min-w-0 overflow-hidden border-border/60 shadow-sm transition-shadow hover:shadow-md">
       <CardHeader className="pb-2">
-        <CardTitle className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/70">
+        <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground/70">
           Students by Level
         </CardTitle>
         <p className="text-xs text-muted-foreground">
-          Member count at each MuLearn level
+          Member count at each µLearn level
         </p>
       </CardHeader>
       <CardContent className="overflow-hidden p-2">

@@ -76,7 +76,7 @@ const row = (over: Record<string, unknown>) => ({
 describe("CompanyAdminsPageClient", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("invites by muLearn ID and shows the backend's cap message verbatim", async () => {
+  it("invites by muid and shows the backend's cap message verbatim", async () => {
     viewAs("owner", "owner@mulearn");
     mocks.fetchCompanyAdminLinks.mockResolvedValue([]);
     mocks.inviteCompanyAdmin.mockRejectedValue(
@@ -92,7 +92,7 @@ describe("CompanyAdminsPageClient", () => {
     fireEvent.click(
       screen.getAllByRole("button", { name: /invite co-admin/i })[0],
     );
-    const field = await screen.findByLabelText("muLearn ID");
+    const field = await screen.findByLabelText("muid");
     expect(field).toHaveAttribute("placeholder", "name@mulearn");
     fireEvent.change(field, { target: { value: " jane-doe@mulearn " } });
     fireEvent.click(screen.getByRole("button", { name: /send invitation/i }));

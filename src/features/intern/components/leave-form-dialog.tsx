@@ -11,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -23,6 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useSubmitLeave } from "../hooks/use-intern";
 import { getISTDateString } from "../utils/intern-helpers";
+import { InternDateInput } from "./intern-date-input";
 
 interface LeaveFormDialogProps {
   open: boolean;
@@ -172,30 +172,32 @@ export function LeaveFormDialog({ open, onOpenChange }: LeaveFormDialogProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-medium text-muted-foreground">
+                <Label
+                  htmlFor="leave-form-start"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   Start Date
                 </Label>
-                <Input
-                  type="date"
-                  required
+                <InternDateInput
+                  id="leave-form-start"
                   min={getTodayDateString()}
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="h-10 bg-background/50 border-border/40 font-bold text-xs"
+                  onChange={setStartDate}
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-medium text-muted-foreground">
+                <Label
+                  htmlFor="leave-form-end"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   End Date
                 </Label>
-                <Input
-                  type="date"
-                  required
+                <InternDateInput
+                  id="leave-form-end"
                   min={startDate || getTodayDateString()}
                   max={getMaxEndDateString()}
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="h-10 bg-background/50 border-border/40 font-bold text-xs"
+                  onChange={setEndDate}
                 />
               </div>
             </div>
@@ -205,7 +207,7 @@ export function LeaveFormDialog({ open, onOpenChange }: LeaveFormDialogProps) {
                 <span className="font-medium text-muted-foreground">
                   Calculated Duration
                 </span>
-                <span className="font-semibold text-brand-blue font-mono">
+                <span className="font-semibold text-brand-blue tabular-nums">
                   {daysCount} {daysCount === 1 ? "Day" : "Days"}
                 </span>
               </div>

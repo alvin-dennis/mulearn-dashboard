@@ -1,23 +1,16 @@
 "use client";
 
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  CheckCircle2,
-  Search,
-  Trophy,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Search, XCircle } from "lucide-react";
 import { useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table, { type Data } from "@/components/dashboard/table/Table";
+import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -26,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  formatDateOnly,
   formatReviewMonth,
   type TAdminMonthlyReview,
   TeamBadge,
@@ -36,14 +30,11 @@ import {
   useManageTimesheets,
 } from "@/features/intern";
 import { useDebounce } from "@/hooks/use-debounce";
+import { formatShortDate } from "@/lib/datetime";
 import { MissingReports } from "./components/missing-reports";
 import { ReviewDetailDialog } from "./components/review-detail-dialog";
 
 type TTypeFilter = "DAILY" | "MONTHLY" | "MISSING";
-
-/** Columns each list can sort by on the server. */
-const DAILY_SORTABLE = new Set(["created_at", "entry_date"]);
-const MONTHLY_SORTABLE = new Set(["created_at", "year", "month", "status"]);
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
   value: String(i + 1),
@@ -189,11 +180,12 @@ export function TimesheetsPageClient() {
   const totalCount = listData?.pagination?.count ?? 0;
   const rows = (listData?.data ?? []) as unknown as Data[];
 
+  // Only columns the server can sort by are sortable.
   const dailyColumns = [
     {
       column: "user_name",
       Label: "Intern Name",
-      isSortable: true,
+      isSortable: false,
       wrap: (data: string, _id: string, row: Data) => (
         <InternCell
           name={String(data || "")}
@@ -207,18 +199,14 @@ export function TimesheetsPageClient() {
       isSortable: true,
       wrap: (data: string) => (
         <span className="text-xs font-bold text-foreground">
-          {new Date(`${data}T00:00:00`).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
+          {formatDateOnly(data)}
         </span>
       ),
     },
     {
       column: "hours",
       Label: "Hours",
-      isSortable: true,
+      isSortable: false,
       wrap: (data: string) => (
         <span className="text-xs font-bold text-foreground">{data} hrs</span>
       ),
@@ -320,13 +308,7 @@ export function TimesheetsPageClient() {
       isSortable: true,
       wrap: (data: string) => (
         <span className="text-xs font-bold text-foreground">
-          {data
-            ? new Date(data).toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })
-            : "-"}
+          {formatShortDate(data)}
         </span>
       ),
     },
@@ -352,15 +334,10 @@ export function TimesheetsPageClient() {
   return (
     <div className="w-full space-y-4">
       <div className="flex flex-col gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Trophy className="w-10 h-10 text-brand-blue" />
-            Timesheets &amp; Reviews
-          </h2>
-          <p className="text-muted-foreground mt-1 font-medium italic">
-            View interns' daily timesheets and evaluate their monthly reviews.
-          </p>
-        </div>
+        <PageHeader
+          title="Timesheets & Reviews"
+          description="Read interns' daily timesheets and review their month."
+        />
 
         {/* Switcher */}
         <div className="flex flex-wrap items-center gap-1 p-1 w-fit h-auto sm:h-12 shrink-0">
@@ -405,8 +382,8 @@ export function TimesheetsPageClient() {
                 <Input
                   placeholder={
                     isDaily
-                      ? "Search by Name or MUID..."
-                      : "Search by Name, MUID or Team..."
+                      ? "Search by name or muid"
+                      : "Search by name, muid or team"
                   }
                   value={searchText}
                   onChange={(e) => {
@@ -420,7 +397,7 @@ export function TimesheetsPageClient() {
 
             <div className="flex flex-wrap items-center gap-3">
               <Input
-                placeholder="Exact MUID"
+                placeholder="Exact muid"
                 value={muidFilter}
                 onChange={(e) => {
                   setMuidFilter(e.target.value);
@@ -555,6 +532,11 @@ export function TimesheetsPageClient() {
             isLoading={listQuery.isLoading}
             error={listQuery.error}
             onRetry={() => listQuery.refetch()}
+            emptyMessage={
+              isDaily
+                ? "No timesheets match these filters."
+                : "No monthly reviews match these filters."
+            }
             page={page}
             perPage={perPage}
             columnOrder={columnOrder}
@@ -579,63 +561,19 @@ export function TimesheetsPageClient() {
               </Button>
             )}
           >
-            <thead>
-              <tr>
-                <th className="border-b border-border px-3.5 py-3 text-left text-xs font-semibold w-16 bg-muted/20 h-12">
-                  Sl.no
-                </th>
-                {columnOrder.map((col) => {
-                  const sortable =
-                    col.isSortable &&
-                    (isDaily ? DAILY_SORTABLE : MONTHLY_SORTABLE).has(
-                      col.column,
-                    );
-                  return (
-                    <th
-                      key={col.column}
-                      className={`border-b border-border px-3.5 py-3 text-left text-xs font-semibold bg-muted/20 h-12 ${
-                        sortable
-                          ? "cursor-pointer select-none hover:bg-muted/10 transition-colors"
-                          : ""
-                      }`}
-                      onClick={() => sortable && handleSort(col.column)}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span>{col.Label}</span>
-                        {sortable && (
-                          <span className="inline-flex shrink-0">
-                            {sortBy === col.column ? (
-                              sortOrder === "asc" ? (
-                                <ArrowUp className="size-3 text-brand-blue font-bold" />
-                              ) : (
-                                <ArrowDown className="size-3 text-brand-blue font-bold" />
-                              )
-                            ) : (
-                              <ArrowUpDown className="size-3 text-muted-foreground/40" />
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </th>
-                  );
-                })}
-                <th className="border-b border-border px-3.5 py-3 text-center text-xs font-semibold w-32 bg-muted/20 h-12">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <div className="p-4 border-t border-border/20">
-              <Pagination
-                currentPage={page}
-                totalPages={totalPages}
-                perPage={perPage}
-                totalCount={totalCount}
-                handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-                handleNextClick={() =>
-                  setPage((p) => Math.min(totalPages, p + 1))
-                }
-              />
-            </div>
+            <THead
+              columnOrder={columnOrder}
+              onIconClick={handleSort}
+              action
+              sort={sortBy && `${sortOrder === "desc" ? "-" : ""}${sortBy}`}
+            />
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              perPage={perPage}
+              totalCount={totalCount}
+              onPageChange={setPage}
+            />
           </Table>
         </>
       )}

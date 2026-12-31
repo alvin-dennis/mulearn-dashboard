@@ -40,6 +40,7 @@ import {
   EVENT_SCOPE_OPTIONS,
 } from "../constants/events.constants";
 import {
+  formatEventDateTime,
   toEventFormData,
   toISOWithOffset,
   useCreateEvent,
@@ -93,15 +94,6 @@ function formatReviewEnum(value: unknown): string {
     .split(/[_\s-]+/)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
     .join(" ");
-}
-
-function formatReviewDateTime(value: unknown): string {
-  if (typeof value !== "string") return "Not set";
-
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "Not set";
-
-  return parsed.toLocaleString();
 }
 
 async function readImageDimensions(
@@ -1517,9 +1509,17 @@ export function EventCreateWizard({ open, onClose }: EventCreateWizardProps) {
                       <p className="text-sm font-medium text-foreground">
                         Registration deadline
                       </p>
-                      <Input
-                        type="datetime-local"
-                        {...register("registration_deadline")}
+                      <Controller
+                        control={control}
+                        name="registration_deadline"
+                        render={({ field }) => (
+                          <CustomDateTimePicker
+                            value={field.value ?? undefined}
+                            onChange={field.onChange}
+                            clearable
+                            aria-label="Registration deadline"
+                          />
+                        )}
                       />
                     </div>
                     <div className="space-y-1">
@@ -1579,7 +1579,7 @@ export function EventCreateWizard({ open, onClose }: EventCreateWizardProps) {
                   <h3 className="text-lg font-bold text-foreground">
                     Review your event
                   </h3>
-                  <div className="rounded-2xl border border-border bg-card lc-card-shadow divide-y divide-border">
+                  <div className="rounded-2xl border border-border bg-card divide-y divide-border">
                     {[
                       ["Title", watch("title") || "Not set", true],
                       [
@@ -1597,14 +1597,10 @@ export function EventCreateWizard({ open, onClose }: EventCreateWizardProps) {
                       ["Scope", formatReviewEnum(watch("scope")), false],
                       [
                         "Start",
-                        formatReviewDateTime(watch("start_datetime")),
+                        formatEventDateTime(watch("start_datetime")),
                         true,
                       ],
-                      [
-                        "End",
-                        formatReviewDateTime(watch("end_datetime")),
-                        true,
-                      ],
+                      ["End", formatEventDateTime(watch("end_datetime")), true],
                       ["Venue", formatReviewEnum(watch("venue_type")), true],
                       [
                         "Tags",
@@ -1708,8 +1704,9 @@ export function EventCreateWizard({ open, onClose }: EventCreateWizardProps) {
       <ConfirmDialog
         open={confirmCloseOpen}
         onOpenChange={setConfirmCloseOpen}
+        variant="warning"
         title="Discard new event?"
-        description="All entered information will be lost."
+        description="Everything you entered will be lost."
         confirmLabel="Discard"
         onConfirm={() => {
           setConfirmCloseOpen(false);

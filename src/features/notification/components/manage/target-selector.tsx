@@ -62,13 +62,13 @@ export function TargetSelector({
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
-        <Label className="text-sm font-medium">Audience</Label>
+        <Label htmlFor="target-audience">Audience</Label>
         <Select
           value={targetType}
           onValueChange={handleTypeChange}
           disabled={disabled}
         >
-          <SelectTrigger>
+          <SelectTrigger id="target-audience" className="w-full">
             <SelectValue placeholder="Select audience" />
           </SelectTrigger>
           <SelectContent>
@@ -83,12 +83,13 @@ export function TargetSelector({
 
       {targetType !== "global" && (
         <div className="space-y-1.5">
-          <Label className="text-sm font-medium">
+          <Label htmlFor="target-option">
             {TARGET_TYPE_LABELS[targetType]}
           </Label>
           <Popover open={comboOpen} onOpenChange={setComboOpen}>
             <PopoverTrigger asChild>
               <Button
+                id="target-option"
                 variant="outline"
                 role="combobox"
                 disabled={disabled || isLoading}
@@ -111,7 +112,10 @@ export function TargetSelector({
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
               <Command>
-                <CommandInput placeholder="Search..." />
+                <CommandInput
+                  placeholder="Search..."
+                  aria-label={`Search ${TARGET_TYPE_LABELS[targetType].toLowerCase()}`}
+                />
                 <CommandList>
                   <CommandEmpty />
                   <CommandGroup>

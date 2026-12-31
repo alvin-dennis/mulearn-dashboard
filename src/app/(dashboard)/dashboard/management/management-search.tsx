@@ -2,8 +2,16 @@
 
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Input } from "@/components/ui/input";
+import { ManagementList } from "./management-list";
 
 export interface ManagementEntry {
   id: string;
@@ -11,7 +19,7 @@ export interface ManagementEntry {
   title: string;
   description: string;
   href: string;
-  /** Pre-rendered card (server side, so icons need no serialising). */
+  /** Pre-rendered ManagementRow (server side, so icons need no serialising). */
   node: ReactNode;
 }
 
@@ -115,11 +123,11 @@ export function ManagementSearch({
                   Modules
                 </h2>
               )}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <ManagementList>
                 {modules.map((entry) => (
-                  <div key={entry.id}>{entry.node}</div>
+                  <Fragment key={entry.id}>{entry.node}</Fragment>
                 ))}
-              </div>
+              </ManagementList>
             </section>
           )}
           {sections.length > 0 && (
@@ -127,11 +135,11 @@ export function ManagementSearch({
               <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Pages
               </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <ManagementList>
                 {sections.map((entry) => (
-                  <div key={entry.id}>{entry.node}</div>
+                  <Fragment key={entry.id}>{entry.node}</Fragment>
                 ))}
-              </div>
+              </ManagementList>
             </section>
           )}
         </>

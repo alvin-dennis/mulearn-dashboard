@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PublicUserJourneyPageClient } from "./mujourney-client";
 
 export const metadata: Metadata = {
-  title: "MuJourney",
+  title: "µJourney",
   description: "Track your learning journey.",
 };
 

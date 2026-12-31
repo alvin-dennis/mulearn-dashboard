@@ -2,42 +2,45 @@
 
 import { useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { StateDisplay } from "@/components/ui/state-display";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { useOfficeHoursList } from "../hooks";
 import type { OfficeHoursItem } from "../schemas";
+import { ContentEmptyState } from "./content-empty-state";
+import { ContentToolbar } from "./content-toolbar";
 import { MediaCard, MediaCardSkeleton } from "./media-card";
 import { OfficeHoursDetailDialog } from "./office-hours-detail-dialog";
 
-const SKELETONS = Array.from({ length: 6 }, (_, i) => `skeleton-${i}`);
+const SKELETONS = Array.from({ length: 8 }, (_, i) => `skeleton-${i}`);
+const PER_PAGE = 12;
+const GRID_CLASS =
+  "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
 
 export function OfficeHoursCards() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [sortBy, setSortBy] = useState("");
-  const [sheetItem, setSheetItem] = useState<OfficeHoursItem | null>(null);
+  const [openItem, setOpenItem] = useState<OfficeHoursItem | null>(null);
 
-  const { data, isLoading, isError } = useOfficeHoursList({
+  const { data, isLoading, isFetching, error, refetch } = useOfficeHoursList({
     pageIndex: page,
-    perPage: 12,
+    perPage: PER_PAGE,
     search,
     status: status || "ongoing,upcoming",
     sortBy: sortBy || undefined,
   });
 
   const items = data?.data ?? [];
-  const totalPages = data?.pagination.totalPages ?? 0;
-  const hasSearch = Boolean(search.trim());
-  const hasFilters = hasSearch || Boolean(status);
+  const hasFilters = Boolean(search.trim()) || Boolean(status);
+  // Nothing to search or filter while the whole programme is empty.
+  const showToolbar = hasFilters || isFetching || items.length > 0;
+
+  const changeAndReset = (setter: (value: string) => void) => {
+    return (value: string) => {
+      setPage(1);
+      setter(value);
+    };
+  };
 
   const handleClearFilters = () => {
     setPage(1);
@@ -47,125 +50,69 @@ export function OfficeHoursCards() {
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 gap-2">
-          <Input
-            placeholder="Search sessions..."
-            value={search}
-            onChange={(e) => {
-              setPage(1);
-              setSearch(e.target.value);
-            }}
-            className="max-w-xs rounded-xl"
-          />
-          <Select
-            value={status || "all"}
-            onValueChange={(v) => {
-              setPage(1);
-              setStatus(v === "all" ? "" : v);
-            }}
-          >
-            <SelectTrigger className="w-[140px] rounded-xl border-border bg-background">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="upcoming">Upcoming</SelectItem>
-              <SelectItem value="ongoing">Ongoing</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={sortBy || undefined}
-            onValueChange={(v) => {
-              setPage(1);
-              setSortBy(v);
-            }}
-          >
-            <SelectTrigger className="w-[170px] rounded-xl border-border bg-background">
-              <SelectValue placeholder="Sort by" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="date">Date (Soonest first)</SelectItem>
-              <SelectItem value="-date">Date (Latest first)</SelectItem>
-              <SelectItem value="time">Time (Earliest first)</SelectItem>
-              <SelectItem value="-time">Time (Latest first)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+      {showToolbar && (
+        <ContentToolbar
+          searchPlaceholder="Search sessions"
+          search={search}
+          status={status}
+          sortBy={sortBy}
+          onSearch={changeAndReset(setSearch)}
+          onStatusChange={changeAndReset(setStatus)}
+          onSortChange={changeAndReset(setSortBy)}
+        />
+      )}
 
-      {/* Grid */}
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className={GRID_CLASS}>
           {SKELETONS.map((key) => (
             <MediaCardSkeleton key={key} />
           ))}
         </div>
-      ) : isError ? (
-        <StateDisplay
-          variant="load-error"
-          className="rounded-2xl border border-dashed border-border bg-muted/40"
-          title="Failed to load sessions"
-          description="Something went wrong while fetching Office Hours sessions. Please try again."
+      ) : error ? (
+        <QueryErrorState
+          title="Couldn't load Office Hours"
+          error={error}
+          onRetry={() => refetch()}
         />
       ) : items.length === 0 ? (
-        <StateDisplay
-          variant="no-results"
-          className="rounded-2xl border border-dashed border-border bg-muted/40"
-          title={
-            hasFilters ? "No matching sessions found" : "No sessions found"
-          }
-          description={
-            hasSearch
-              ? "No Office Hours sessions match your search. Try changing or clearing your search filters."
-              : hasFilters
-                ? "No Office Hours sessions match the selected filters. Try changing or clearing them."
-                : "There are currently no Office Hours sessions listed here."
-          }
-          action={
-            hasFilters ? (
-              <Button variant="outline" size="sm" onClick={handleClearFilters}>
-                Clear filters
-              </Button>
-            ) : undefined
-          }
+        <ContentEmptyState
+          programme="Office Hours"
+          noun="sessions"
+          hasFilters={hasFilters}
+          onClearFilters={handleClearFilters}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {items.map((item) => (
-            <MediaCard
-              key={item.id}
-              id={item.id}
-              title={item.title}
-              subtitle={item.performer ?? undefined}
-              date={item.date}
-              time={item.time}
-              status={item.status}
-              imageSrc={item.poster_thumbnail}
-              onClick={() => setSheetItem(item)}
-            />
-          ))}
-        </div>
+        <>
+          <div className={GRID_CLASS}>
+            {items.map((item) => (
+              <MediaCard
+                key={item.id}
+                id={item.id}
+                title={item.title}
+                subtitle={item.performer ?? undefined}
+                date={item.date}
+                time={item.time}
+                status={item.status}
+                imageSrc={item.poster_thumbnail}
+                tags={item.interest_groups}
+                onClick={() => setOpenItem(item)}
+              />
+            ))}
+          </div>
+          <Pagination
+            currentPage={page}
+            totalPages={data?.pagination.totalPages ?? 0}
+            perPage={PER_PAGE}
+            totalCount={data?.pagination.count}
+            currentPageCount={items.length}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
-      {/* Pagination */}
-      {items.length > 0 && (
-        <Pagination
-          currentPage={page}
-          totalPages={totalPages}
-          perPage={12}
-          totalCount={data?.pagination.count}
-          currentPageCount={items.length}
-          handlePreviousClick={() => setPage((p) => p - 1)}
-          handleNextClick={() => setPage((p) => p + 1)}
-        />
-      )}
-
-      {/* Detail dialog */}
       <OfficeHoursDetailDialog
-        item={sheetItem}
-        onClose={() => setSheetItem(null)}
+        item={openItem}
+        onClose={() => setOpenItem(null)}
       />
     </div>
   );

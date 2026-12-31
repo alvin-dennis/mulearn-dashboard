@@ -308,7 +308,7 @@ export const KarmaAwardFormSchema = z.object({
 export type KarmaAwardFormValues = z.infer<typeof KarmaAwardFormSchema>;
 
 export const AddParticipantFormSchema = z.object({
-  muid: z.string().min(1, "User ID or MUID is required"),
+  muid: z.string().min(1, "Enter a user ID or muid"),
 });
 export type AddParticipantFormValues = z.infer<typeof AddParticipantFormSchema>;
 

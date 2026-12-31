@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
+import {
+  TICKET_GRID_CLASS,
+  TicketGridSkeleton,
+} from "@/components/ui/ticket-card";
 import type { ProblemStatement } from "../types/problem-statement.types";
 import { ProblemStatementCardComponent } from "./problem-statement-card";
 
@@ -36,7 +40,7 @@ export function ProblemStatementsGrid({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className={TICKET_GRID_CLASS}>
       {statements.map((statement) => (
         <ProblemStatementCardComponent
           key={statement.id}
@@ -75,23 +79,5 @@ export function ProblemStatementsListSkeleton({
       </div>
     );
   }
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {keys.map((key) => (
-        <div
-          key={key}
-          className="space-y-3 rounded-2xl border border-border bg-card p-5"
-        >
-          <Skeleton className="h-4 w-1/3 rounded" />
-          <Skeleton className="h-5 w-3/4 rounded" />
-          <Skeleton className="h-4 w-full rounded" />
-          <div className="flex gap-2">
-            <Skeleton className="h-5 w-20 rounded-full" />
-            <Skeleton className="h-5 w-16 rounded-full" />
-          </div>
-          <Skeleton className="h-3 w-full rounded" />
-        </div>
-      ))}
-    </div>
-  );
+  return <TicketGridSkeleton />;
 }

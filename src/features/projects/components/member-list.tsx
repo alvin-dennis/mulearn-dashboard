@@ -65,6 +65,7 @@ export function MemberList({ members, onRemove }: Props) {
               size="icon"
               variant="plain-destructive"
               className="h-6 w-6"
+              aria-label={`Remove ${m.full_name}`}
               onClick={() => onRemove(m.id)}
             >
               <X className="h-3 w-3" />

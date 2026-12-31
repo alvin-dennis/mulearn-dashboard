@@ -1,3 +1,4 @@
+import { formatShortDate } from "@/lib/datetime";
 import type {
   TInternTaskStatus,
   TLeaderboardRow,
@@ -238,11 +239,16 @@ export function formatReviewMonth(item: { year: number; month: number }) {
 
 /** "29 Nov 2026" for a `YYYY-MM-DD` date (no timezone shift). */
 export function formatDateOnly(date: string) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
+  return formatShortDate(`${date}T00:00:00`);
+}
+
+/** "29 Nov 2026, 4:30 pm" for a timestamp. */
+export function formatDateWithTime(iso: string) {
+  const time = new Date(iso).toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
   });
+  return `${formatShortDate(iso)}, ${time}`;
 }
 
 export function getComplexityColor(complexity: string): string {

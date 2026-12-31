@@ -638,7 +638,8 @@ export function EditInterestGroupForm({
             ? "Remove cover image?"
             : "Remove icon image?"
         }
-        description={`This will remove the interest group's ${removeImageTarget} image.`}
+        description={`The interest group's ${removeImageTarget} image will be deleted. You can upload a new one any time.`}
+        variant="destructive"
         confirmLabel="Remove"
         isPending={
           removeImageTarget === "cover"
@@ -1005,8 +1006,9 @@ export function CommunityPartnersEditor({ igId }: { igId: string }) {
       <ConfirmDialog
         open={deleteTargetId !== null}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Remove community partner?"
-        description="This will unlink the partner from this interest group. The partner record itself is deleted."
+        title={`Delete ${partners.find((partner) => partner.id === deleteTargetId)?.name ?? "this partner"}?`}
+        description="The partner and its links will be removed from this interest group for good. This can't be undone."
+        variant="destructive"
         confirmLabel="Delete"
         isPending={isDeleting}
         onConfirm={confirmDelete}

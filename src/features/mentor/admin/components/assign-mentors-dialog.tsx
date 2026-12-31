@@ -192,7 +192,7 @@ export function AssignMentorsDialog({
         <div className="min-h-0 space-y-4 overflow-y-auto px-6 py-4">
           {/* muids */}
           <div className="space-y-1.5">
-            <Label htmlFor="assign-muids">User MUIDs</Label>
+            <Label htmlFor="assign-muids">User muids</Label>
             <Textarea
               id="assign-muids"
               rows={3}

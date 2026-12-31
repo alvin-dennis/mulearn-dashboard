@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleHelp, Trash2 } from "lucide-react";
 import { Button } from "./button";
 import {
   Dialog,
@@ -18,7 +18,12 @@ interface ConfirmDialogProps {
   description: string;
   onConfirm: () => void;
   isPending?: boolean;
-  variant?: "destructive" | "warning" | "default" | "success";
+  /**
+   * What confirming does. Required, so nothing looks like a delete by accident:
+   * "destructive" removes something for good, "warning" is serious but can be
+   * undone, "default" is harmless, "success" approves something.
+   */
+  variant: "destructive" | "warning" | "default" | "success";
   confirmLabel?: string;
   cancelLabel?: string;
 }
@@ -30,7 +35,7 @@ export function ConfirmDialog({
   description,
   onConfirm,
   isPending = false,
-  variant = "destructive",
+  variant,
   confirmLabel,
   cancelLabel,
 }: ConfirmDialogProps) {
@@ -40,13 +45,15 @@ export function ConfirmDialog({
   const getIcon = () => {
     if (isDestructive) return <Trash2 className="h-5 w-5" />;
     if (isWarning) return <AlertTriangle className="h-5 w-5" />;
-    return <CheckCircle2 className="h-5 w-5" />;
+    if (variant === "success") return <CheckCircle2 className="h-5 w-5" />;
+    return <CircleHelp className="h-5 w-5" />;
   };
 
   const getIconContainerStyles = () => {
     if (isDestructive) return "bg-destructive/10 text-destructive";
     if (isWarning) return "bg-warning/10 text-warning";
-    return "bg-success/10 text-success";
+    if (variant === "success") return "bg-success/10 text-success";
+    return "bg-brand-blue/10 text-brand-blue";
   };
 
   return (

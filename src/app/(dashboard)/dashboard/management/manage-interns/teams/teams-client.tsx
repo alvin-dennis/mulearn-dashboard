@@ -1,9 +1,10 @@
 "use client";
 
-import { Crown, Edit, Plus, Search, Users } from "lucide-react";
+import { Crown, Edit, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import Pagination from "@/components/dashboard/table/pagination";
+import { SearchBar } from "@/components/dashboard/table/SearchBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
   Select,
   SelectContent,
@@ -37,7 +40,6 @@ import {
   useManageTeams,
   useUpdateTeam,
 } from "@/features/intern";
-import { useDebounce } from "@/hooks/use-debounce";
 
 const PER_PAGE = 12;
 const SORTS = {
@@ -52,7 +54,6 @@ const EMPTY_FORM: FormState = { name: "", code: "", description: "" };
 export function TeamsPageClient() {
   const isAdmin = useIsInternAdmin();
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 350);
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState<keyof typeof SORTS>("name");
   const [includeInactive, setIncludeInactive] = useState(false);
@@ -63,10 +64,10 @@ export function TeamsPageClient() {
   const [formError, setFormError] = useState<string | null>(null);
   const [toggleTarget, setToggleTarget] = useState<TTeam | null>(null);
 
-  const { data, isLoading } = useManageTeams({
+  const { data, isLoading, error, refetch } = useManageTeams({
     page,
     perPage: PER_PAGE,
-    search: debouncedSearch || undefined,
+    search: search || undefined,
     sortBy,
     sortOrder: sortBy === "created_at" ? "desc" : "asc",
     include_inactive: (isAdmin && includeInactive) || undefined,
@@ -134,42 +135,33 @@ export function TeamsPageClient() {
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Users className="w-10 h-10 text-brand-blue" />
-            Teams
-          </h2>
-          <p className="text-muted-foreground mt-1 font-medium italic">
-            {isAdmin
-              ? "Create, edit, and switch intern teams on or off."
-              : "Your team. You can edit its description."}
-          </p>
-        </div>
-        {isAdmin && (
-          <Button
-            size="lg"
-            onClick={() => openEditor("new")}
-            className="gap-2 text-xs shadow-lg"
-          >
-            <Plus className="w-4 h-4" /> New Team
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Teams"
+        description={
+          isAdmin
+            ? "Create, edit, and switch intern teams on or off."
+            : "Your team. You can edit its description."
+        }
+        action={
+          isAdmin && (
+            <Button onClick={() => openEditor("new")}>
+              <Plus className="w-4 h-4" /> New Team
+            </Button>
+          )
+        }
+      />
 
       <div className="flex flex-col md:flex-row md:items-center gap-4 bg-card/40 border border-border/40 p-4 rounded-2xl">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
-          <Input
-            placeholder="Search by name or code..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="pl-10 h-10 bg-background/50 border-border/50 font-medium"
-          />
-        </div>
+        <SearchBar
+          size="md"
+          showButton={false}
+          placeholder="Search by name or code"
+          onSearch={(text) => {
+            setSearch(text);
+            setPage(1);
+          }}
+          className="flex-1"
+        />
         <Select
           value={sortBy}
           onValueChange={(v) => {
@@ -177,7 +169,7 @@ export function TeamsPageClient() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="w-40 h-10 bg-background/50 font-medium text-xs">
+          <SelectTrigger aria-label="Sort by" className="w-40 rounded-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper">
@@ -212,9 +204,15 @@ export function TeamsPageClient() {
         <div className="flex h-[40vh] items-center justify-center">
           <Spinner className="w-8 h-8 text-primary" />
         </div>
+      ) : error && !data ? (
+        <QueryErrorState
+          title="We couldn't load the teams"
+          error={error}
+          onRetry={() => refetch()}
+        />
       ) : teams.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">
-          No teams found.
+          {search ? "No teams match your search." : "No teams yet."}
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -232,7 +230,7 @@ export function TeamsPageClient() {
                       {team.name}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
-                      <Badge variant="outline" className="font-mono text-xs">
+                      <Badge variant="outline" className="text-xs">
                         {team.code}
                       </Badge>
                       {team.is_active ? (
@@ -323,10 +321,7 @@ export function TeamsPageClient() {
           totalPages={pagination.totalPages}
           perPage={PER_PAGE}
           totalCount={pagination.count}
-          handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-          handleNextClick={() =>
-            setPage((p) => Math.min(pagination.totalPages, p + 1))
-          }
+          onPageChange={setPage}
         />
       )}
 
@@ -362,7 +357,6 @@ export function TeamsPageClient() {
                 onChange={(e) =>
                   setForm({ ...form, code: e.target.value.toUpperCase() })
                 }
-                className="font-mono"
               />
             </div>
             <div className="space-y-1.5">
@@ -400,11 +394,11 @@ export function TeamsPageClient() {
       <ConfirmDialog
         open={!!toggleTarget}
         onOpenChange={(o) => !o && setToggleTarget(null)}
-        title={toggleTarget?.is_active ? "Deactivate team?" : "Activate team?"}
+        title={`${toggleTarget?.is_active ? "Deactivate" : "Activate"} ${toggleTarget?.name ?? "this team"}?`}
         description={
           toggleTarget?.is_active
-            ? `${toggleTarget.name} can't be used for new interns. It must have no current members.`
-            : `${toggleTarget?.name ?? "This team"} can be used for new interns again. Nobody is added back automatically.`
+            ? "New interns can't be added to it until you activate it again. It must have no current members."
+            : "New interns can be added to it again. Nobody is added back automatically."
         }
         confirmLabel={toggleTarget?.is_active ? "Deactivate" : "Activate"}
         variant={toggleTarget?.is_active ? "warning" : "success"}

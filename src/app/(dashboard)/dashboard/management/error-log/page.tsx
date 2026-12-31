@@ -11,8 +11,7 @@ import { requireRole } from "@/lib/auth/server";
 
 export const metadata = {
   title: "System Error Log | Management",
-  description:
-    "View, download, and manage backend error logs for the MuLearn platform.",
+  description: "View, download, and manage backend error logs for µLearn.",
 };
 
 export default async function ErrorLogAdminPage() {

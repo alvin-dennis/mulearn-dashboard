@@ -1,12 +1,16 @@
 import { Star } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import type { CampusLeaderboardItem } from "@/features/campus-manage/types";
 import { cn } from "@/lib/utils";
 
 type TopStudentsCardProps = {
   items?: CampusLeaderboardItem[];
   isLoading?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   campusName?: string;
 };
 
@@ -32,6 +36,8 @@ function levelStyle(level: string) {
 export function TopStudentsCard({
   items = [],
   isLoading,
+  error,
+  onRetry,
   campusName,
 }: TopStudentsCardProps) {
   const visible = items.slice(0, 8);
@@ -60,10 +66,25 @@ export function TopStudentsCard({
               </div>
             ))}
           </div>
+        ) : error ? (
+          <QueryErrorState
+            title="Couldn't load top students"
+            error={error}
+            onRetry={onRetry}
+          />
+        ) : visible.length === 0 ? (
+          <StateDisplay
+            variant="no-results"
+            size="sm"
+            titleAs="h3"
+            className="py-4"
+            title="No students ranked yet"
+            description="Students on your campus show up here once they earn karma."
+          />
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <tr className="border-b border-border text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <th className="pb-2 text-left w-8">#</th>
                 <th className="pb-2 text-left">Name</th>
                 <th className="pb-2 text-center">Level</th>
@@ -72,63 +93,52 @@ export function TopStudentsCard({
               </tr>
             </thead>
             <tbody>
-              {visible.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="py-8 text-center text-sm text-muted-foreground"
+              {visible.map((student, idx) => {
+                const rankColor = idx < 3 ? RANK_COLORS[idx] : undefined;
+                const status = student.alumni ? "alumni" : "active";
+                const statusStyle = student.alumni
+                  ? "bg-muted text-muted-foreground"
+                  : "bg-success/15 text-success";
+                return (
+                  <tr
+                    key={student.id}
+                    className="border-b border-border last:border-b-0"
                   >
-                    No data available.
-                  </td>
-                </tr>
-              ) : (
-                visible.map((student, idx) => {
-                  const rankColor = idx < 3 ? RANK_COLORS[idx] : undefined;
-                  const status = student.alumni ? "alumni" : "active";
-                  const statusStyle = student.alumni
-                    ? "bg-muted text-muted-foreground"
-                    : "bg-success/15 text-success";
-                  return (
-                    <tr
-                      key={student.id}
-                      className="border-b border-border last:border-b-0"
+                    <td
+                      className={`py-3 text-sm font-bold${rankColor ? "" : " text-muted-foreground"}`}
+                      style={rankColor ? { color: rankColor } : undefined}
                     >
-                      <td
-                        className={`py-3 text-sm font-bold${rankColor ? "" : " text-muted-foreground"}`}
-                        style={rankColor ? { color: rankColor } : undefined}
+                      {idx + 1}
+                    </td>
+                    <td className="py-3 font-medium text-foreground">
+                      {student.name}
+                    </td>
+                    <td className="py-3 text-center">
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-xs font-semibold",
+                          levelStyle(student.level),
+                        )}
                       >
-                        {idx + 1}
-                      </td>
-                      <td className="py-3 font-medium text-foreground">
-                        {student.name}
-                      </td>
-                      <td className="py-3 text-center">
-                        <span
-                          className={cn(
-                            "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                            levelStyle(student.level),
-                          )}
-                        >
-                          {student.level}
-                        </span>
-                      </td>
-                      <td className="py-3 text-right font-bold text-warning">
-                        {student.karma.toLocaleString()}
-                      </td>
-                      <td className="py-3 text-right">
-                        <span
-                          className={cn(
-                            "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
-                            statusStyle,
-                          )}
-                        >
-                          {status}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
+                        {student.level}
+                      </span>
+                    </td>
+                    <td className="py-3 text-right font-bold text-warning">
+                      {student.karma.toLocaleString()}
+                    </td>
+                    <td className="py-3 text-right">
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                          statusStyle,
+                        )}
+                      >
+                        {status}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

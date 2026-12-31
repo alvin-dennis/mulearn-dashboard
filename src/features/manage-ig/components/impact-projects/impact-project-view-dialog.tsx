@@ -98,7 +98,7 @@ export function ImpactProjectViewDialog({
                 {/* Left: description */}
                 <div className="min-w-0 flex-1 space-y-10">
                   <section>
-                    <h3 className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                    <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                       About
                     </h3>
                     <div className="rounded-xl border bg-card px-6 py-5">
@@ -138,7 +138,7 @@ export function ImpactProjectViewDialog({
 
                   {project.links.length > 0 && (
                     <section>
-                      <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                      <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                         Links
                       </h3>
                       <div className="flex flex-col gap-2">
@@ -162,7 +162,7 @@ export function ImpactProjectViewDialog({
 
                   {project.team.length > 0 && (
                     <section>
-                      <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                      <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                         Team
                       </h3>
                       <div className="space-y-3 rounded-xl border bg-card p-4">
@@ -186,7 +186,7 @@ export function ImpactProjectViewDialog({
                                 <p className="block truncate text-[13px] font-bold leading-tight text-foreground hover:text-primary hover:underline underline-offset-2">
                                   {member.name}
                                 </p>
-                                <p className="truncate text-[11px] text-muted-foreground">
+                                <p className="truncate text-xs text-muted-foreground">
                                   {member.is_lead ? "Lead" : "Contributor"}
                                 </p>
                               </div>

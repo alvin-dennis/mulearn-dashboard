@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { PageHeader } from "@/components/ui/page-header";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   type Category,
   CategorySelector,
@@ -13,11 +14,22 @@ import {
 interface LeaderboardControlsProps {
   category: Category;
   timeframe: TimeFrame;
+  /** The search box, beside the time period. */
+  search: ReactNode;
+  /** The board for the selected tab. */
+  children: ReactNode;
 }
+
+const DESCRIPTIONS: Record<Category, string> = {
+  students: "Recognizing top learners in the µLearn community.",
+  campus: "Recognizing top campuses in the µLearn community.",
+};
 
 export function LeaderboardControls({
   category,
   timeframe,
+  search,
+  children,
 }: LeaderboardControlsProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -37,29 +49,29 @@ export function LeaderboardControls({
   };
 
   return (
-    <div className="mb-8 md:mb-10">
-      {/* Page header */}
+    <div className="space-y-5">
       <PageHeader
-        title="Leaderboard"
-        description="Recognizing top learners in the µLearn community."
-        className="mb-8 md:mb-10"
+        title={<span className="text-brand-blue">Leaderboard</span>}
+        description={DESCRIPTIONS[category]}
       />
 
-      {/* Controls row */}
-      <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div data-tour-id="page:leaderboard:category">
-          <CategorySelector
-            selected={category}
-            onChange={(val) => updateParam("category", val)}
-          />
-        </div>
-        <div data-tour-id="page:leaderboard:timeframe">
-          <TimeFrameToggle
-            selected={timeframe}
-            onChange={(val) => updateParam("timeframe", val)}
-          />
-        </div>
-      </div>
+      <Tabs
+        value={category}
+        onValueChange={(value) => updateParam("category", value)}
+        className="gap-4"
+      >
+        <CategorySelector />
+        <TabsContent value={category} className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {search}
+            <TimeFrameToggle
+              selected={timeframe}
+              onChange={(val) => updateParam("timeframe", val)}
+            />
+          </div>
+          {children}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

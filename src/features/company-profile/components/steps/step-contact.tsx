@@ -3,6 +3,7 @@
 import { useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import type { ProfileEditFormValues } from "../../schemas";
+import { FieldLabel } from "./field-label";
 
 export function StepContact() {
   const {
@@ -23,8 +24,12 @@ export function StepContact() {
 
       <div className="space-y-5">
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">Email Address</p>
+          <FieldLabel htmlFor="company-email" optional>
+            Email Address
+          </FieldLabel>
           <Input
+            id="company-email"
+            aria-invalid={!!errors.email}
             {...register("email")}
             type="email"
             className="rounded-xl border-border bg-background"
@@ -36,8 +41,12 @@ export function StepContact() {
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">Website</p>
+          <FieldLabel htmlFor="company-website" optional>
+            Website
+          </FieldLabel>
           <Input
+            id="company-website"
+            aria-invalid={!!errors.website_link}
             {...register("website_link")}
             type="url"
             className="rounded-xl border-border bg-background"
@@ -51,8 +60,12 @@ export function StepContact() {
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">LinkedIn URL</p>
+          <FieldLabel htmlFor="company-linkedin" optional>
+            LinkedIn URL
+          </FieldLabel>
           <Input
+            id="company-linkedin"
+            aria-invalid={!!errors.linkedin_url}
             {...register("linkedin_url")}
             type="url"
             className="rounded-xl border-border bg-background"

@@ -27,7 +27,7 @@ const COLUMN_ORDER = [
   { column: "name", Label: "Name", isSortable: false },
   { column: "type", Label: "Type", isSortable: false },
   { column: "email", Label: "Email", isSortable: false },
-  { column: "muid", Label: "MUID", isSortable: false },
+  { column: "muid", Label: "muid", isSortable: false },
 ];
 
 // ============================================
@@ -70,7 +70,7 @@ export function DynamicUserTable() {
 
   // CSV download (filtered data)
   const downloadCSV = () => {
-    const headers = ["Sl.No", "Type", "Name", "Email", "MUID"];
+    const headers = ["Sl.No", "Type", "Name", "Email", "muid"];
     const csvRows = filtered.map((r: DynamicUserItem, i: number) => [
       i + 1,
       r.type,
@@ -109,22 +109,12 @@ export function DynamicUserTable() {
 
   return (
     <>
-      {/* Search + per-page + CSV — reusable TableTop */}
       <TableTop
         onSearchText={(text) => {
           setSearch(text);
           setPage(1);
         }}
-        onPerPageNumber={(n) => {
-          setPerPage(n);
-          setPage(1);
-        }}
-        CSV="dynamic-user-mappings.csv"
-        perPage={perPage}
-        perPageOptions={[10, 25, 50, 100]}
-        searchPlaceholder="Search by name, type, email or MUID…"
-        searchSize="sm"
-        searchPosition="right"
+        searchPlaceholder="Search by name, type, email or muid"
         onCsvDownload={downloadCSV}
       />
 
@@ -145,8 +135,8 @@ export function DynamicUserTable() {
         id={["id"]}
         onEditClick={handleEdit}
         onDeleteClick={handleDelete}
-        modalDeleteHeading="Remove User Mapping"
-        modalDeleteContent="Are you sure you want to remove this user from their type? This action cannot be undone."
+        modalDeleteHeading="Delete this user mapping?"
+        modalDeleteContent="This person will no longer belong to the type. This can't be undone."
       >
         <THead columnOrder={COLUMN_ORDER} onIconClick={() => {}} action />
         <div>
@@ -154,10 +144,12 @@ export function DynamicUserTable() {
             <Pagination
               currentPage={page}
               totalPages={totalPages}
-              handleNextClick={() =>
-                setPage((p) => Math.min(p + 1, totalPages || 1))
-              }
-              handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
+              onPageChange={setPage}
+              onPerPageChange={(n) => {
+                setPerPage(n);
+                setPage(1);
+              }}
+              perPageOptions={[10, 25, 50, 100]}
               perPage={perPage}
               totalCount={filtered.length}
             />

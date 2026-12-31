@@ -12,7 +12,6 @@
 import type { ReactNode } from "react";
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
-import { ConnectAccountsBanner } from "../dashboard/connect-banner";
 
 interface DashboardContentProps {
   children: ReactNode;
@@ -24,19 +23,20 @@ export function DashboardContent({ children }: DashboardContentProps) {
 
   return (
     <main
+      id="content"
+      tabIndex={-1}
       className={cn(
-        "min-h-screen w-full overflow-x-hidden transition-[padding-left] duration-200 ease-linear",
-        "pt-20 pl-2 pr-2 pb-4",
+        "min-h-screen w-full overflow-x-clip outline-none transition-[padding-left] duration-200 ease-linear",
+        // One flat page with a single gutter: 16px on phones, 24px above.
+        "px-4 pt-22 pb-6 md:pr-6 md:pt-23",
         // The sidebar becomes a fixed rail at md (768px+), so the content must
         // offset from md — not lg — otherwise tablets (768–1023px) render the
         // content underneath the sidebar (left edge cropped).
-        isSidebarExpanded ? "md:pl-62" : "md:pl-14",
+        // Sidebar width (240px / 48px) + the same 24px gutter.
+        isSidebarExpanded ? "md:pl-66" : "md:pl-18",
       )}
     >
-      <div className="bg-background rounded-2xl shadow-sm p-2 md:p-3 min-h-[calc(100vh-6rem)]">
-        {children}
-        <ConnectAccountsBanner />
-      </div>
+      {children}
     </main>
   );
 }

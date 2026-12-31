@@ -59,7 +59,7 @@ export function LearnerCard({ learner }: LearnerCardProps) {
             <p className="text-xs text-muted-foreground">{learner.muid}</p>
             {learner.email && (
               <p
-                className="text-[10px] text-muted-foreground truncate"
+                className="text-xs text-muted-foreground truncate"
                 title={learner.email}
               >
                 {learner.email}
@@ -71,7 +71,7 @@ export function LearnerCard({ learner }: LearnerCardProps) {
         {/* Stats row */}
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="rounded-lg bg-muted/50 px-3 py-2">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Karma
             </p>
             <p className="mt-0.5 text-sm font-bold text-foreground">
@@ -79,7 +79,7 @@ export function LearnerCard({ learner }: LearnerCardProps) {
             </p>
           </div>
           <div className="rounded-lg bg-muted/50 px-3 py-2">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Level
             </p>
             {learner.level != null ? (

@@ -1,13 +1,18 @@
 import { CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
+import { formatShortDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import type { OverviewSessionListItem } from "../../schemas/home.schema";
 
 type Props = {
   sessions: OverviewSessionListItem[];
   isLoading: boolean;
+  error?: unknown;
+  onRetry: () => void;
 };
 
 function avatarColor(userId: string): string {
@@ -30,10 +35,7 @@ function initials(name: string): string {
 function formatDateTime(iso: string): { date: string; time: string } {
   const d = new Date(iso);
   return {
-    date: new Intl.DateTimeFormat("en-IN", {
-      month: "short",
-      day: "numeric",
-    }).format(d),
+    date: formatShortDate(iso),
     time: new Intl.DateTimeFormat("en-IN", {
       hour: "numeric",
       minute: "2-digit",
@@ -48,7 +50,25 @@ const STATUS_STYLES: Record<string, string> = {
   COMPLETED: "bg-muted text-muted-foreground",
 };
 
-export function UpcomingSessionsCard({ sessions, isLoading }: Props) {
+export function UpcomingSessionsCard({
+  sessions,
+  isLoading,
+  error,
+  onRetry,
+}: Props) {
+  // Not a link here, or pressing Retry would open the sessions page.
+  if (error) {
+    return (
+      <Card className="h-full rounded-2xl border bg-card shadow-sm">
+        <QueryErrorState
+          title="Couldn't load your sessions"
+          error={error}
+          onRetry={onRetry}
+        />
+      </Card>
+    );
+  }
+
   return (
     <Link
       href="/dashboard/mentor/sessions"
@@ -73,9 +93,14 @@ export function UpcomingSessionsCard({ sessions, isLoading }: Props) {
               ))}
             </div>
           ) : sessions.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No upcoming sessions.
-            </p>
+            <StateDisplay
+              variant="no-events"
+              size="sm"
+              titleAs="h3"
+              className="py-4"
+              title="No upcoming sessions"
+              description="Open this card to schedule one. It shows up here once it's set."
+            />
           ) : (
             <div className="space-y-0">
               {sessions.map((session) => {
@@ -97,7 +122,7 @@ export function UpcomingSessionsCard({ sessions, isLoading }: Props) {
                       <p className="truncate text-sm font-semibold text-foreground">
                         {session.title}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground">
                         {session.ig_name ??
                           (session.is_global ? "Global" : session.mode)}
                       </p>
@@ -106,13 +131,11 @@ export function UpcomingSessionsCard({ sessions, isLoading }: Props) {
                       <p className="text-xs font-medium text-foreground">
                         {date}
                       </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {time}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{time}</p>
                     </div>
                     <span
                       className={cn(
-                        "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                        "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
                         STATUS_STYLES[status] ??
                           "bg-muted text-muted-foreground",
                       )}

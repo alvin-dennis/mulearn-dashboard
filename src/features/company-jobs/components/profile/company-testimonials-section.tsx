@@ -15,7 +15,7 @@ import { RemoteImage } from "@/components/ui/remote-image";
 import type { CompanyTestimonial } from "../../types";
 
 function TestimonialCard({ testimonial }: { testimonial: CompanyTestimonial }) {
-  const learnerName = testimonial.learner_name || "muLearn Hire";
+  const learnerName = testimonial.learner_name || "µLearn Hire";
   const initials =
     learnerName
       .split(" ")
@@ -49,7 +49,7 @@ function TestimonialCard({ testimonial }: { testimonial: CompanyTestimonial }) {
           <p className="truncate text-sm font-semibold text-foreground">
             {learnerName}
           </p>
-          <p className="truncate text-[11px] text-muted-foreground">
+          <p className="truncate text-xs text-muted-foreground">
             {testimonial.role || "Hire"}
           </p>
         </div>

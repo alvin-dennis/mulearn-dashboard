@@ -465,8 +465,10 @@ export function ImpactProjectFormDialog({
         open={confirmCloseOpen}
         onOpenChange={setConfirmCloseOpen}
         title={project ? "Discard changes?" : "Discard new project?"}
-        description="All entered information will be lost."
+        description="Everything you typed will be lost."
+        variant="destructive"
         confirmLabel="Discard"
+        cancelLabel="Keep editing"
         onConfirm={() => {
           setConfirmCloseOpen(false);
           onClose();

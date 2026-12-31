@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { HomePage } from "@/features/home";
 
 export const metadata: Metadata = {
-  title: "Dashboard | μLearn",
-  description: "Your μLearn dashboard",
+  title: "Home",
+  description: "Your µLearn dashboard",
 };
 
 export default function DashboardPage() {

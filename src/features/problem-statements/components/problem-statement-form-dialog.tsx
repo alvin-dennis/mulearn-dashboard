@@ -517,7 +517,7 @@ export function ProblemStatementFormDialog({
                       <span className="truncate font-medium text-foreground">
                         {mentioned.full_name}
                       </span>
-                      <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         ({mentioned.muid})
                       </span>
                       <button

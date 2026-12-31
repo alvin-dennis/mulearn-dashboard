@@ -97,7 +97,7 @@ export function StepBasicInfo({ form }: StepBasicInfoProps) {
                     <SelectItem key={opt.value} value={opt.value}>
                       <span className="flex flex-col items-start">
                         <span>{opt.label}</span>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {opt.hint}
                         </span>
                       </span>

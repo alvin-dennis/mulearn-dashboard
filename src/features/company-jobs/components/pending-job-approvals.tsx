@@ -148,8 +148,7 @@ export function PendingJobApprovals({ onViewJob }: PendingJobApprovalsProps) {
             totalPages={totalPages}
             perPage={PAGE_SIZE}
             totalCount={pending.data?.pagination.count}
-            handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-            handleNextClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            onPageChange={setPage}
           />
         </div>
       )}

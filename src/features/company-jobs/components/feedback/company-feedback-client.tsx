@@ -150,7 +150,7 @@ function ImpactCards({ report }: { report: ImpactReport }) {
         icon={<Trophy className="size-5" />}
         accent="chart-3"
         value={formatCount(outcome.hires)}
-        description="Hires through muLearn"
+        description="Hires through µLearn"
       >
         <Breakdown
           rows={[
@@ -202,18 +202,12 @@ export function CompanyFeedbackPageClient() {
 
   return (
     <div className="space-y-8">
-      <div data-tour-id="page:company-feedback:header">
-        <PageHeader
-          title="Impact & Feedback"
-          description="Who your company has reached on muLearn, and what learners say about working with you."
-        />
-      </div>
+      <PageHeader
+        title="Impact & Feedback"
+        description="Who your company has reached on µLearn, and what learners say about working with you."
+      />
 
-      <section
-        aria-labelledby="impact-heading"
-        className="space-y-4"
-        data-tour-id="page:company-feedback:impact"
-      >
+      <section aria-labelledby="impact-heading" className="space-y-4">
         <h2
           id="impact-heading"
           className="text-xl font-semibold text-foreground"
@@ -275,10 +269,7 @@ export function CompanyFeedbackPageClient() {
         </Card>
       </section>
 
-      <section
-        aria-labelledby="feedback-heading"
-        data-tour-id="page:company-feedback:list"
-      >
+      <section aria-labelledby="feedback-heading">
         <Card>
           <CardHeader>
             <CardTitle id="feedback-heading">Learner feedback</CardTitle>
@@ -344,12 +335,7 @@ export function CompanyFeedbackPageClient() {
                     totalPages={totalPages}
                     perPage={PAGE_SIZE}
                     totalCount={feedback.data?.pagination.count}
-                    handlePreviousClick={() =>
-                      setPage((p) => Math.max(1, p - 1))
-                    }
-                    handleNextClick={() =>
-                      setPage((p) => Math.min(totalPages, p + 1))
-                    }
+                    onPageChange={setPage}
                   />
                 ) : null}
               </Table>

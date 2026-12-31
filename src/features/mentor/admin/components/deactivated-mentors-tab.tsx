@@ -6,6 +6,7 @@ import { useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatShortDate } from "@/lib/datetime";
 import {
@@ -29,7 +30,7 @@ export function DeactivatedMentorsTab() {
     null,
   );
   const reactivate = useReactivateMentor();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: [...mentorVerifyKeys.all, "deactivated", page] as const,
     queryFn: () => fetchDeactivatedMentors({ page, perPage: PER_PAGE }),
     placeholderData: keepPreviousData,
@@ -52,9 +53,11 @@ export function DeactivatedMentorsTab() {
 
   if (isError) {
     return (
-      <p className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
-        We couldn&apos;t load deactivated mentors.
-      </p>
+      <QueryErrorState
+        title="We couldn't load deactivated mentors"
+        error={error}
+        onRetry={() => refetch()}
+      />
     );
   }
 
@@ -112,10 +115,7 @@ export function DeactivatedMentorsTab() {
           totalPages={data?.totalPages ?? 1}
           perPage={PER_PAGE}
           totalCount={data?.totalItems}
-          handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-          handleNextClick={() =>
-            setPage((p) => Math.min(data?.totalPages ?? 1, p + 1))
-          }
+          onPageChange={setPage}
         />
       )}
 

@@ -1,8 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
 import {
-  AlertCircle,
   Building2,
   Calendar,
   ExternalLink,
@@ -22,7 +20,6 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -31,12 +28,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatShortDate } from "@/lib/datetime";
 import { useUnverifiedOrgLinks, useUpdateOrgLinkVerification } from "../hooks";
 import type { UnverifiedOrgLinkUser } from "../types";
 
 const COLUMN_ORDER = [
   { column: "full_name", Label: "Full Name", isSortable: true },
-  { column: "muid", Label: "MuID", isSortable: true },
+  { column: "muid", Label: "muid", isSortable: true },
   { column: "email", Label: "Email", isSortable: true },
   { column: "mobile", Label: "Mobile", isSortable: false },
   { column: "org_title", Label: "Organization", isSortable: true },
@@ -59,7 +57,7 @@ export function UnverifiedOrgLinksTable() {
   const lastViewedUser = useRef<UnverifiedOrgLinkUser | null>(null);
   if (viewingUser) lastViewedUser.current = viewingUser;
 
-  const { data, isLoading, isError, error, refetch } = useUnverifiedOrgLinks({
+  const { data, isLoading, error, refetch } = useUnverifiedOrgLinks({
     page,
     perPage,
     search: search.trim() || undefined,
@@ -122,25 +120,14 @@ export function UnverifiedOrgLinksTable() {
     setPage(1);
   };
 
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return "-";
-    try {
-      const date = new Date(dateStr);
-      if (Number.isNaN(date.getTime())) return dateStr;
-      return format(date, "MMM d, yyyy");
-    } catch {
-      return dateStr;
-    }
-  };
-
   return (
     <div className="space-y-4">
       {/* Header and overview info */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-lg font-bold tracking-tight text-foreground">
-            Unverified Organization Links
-          </h3>
+          <h2 className="text-lg font-bold tracking-tight text-foreground">
+            Unverified organization links
+          </h2>
           <p className="text-xs text-muted-foreground">
             Review and verify student and member affiliation requests for your
             campus.
@@ -159,53 +146,25 @@ export function UnverifiedOrgLinksTable() {
         )}
       </div>
 
-      {/* Error state alert */}
-      {isError && (
-        <Card className="border-destructive/30 bg-destructive/5 text-destructive">
-          <CardContent className="flex items-start gap-3 p-4">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-            <div className="flex-1 text-xs">
-              <p className="font-bold">Failed to load affiliation requests</p>
-              <p className="text-destructive/90 mt-0.5">
-                {error instanceof Error
-                  ? error.message
-                  : "Unable to retrieve unverified organization link users. Please ensure you have verified campus permissions."}
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 text-xs border-destructive/30 text-destructive hover:bg-destructive/10"
-              onClick={() => refetch()}
-            >
-              Try Again
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Table search & pagination bar */}
       <TableTop
         onSearchText={(text) => {
           setSearch(text);
           setPage(1);
         }}
-        onPerPageNumber={(n) => {
-          setPerPage(n);
-          setPage(1);
-        }}
-        CSV=""
-        perPage={perPage}
-        perPageOptions={[10, 25, 50, 100]}
-        searchPlaceholder="Search Name, MuID, Email, Org..."
-        searchSize="sm"
-        searchPosition="right"
+        searchPlaceholder="Search by name, muid, email or college"
       />
 
       {/* Reusable Dashboard Table */}
       <Table
         rows={tableRows}
         isLoading={isLoading}
+        error={error}
+        onRetry={() => refetch()}
+        emptyMessage={
+          search
+            ? "No requests match your search."
+            : "No one is waiting to be verified."
+        }
         page={page}
         perPage={perPage}
         columnOrder={COLUMN_ORDER}
@@ -243,7 +202,7 @@ export function UnverifiedOrgLinksTable() {
               );
             case "muid":
               return (
-                <span className="font-mono text-xs font-medium text-muted-foreground">
+                <span className="text-xs font-medium text-muted-foreground">
                   {item.muid}
                 </span>
               );
@@ -266,7 +225,7 @@ export function UnverifiedOrgLinksTable() {
                     {item.org_title}
                   </span>
                   {item.org_type && (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70">
                       {item.org_type}
                     </span>
                   )}
@@ -280,7 +239,7 @@ export function UnverifiedOrgLinksTable() {
                   </span>
                   <Badge
                     variant={item.is_alumni ? "secondary" : "outline"}
-                    className="px-1.5 py-0 text-[10px] font-semibold"
+                    className="px-1.5 py-0 text-xs font-semibold"
                   >
                     {item.is_alumni ? "Alumni" : "Student"}
                   </Badge>
@@ -289,12 +248,12 @@ export function UnverifiedOrgLinksTable() {
             case "created_at":
               return (
                 <span className="text-xs text-muted-foreground">
-                  {formatDate(item.created_at)}
+                  {formatShortDate(item.created_at)}
                 </span>
               );
             case "verified":
               return (
-                <Badge variant="warning" className="cursor-default text-[10px]">
+                <Badge variant="warning" className="cursor-default text-xs">
                   Pending
                 </Badge>
               );
@@ -307,6 +266,7 @@ export function UnverifiedOrgLinksTable() {
           columnOrder={COLUMN_ORDER}
           onIconClick={handleSort}
           action={true}
+          sort={sortOrder === "desc" ? `-${sortBy}` : sortBy}
         />
 
         <div>
@@ -314,10 +274,12 @@ export function UnverifiedOrgLinksTable() {
             <Pagination
               currentPage={page}
               totalPages={pagination.totalPages}
-              handleNextClick={() =>
-                setPage((p) => Math.min(p + 1, pagination.totalPages))
-              }
-              handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
+              onPageChange={setPage}
+              onPerPageChange={(n) => {
+                setPerPage(n);
+                setPage(1);
+              }}
+              perPageOptions={[10, 25, 50, 100]}
               perPage={perPage}
               totalCount={pagination.count}
             />
@@ -357,12 +319,12 @@ export function UnverifiedOrgLinksTable() {
                 <span className="font-bold text-sm text-foreground">
                   {lastViewedUser.current?.full_name}
                 </span>
-                <Badge variant="warning" className="text-[10px]">
+                <Badge variant="warning" className="text-xs">
                   Pending Verification
                 </Badge>
               </div>
-              <div className="flex items-center gap-2 text-muted-foreground font-mono">
-                <span>MUID:</span>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <span>muid:</span>
                 <span className="font-bold text-foreground">
                   {lastViewedUser.current?.muid}
                 </span>
@@ -373,7 +335,7 @@ export function UnverifiedOrgLinksTable() {
               <div className="rounded-lg border border-border/50 bg-card p-2.5">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
                   <Mail className="h-3.5 w-3.5" />
-                  <span className="font-medium text-[11px]">Email</span>
+                  <span className="font-medium text-xs">Email</span>
                 </div>
                 <p className="font-semibold text-foreground truncate">
                   {lastViewedUser.current?.email || "-"}
@@ -383,7 +345,7 @@ export function UnverifiedOrgLinksTable() {
               <div className="rounded-lg border border-border/50 bg-card p-2.5">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
                   <Phone className="h-3.5 w-3.5" />
-                  <span className="font-medium text-[11px]">Mobile</span>
+                  <span className="font-medium text-xs">Mobile</span>
                 </div>
                 <p className="font-semibold text-foreground">
                   {lastViewedUser.current?.mobile || "-"}
@@ -393,12 +355,12 @@ export function UnverifiedOrgLinksTable() {
               <div className="rounded-lg border border-border/50 bg-card p-2.5">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
                   <Building2 className="h-3.5 w-3.5" />
-                  <span className="font-medium text-[11px]">Organization</span>
+                  <span className="font-medium text-xs">Organization</span>
                 </div>
                 <p className="font-semibold text-foreground truncate">
                   {lastViewedUser.current?.org_title || "-"}
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {lastViewedUser.current?.org_type || "College"}
                 </p>
               </div>
@@ -406,12 +368,12 @@ export function UnverifiedOrgLinksTable() {
               <div className="rounded-lg border border-border/50 bg-card p-2.5">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
                   <GraduationCap className="h-3.5 w-3.5" />
-                  <span className="font-medium text-[11px]">Academics</span>
+                  <span className="font-medium text-xs">Academics</span>
                 </div>
                 <p className="font-semibold text-foreground">
                   Year: {lastViewedUser.current?.graduation_year || "-"}
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Status:{" "}
                   {lastViewedUser.current?.is_alumni
                     ? "Alumni"
@@ -426,7 +388,7 @@ export function UnverifiedOrgLinksTable() {
                 <span>Requested On:</span>
               </div>
               <span className="font-semibold text-foreground">
-                {formatDate(lastViewedUser.current?.created_at)}
+                {formatShortDate(lastViewedUser.current?.created_at)}
               </span>
             </div>
           </div>

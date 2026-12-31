@@ -3,7 +3,7 @@ import { ManageEventsDashboard } from "@/features/events";
 import { requireAuth } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
-  title: "Manage Events",
+  title: "Edit Events",
   description: "Create and manage events.",
 };
 

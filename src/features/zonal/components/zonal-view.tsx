@@ -35,6 +35,8 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -63,7 +65,7 @@ function SectionHeader({
 }) {
   return (
     <div className="space-y-1">
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <p className="text-sm text-muted-foreground">{subtitle}</p>
     </div>
   );
@@ -88,11 +90,24 @@ export function ZonalDashboardView() {
     undefined,
   );
 
-  const { data: details, isLoading: isDetailsLoading } = useZoneDetails();
-  const { data: topDistricts = [], isLoading: isTopDistrictsLoading } =
-    useTopDistricts();
-  const { data: studentLevels = [], isLoading: isStudentLevelsLoading } =
-    useStudentLevels();
+  const {
+    data: details,
+    isLoading: isDetailsLoading,
+    error: detailsError,
+    refetch: refetchDetails,
+  } = useZoneDetails();
+  const {
+    data: topDistricts = [],
+    isLoading: isTopDistrictsLoading,
+    error: topDistrictsError,
+    refetch: refetchTopDistricts,
+  } = useTopDistricts();
+  const {
+    data: studentLevels = [],
+    isLoading: isStudentLevelsLoading,
+    error: studentLevelsError,
+    refetch: refetchStudentLevels,
+  } = useStudentLevels();
 
   const {
     data: studentDetails,
@@ -158,7 +173,7 @@ export function ZonalDashboardView() {
 
   const studentColumns = [
     { column: "full_name", Label: "Student", isSortable: true, width: "w-56" },
-    { column: "muid", Label: "MUID", isSortable: true, width: "w-48" },
+    { column: "muid", Label: "muid", isSortable: true, width: "w-48" },
     { column: "karma", Label: "Karma", isSortable: true, width: "w-24" },
     { column: "rank", Label: "Rank", isSortable: false, width: "w-24" },
     { column: "level", Label: "Level", isSortable: true, width: "w-36" },
@@ -225,18 +240,13 @@ export function ZonalDashboardView() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-primary  sm:text-3xl">
-          Zonal Dashboard
-        </h1>
-      </div>
+      <PageHeader title="Zonal dashboard" />
 
       {/* Zone Overview */}
       <section className="space-y-4">
         <SectionHeader
-          title="Zone Overview"
-          subtitle="Live snapshot for your zone leadership view."
+          title="Overview"
+          subtitle="How your zone is doing right now."
         />
 
         {isDetailsLoading ? (
@@ -245,11 +255,14 @@ export function ZonalDashboardView() {
               <Skeleton key={key} className="h-28 w-full rounded-2xl" />
             ))}
           </div>
+        ) : !details ? (
+          <QueryErrorState
+            title="We couldn't load your zone"
+            error={detailsError}
+            onRetry={() => refetchDetails()}
+          />
         ) : (
-          <div
-            className="grid gap-4 md:grid-cols-4"
-            data-tour-id="page:zonal:overview"
-          >
+          <div className="grid gap-4 md:grid-cols-4">
             <StatCard
               title="Zone"
               value={details?.zone ?? "-"}
@@ -281,7 +294,7 @@ export function ZonalDashboardView() {
           </div>
         )}
 
-        {!isDetailsLoading && (
+        {details && (
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="border-border/60">
               <CardContent className="flex items-center justify-between gap-3 p-4">
@@ -354,10 +367,7 @@ export function ZonalDashboardView() {
       </section>
 
       {/* Charts */}
-      <section
-        className="grid gap-6 lg:grid-cols-2"
-        data-tour-id="page:zonal:charts"
-      >
+      <section className="grid gap-6 lg:grid-cols-2">
         <Card className="border-border/60">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg font-semibold">
@@ -404,9 +414,15 @@ export function ZonalDashboardView() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+            ) : topDistrictsError ? (
+              <QueryErrorState
+                title="We couldn't load the top districts"
+                error={topDistrictsError}
+                onRetry={() => refetchTopDistricts()}
+              />
             ) : (
               <div className="rounded-2xl border border-dashed border-border/70 bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-                No district data available yet.
+                No district has earned karma yet.
               </div>
             )}
           </CardContent>
@@ -418,7 +434,7 @@ export function ZonalDashboardView() {
               Student Level Distribution
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Count of students across MuLearn levels.
+              How many students are at each µLearn level.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -462,9 +478,15 @@ export function ZonalDashboardView() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+            ) : studentLevelsError ? (
+              <QueryErrorState
+                title="We couldn't load student levels"
+                error={studentLevelsError}
+                onRetry={() => refetchStudentLevels()}
+              />
             ) : (
               <div className="rounded-2xl border border-dashed border-border/70 bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-                No student level data available.
+                No students have a level yet.
               </div>
             )}
           </CardContent>
@@ -478,7 +500,7 @@ export function ZonalDashboardView() {
           subtitle="Search and export students or colleges for your zone."
         />
         <Tabs defaultValue="students" className="mt-4">
-          <TabsList className="bg-muted/50" data-tour-id="page:zonal:list-tabs">
+          <TabsList className="bg-muted/50">
             <TabsTrigger value="students">Students</TabsTrigger>
             <TabsTrigger value="colleges">Colleges</TabsTrigger>
           </TabsList>
@@ -489,76 +511,60 @@ export function ZonalDashboardView() {
                 setStudentPage(1);
                 setStudentSearch(val);
               }}
-              onPerPageNumber={(val) => {
-                setStudentPage(1);
-                setStudentPerPage(val);
-              }}
-              perPage={studentPerPage}
-              perPageOptions={[10, 20, 50]}
-              CSV="Zone Student Details.csv"
-              searchPlaceholder="Search students..."
-              searchSize="md"
-              searchPosition="right"
+              searchPlaceholder="Search students"
               onCsvDownload={async () => {
                 await downloadStudentsCsv.download();
               }}
               isCsvDownloading={downloadStudentsCsv.isLoading}
             />
 
-            <div data-tour-id="page:zonal:student-table">
-              <Table
-                rows={studentRows}
-                isLoading={isStudentDetailsLoading || isStudentDetailsFetching}
-                error={studentDetailsError}
-                onRetry={() => refetchStudentDetails()}
-                emptyMessage={
-                  studentSearch
-                    ? "No students match your search."
-                    : "No students to show."
+            <Table
+              rows={studentRows}
+              isLoading={isStudentDetailsLoading || isStudentDetailsFetching}
+              error={studentDetailsError}
+              onRetry={() => refetchStudentDetails()}
+              emptyMessage={
+                studentSearch
+                  ? "No students match your search."
+                  : "No students to show."
+              }
+              page={studentPage}
+              perPage={studentPerPage}
+              columnOrder={studentColumns}
+              customCellRender={(column, row) => {
+                if (column === "level") {
+                  return (
+                    <Badge variant="outline" className="text-xs font-semibold">
+                      {String(row.level ?? "-")}
+                    </Badge>
+                  );
                 }
-                page={studentPage}
-                perPage={studentPerPage}
+                return null;
+              }}
+            >
+              <THead
                 columnOrder={studentColumns}
-                customCellRender={(column, row) => {
-                  if (column === "level") {
-                    return (
-                      <Badge
-                        variant="outline"
-                        className="text-xs font-semibold"
-                      >
-                        {String(row.level ?? "-")}
-                      </Badge>
-                    );
-                  }
-                  return null;
-                }}
-              >
-                <THead
-                  columnOrder={studentColumns}
-                  onIconClick={handleStudentSort}
-                  action={false}
+                onIconClick={handleStudentSort}
+                action={false}
+                sort={studentSort}
+              />
+
+              {!isStudentDetailsLoading && (
+                <Pagination
+                  currentPage={studentPage}
+                  totalPages={studentTotalPages}
+                  onPageChange={setStudentPage}
+                  onPerPageChange={(val) => {
+                    setStudentPage(1);
+                    setStudentPerPage(val);
+                  }}
+                  perPage={studentPerPage}
+                  totalCount={studentTotalCount}
                 />
+              )}
 
-                {!isStudentDetailsLoading && (
-                  <Pagination
-                    currentPage={studentPage}
-                    totalPages={studentTotalPages}
-                    handleNextClick={() =>
-                      setStudentPage((p) =>
-                        Math.min(p + 1, studentTotalPages || 1),
-                      )
-                    }
-                    handlePreviousClick={() =>
-                      setStudentPage((p) => Math.max(p - 1, 1))
-                    }
-                    perPage={studentPerPage}
-                    totalCount={studentTotalCount}
-                  />
-                )}
-
-                <Blank />
-              </Table>
-            </div>
+              <Blank />
+            </Table>
           </TabsContent>
 
           <TabsContent value="colleges" className="mt-6 space-y-4">
@@ -567,16 +573,7 @@ export function ZonalDashboardView() {
                 setCollegePage(1);
                 setCollegeSearch(val);
               }}
-              onPerPageNumber={(val) => {
-                setCollegePage(1);
-                setCollegePerPage(val);
-              }}
-              perPage={collegePerPage}
-              perPageOptions={[10, 20, 50]}
-              CSV="Zone College Details.csv"
-              searchPlaceholder="Search colleges..."
-              searchSize="md"
-              searchPosition="right"
+              searchPlaceholder="Search colleges"
               onCsvDownload={async () => {
                 await downloadCollegesCsv.download();
               }}
@@ -611,20 +608,18 @@ export function ZonalDashboardView() {
                 columnOrder={collegeColumns}
                 onIconClick={handleCollegeSort}
                 action={false}
+                sort={collegeSort}
               />
 
               {!isCollegeDetailsLoading && (
                 <Pagination
                   currentPage={collegePage}
                   totalPages={collegeTotalPages}
-                  handleNextClick={() =>
-                    setCollegePage((p) =>
-                      Math.min(p + 1, collegeTotalPages || 1),
-                    )
-                  }
-                  handlePreviousClick={() =>
-                    setCollegePage((p) => Math.max(p - 1, 1))
-                  }
+                  onPageChange={setCollegePage}
+                  onPerPageChange={(val) => {
+                    setCollegePage(1);
+                    setCollegePerPage(val);
+                  }}
                   perPage={collegePerPage}
                   totalCount={collegeTotalCount}
                 />

@@ -20,6 +20,7 @@ import {
   formatDateOnly,
   formatReviewMonth,
   getISTDateString,
+  InternDateInput,
   TeamBadge,
   TeamFilterSelect,
   type TTeamRef,
@@ -203,7 +204,7 @@ export function MissingReports() {
         <div className="relative flex-1 min-w-60 max-w-md">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
           <Input
-            placeholder="Search by Name or MUID..."
+            placeholder="Search by name or muid"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -215,16 +216,15 @@ export function MissingReports() {
 
         {isDaily ? (
           <>
-            <Input
-              type="date"
+            <InternDateInput
               aria-label="Date"
               value={date}
               max={today}
-              onChange={(e) => {
-                setDate(e.target.value || today);
+              onChange={(value) => {
+                setDate(value);
                 resetPage();
               }}
-              className={`w-full sm:w-44 ${inputClass}`}
+              className="min-h-12 sm:w-44"
             />
             <Select
               value={onLeave}
@@ -336,18 +336,13 @@ export function MissingReports() {
         slNoCellClassName="font-semibold text-muted-foreground/40 w-16"
       >
         <THead columnOrder={columns} onIconClick={() => {}} action={false} />
-        <div className="p-4 border-t border-border/20">
-          <Pagination
-            currentPage={page}
-            totalPages={pagination?.totalPages ?? 1}
-            perPage={PER_PAGE}
-            totalCount={pagination?.count ?? 0}
-            handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-            handleNextClick={() =>
-              setPage((p) => Math.min(pagination?.totalPages ?? 1, p + 1))
-            }
-          />
-        </div>
+        <Pagination
+          currentPage={page}
+          totalPages={pagination?.totalPages ?? 1}
+          perPage={PER_PAGE}
+          totalCount={pagination?.count ?? 0}
+          onPageChange={setPage}
+        />
       </Table>
 
       {/* CSV export over a range */}
@@ -359,27 +354,49 @@ export function MissingReports() {
           >
             From
           </Label>
-          <Input
-            id="missing-export-from"
-            type={isDaily ? "date" : "month"}
-            value={exportFrom}
-            max={isDaily ? today : today.slice(0, 7)}
-            onChange={(e) => setExportFrom(e.target.value)}
-            className={`w-full sm:w-44 ${inputClass}`}
-          />
+          {isDaily ? (
+            <InternDateInput
+              id="missing-export-from"
+              value={exportFrom}
+              max={today}
+              clearable
+              onChange={setExportFrom}
+              className="min-h-12 sm:w-44"
+            />
+          ) : (
+            <Input
+              id="missing-export-from"
+              type="month"
+              value={exportFrom}
+              max={today.slice(0, 7)}
+              onChange={(e) => setExportFrom(e.target.value)}
+              className={`w-full sm:w-44 ${inputClass}`}
+            />
+          )}
         </div>
         <div className="space-y-1">
           <Label htmlFor="missing-export-to" className="text-xs font-semibold">
             To
           </Label>
-          <Input
-            id="missing-export-to"
-            type={isDaily ? "date" : "month"}
-            value={exportTo}
-            max={isDaily ? today : today.slice(0, 7)}
-            onChange={(e) => setExportTo(e.target.value)}
-            className={`w-full sm:w-44 ${inputClass}`}
-          />
+          {isDaily ? (
+            <InternDateInput
+              id="missing-export-to"
+              value={exportTo}
+              max={today}
+              clearable
+              onChange={setExportTo}
+              className="min-h-12 sm:w-44"
+            />
+          ) : (
+            <Input
+              id="missing-export-to"
+              type="month"
+              value={exportTo}
+              max={today.slice(0, 7)}
+              onChange={(e) => setExportTo(e.target.value)}
+              className={`w-full sm:w-44 ${inputClass}`}
+            />
+          )}
         </div>
         <Button
           type="button"

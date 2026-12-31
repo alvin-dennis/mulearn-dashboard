@@ -154,7 +154,7 @@ export function UrlShortenerFormModal({
               Short alias
             </Label>
             <div className="flex items-center">
-              <span className="inline-flex items-center px-3 h-10 text-xs text-muted-foreground bg-muted border border-r-0 border-border rounded-l-md font-mono">
+              <span className="inline-flex items-center px-3 h-10 text-xs text-muted-foreground bg-muted border border-r-0 border-border rounded-l-md">
                 mulearn.org/r/
               </span>
               <Input

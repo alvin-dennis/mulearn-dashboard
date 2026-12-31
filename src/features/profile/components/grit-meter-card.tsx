@@ -110,7 +110,7 @@ export function GritMeterCard({ grit }: { grit: number }) {
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span
-              className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold"
+              className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold"
               style={{
                 backgroundColor: `color-mix(in srgb, ${tier.color} 14%, var(--background))`,
                 color: tier.color,

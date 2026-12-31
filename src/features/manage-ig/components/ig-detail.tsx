@@ -8,7 +8,6 @@
 
 import {
   AlignLeft,
-  ArrowLeft,
   BookOpen,
   Briefcase,
   Calendar,
@@ -27,9 +26,10 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { type AnchorHTMLAttributes, useState } from "react";
 import Loader from "@/app/loading";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
@@ -39,6 +39,7 @@ import { PersonCard } from "@/features/interest-groups/components/person-card";
 import { useOfficeHoursList } from "@/features/weekly-twitches";
 import { usePermissions } from "@/hooks/use-permissions";
 import { hasIgLeadRole } from "@/lib/auth/roles";
+import { formatShortDate } from "@/lib/datetime";
 import type { InterestGroup } from "../schemas";
 import { InterestGroupFormDialog } from "./ig-form-dialog";
 
@@ -49,7 +50,6 @@ const OFFICE_HOURS_STATUS_COLORS: Record<string, string> = {
 };
 
 export function IGDetail() {
-  const router = useRouter();
   const params = useParams();
   const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -84,15 +84,7 @@ export function IGDetail() {
       error.status >= 500;
     return (
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-        <Button
-          type="button"
-          onClick={() => router.back()}
-          variant="ghost"
-          aria-label="Go back"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
-        </Button>
+        <BackLink href="/dashboard/edit-ig">Interest groups</BackLink>
         <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-8 text-center">
           <h3 className="text-lg font-semibold text-destructive">
             {isServerError ? "Server Error" : "Interest Group Not Found"}
@@ -123,15 +115,7 @@ export function IGDetail() {
   return (
     <div className="w-full  mx-auto space-y-8 px-5 py-8 sm:px-6 md:px-8">
       {/* Back */}
-      <Button
-        type="button"
-        onClick={() => router.back()}
-        variant="ghost"
-        aria-label="Back to Interest Groups"
-      >
-        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-        Back to Interest Groups
-      </Button>
+      <BackLink href="/dashboard/edit-ig">Interest groups</BackLink>
 
       {/* ── Hero ── */}
       <div className="relative overflow-hidden rounded-[2rem] bg-linear-to-br from-primary/90 via-primary to-primary/80 p-6 sm:p-8 md:p-12 text-primary-foreground shadow-xl shadow-primary/10">
@@ -185,7 +169,7 @@ export function IGDetail() {
                 </div>
               )}
               {group.code && (
-                <div className="inline-flex items-center rounded-full bg-foreground/20 px-3 py-1 text-xs font-bold font-mono tracking-wider backdrop-blur-md border border-card/10">
+                <div className="inline-flex items-center rounded-full bg-foreground/20 px-3 py-1 text-xs font-bold tracking-wider backdrop-blur-md border border-card/10">
                   {group.code}
                 </div>
               )}
@@ -494,7 +478,7 @@ export function IGDetail() {
                           </p>
                           {session.status && (
                             <span
-                              className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium capitalize ${
+                              className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
                                 OFFICE_HOURS_STATUS_COLORS[session.status] ?? ""
                               }`}
                             >
@@ -505,7 +489,7 @@ export function IGDetail() {
                         {session.date && (
                           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <Calendar className="h-3 w-3" />
-                            {session.date}
+                            {formatShortDate(session.date)}
                           </p>
                         )}
                         {session.link && (
@@ -633,7 +617,7 @@ export function IGDetail() {
                               partner.instagram) && (
                               <div className="flex items-center gap-2 mt-1.5">
                                 {partner.website && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-primary">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-xs font-medium text-primary">
                                     <Globe className="h-3 w-3" />
                                     Website
                                   </span>

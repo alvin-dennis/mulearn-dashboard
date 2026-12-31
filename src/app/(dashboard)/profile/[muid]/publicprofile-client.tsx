@@ -6,9 +6,17 @@
 
 "use client";
 
-import { ShieldX } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
+import { ApiError } from "@/api";
 import Loader from "@/app/loading";
+import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
+import {
+  isNotFoundError,
+  QueryErrorState,
+} from "@/components/ui/query-error-state";
+import { StateDisplay } from "@/components/ui/state-display";
 import { usePublicCompanyProfile } from "@/features/company-jobs";
 import { CompanyPublicView } from "@/features/company-jobs/components";
 import {
@@ -18,6 +26,8 @@ import {
   KarmaHistory,
   MuVoyage,
   ProfileHeader,
+  ProfileIdentity,
+  ProfileLayout,
   ProfileSidebar,
   ProfileStats,
   type ProfileTab,
@@ -29,6 +39,7 @@ import {
   useUserProfile,
 } from "@/features/profile";
 import { ProjectsTab } from "@/features/projects";
+import { getApiResponseError } from "@/hooks/use-get-error";
 import { ROLES } from "@/lib/auth/roles";
 
 interface PublicProfilePageClientProps {
@@ -52,9 +63,18 @@ export function PublicProfilePageClient({
   const companyQuery = usePublicCompanyProfile(companySlug);
   const studentQuery = usePublicProfile(muid);
 
-  const { data: userLog, isLoading: isLoadingLog } = usePublicUserLog(muid);
-  const { data: userLevels, isLoading: isLoadingLevels } =
-    usePublicUserLevels(muid);
+  const {
+    data: userLog,
+    isLoading: isLoadingLog,
+    error: logError,
+    refetch: refetchLog,
+  } = usePublicUserLog(muid);
+  const {
+    data: userLevels,
+    isLoading: isLoadingLevels,
+    error: levelsError,
+    refetch: refetchLevels,
+  } = usePublicUserLevels(muid);
   const { data: viewer } = useUserProfile();
   // UserProfileSerializer (backing both viewer and the viewed `profile`) never
   // includes email — it's shared with the public-profile response. The only
@@ -98,20 +118,62 @@ export function PublicProfilePageClient({
 
   const profile = studentQuery.data;
 
-  // 4. Show 404/not found if student query failed and there is no company profile
-  if (studentQuery.isError || !profile) {
+  // 4. A server or network failure can be retried; it doesn't mean "not found"
+  const failedQuery = isCompanySlug ? companyQuery : studentQuery;
+  const isDenied =
+    failedQuery.error instanceof ApiError && failedQuery.error.status === 403;
+  if (
+    failedQuery.error &&
+    !isDenied &&
+    !isNotFoundError(failedQuery.error) &&
+    !profile
+  ) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
-        <ShieldX className="h-16 w-16 text-muted-foreground/40" />
-        <p className="mt-4 text-lg font-medium">Profile not found</p>
-        <p className="mt-1 text-muted-foreground">
-          The requested profile could not be found or is private.
-        </p>
-      </div>
+      <QueryErrorState
+        title="Couldn't load this profile"
+        error={failedQuery.error}
+        onRetry={() => failedQuery.refetch()}
+      />
     );
   }
 
-  // 5. Fallback check for company role on student profile
+  // 5. Not found, or private
+  if (studentQuery.isError || !profile) {
+    // Your own profile always exists, so here it can only be private.
+    const isOwnPrivate = !!viewer?.muid && viewer.muid === muid;
+    return (
+      <StateDisplay
+        variant={isOwnPrivate ? "no-access" : "not-found"}
+        titleAs="h1"
+        title={
+          isOwnPrivate
+            ? "Your profile is private"
+            : "This profile isn't available"
+        }
+        description={
+          isOwnPrivate
+            ? "Turn on Public Profile in your profile settings to share it."
+            : getApiResponseError(failedQuery.error, {
+                fallback: "It may be private, or the link may be wrong.",
+              })
+        }
+        action={
+          <>
+            {isOwnPrivate && (
+              <Button asChild>
+                <Link href="/dashboard/profile">Go to my profile</Link>
+              </Button>
+            )}
+            <Button asChild variant={isOwnPrivate ? "outline" : "default"}>
+              <Link href="/dashboard/search/students">Search people</Link>
+            </Button>
+          </>
+        }
+      />
+    );
+  }
+
+  // 6. Fallback check for company role on student profile
   if (profile.roles.includes(ROLES.COMPANY)) {
     return <CompanyPublicView userProfile={profile} slug={muid} />;
   }
@@ -122,69 +184,76 @@ export function PublicProfilePageClient({
     !!viewer?.muid && !!profile?.muid && viewer.muid === profile.muid;
 
   return (
-    <div className="w-full max-w-full space-y-6 overflow-x-hidden">
-      {/* Profile Header */}
-      <div className="w-full max-w-full overflow-hidden">
-        <ProfileHeader profile={profile} isOwnProfile={isOwnProfile} />
-      </div>
-
-      {/* Stats */}
-      <div className="w-full max-w-full">
-        <ProfileStats profile={profile} monthDifference={monthDifference} />
-      </div>
-
-      {/* Main Content */}
-      <div className="grid w-full max-w-full gap-4 sm:gap-6 lg:grid-cols-3">
-        {/* Left: Tabs and Content */}
-        <div className="w-full max-w-full space-y-4 overflow-x-hidden lg:col-span-2">
-          <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
-
-          <div className="w-full max-w-full min-h-[400px] overflow-x-hidden">
-            {activeTab === "basic-details" && (
-              <BasicDetails
-                profile={profile}
-                userLog={userLog}
-                isLoading={isLoadingLog}
-                isOwnProfile={isOwnProfile}
-              />
-            )}
-            {activeTab === "karma-history" && (
-              <KarmaHistory userLog={userLog} isLoading={isLoadingLog} />
-            )}
-            {activeTab === "mu-voyage" && (
-              <MuVoyage
-                userLevels={userLevels}
-                currentLevel={currentLevel}
-                isLoading={isLoadingLevels}
-              />
-            )}
-            {activeTab === "achievements" && (
-              <Achievements
-                muid={profile.muid}
-                userName={profile.full_name}
-                userEmail={isOwnProfile ? editableProfile?.email : undefined}
-                isOwnProfile={isOwnProfile}
-              />
-            )}
-            {activeTab === "badges" && (
-              <Badges muid={muid} isOwnProfile={isOwnProfile} />
-            )}
-            {activeTab === "projects" && (
-              <ProjectsTab
-                muid={muid}
-                ownerMuid={muid}
-                currentUserId={viewer?.id ?? null}
-                isOwnProfile={isOwnProfile}
-              />
-            )}
-          </div>
-        </div>
-
-        {/* Right: Sidebar */}
-        <div className="w-full max-w-full overflow-x-hidden lg:col-span-1">
-          <ProfileSidebar profile={profile} isOwnProfile={isOwnProfile} />
-        </div>
-      </div>
-    </div>
+    <ProfileLayout
+      cover={
+        <>
+          <BackLink href="/dashboard/search/students" className="mb-2">
+            Search
+          </BackLink>
+          <ProfileHeader profile={profile} isOwnProfile={isOwnProfile} />
+        </>
+      }
+      identity={
+        <ProfileIdentity profile={profile} isOwnProfile={isOwnProfile} />
+      }
+      aside={isOwnProfile ? <ProfileSidebar profile={profile} /> : undefined}
+    >
+      <ProfileStats profile={profile} monthDifference={monthDifference} />
+      <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab}>
+        {activeTab === "basic-details" && (
+          <BasicDetails
+            profile={profile}
+            userLog={userLog}
+            isLoading={isLoadingLog}
+            logError={logError}
+            onRetryLog={() => refetchLog()}
+            isOwnProfile={isOwnProfile}
+          />
+        )}
+        {activeTab === "karma-history" &&
+          (logError && !userLog ? (
+            <QueryErrorState
+              title="Couldn't load the karma history"
+              error={logError}
+              onRetry={() => refetchLog()}
+            />
+          ) : (
+            <KarmaHistory userLog={userLog} isLoading={isLoadingLog} />
+          ))}
+        {activeTab === "mu-voyage" &&
+          (levelsError && !userLevels ? (
+            <QueryErrorState
+              title="Couldn't load the levels"
+              error={levelsError}
+              onRetry={() => refetchLevels()}
+            />
+          ) : (
+            <MuVoyage
+              userLevels={userLevels}
+              currentLevel={currentLevel}
+              isLoading={isLoadingLevels}
+            />
+          ))}
+        {activeTab === "achievements" && (
+          <Achievements
+            muid={profile.muid}
+            userName={profile.full_name}
+            userEmail={isOwnProfile ? editableProfile?.email : undefined}
+            isOwnProfile={isOwnProfile}
+          />
+        )}
+        {activeTab === "badges" && (
+          <Badges muid={muid} isOwnProfile={isOwnProfile} />
+        )}
+        {activeTab === "projects" && (
+          <ProjectsTab
+            muid={muid}
+            ownerMuid={muid}
+            currentUserId={viewer?.id ?? null}
+            isOwnProfile={isOwnProfile}
+          />
+        )}
+      </ProfileTabs>
+    </ProfileLayout>
   );
 }

@@ -44,6 +44,7 @@ import {
 import { useUserProfile } from "@/features/auth";
 import {
   ActivityDetailDialog,
+  formatDateOnly,
   getISTDateString,
   InternPageHeader,
   isSubmittedStatus,
@@ -57,6 +58,7 @@ import {
   useTimesheetHistory,
   useTimesheetsPrefill,
 } from "@/features/intern";
+import { formatShortDate } from "@/lib/datetime";
 
 const DESCRIPTION_MIN = 30;
 const DESCRIPTION_MAX = 2000;
@@ -70,11 +72,10 @@ type TTaskRow = {
 };
 
 function formatEntryDate(date: string) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
+  const weekday = new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+    weekday: "short",
   });
+  return `${weekday}, ${formatDateOnly(date)}`;
 }
 
 export function TimesheetPageClient() {
@@ -311,7 +312,6 @@ export function TimesheetPageClient() {
   return (
     <div className="space-y-4 mx-auto w-full">
       <InternPageHeader
-        data-tour-id="page:intern-timesheet:header"
         icon={Clock}
         title="Daily Timesheet"
         description="Log what you worked on today. Missed yesterday? You can still log it."
@@ -321,16 +321,13 @@ export function TimesheetPageClient() {
         {/* Submit Form */}
         <div className="md:col-span-2">
           {isAllSubmitted ? (
-            <Card
-              className="border-border/40 bg-card/40 backdrop-blur-md shadow-2xl relative overflow-hidden"
-              data-tour-id="page:intern-timesheet:submit-form"
-            >
+            <Card className="border-border/40 bg-card/40 backdrop-blur-md shadow-2xl relative overflow-hidden">
               <CardContent className="p-6">
                 <Alert className="bg-success/10 text-success border-success/20 py-6 px-6 rounded-xl flex items-start gap-4">
                   <CheckCircle2 className="h-8 w-8 text-success mt-1" />
                   <div className="space-y-2">
                     <AlertTitle className="text-xl font-semibold">
-                      Daily timesheet committed
+                      Timesheet submitted
                     </AlertTitle>
                     <AlertDescription className="font-bold opacity-80 text-sm">
                       You have already submitted your timesheet for today. You
@@ -343,10 +340,7 @@ export function TimesheetPageClient() {
             </Card>
           ) : (
             <form onSubmit={handleSubmit}>
-              <Card
-                className="border-border/40 bg-card/40 backdrop-blur-md shadow-2xl relative overflow-hidden group"
-                data-tour-id="page:intern-timesheet:submit-form"
-              >
+              <Card className="border-border/40 bg-card/40 backdrop-blur-md shadow-2xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
                   <Zap className="w-32 h-32 text-primary" />
                 </div>
@@ -354,10 +348,10 @@ export function TimesheetPageClient() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <CardTitle className="text-xl font-semibold">
-                        Submit Progress
+                        Submit timesheet
                       </CardTitle>
                       <CardDescription className="text-xs text-muted-foreground">
-                        Detail your heroic deeds
+                        What did you work on today?
                       </CardDescription>
                     </div>
                     {availableDates.length > 1 ? (
@@ -410,13 +404,17 @@ export function TimesheetPageClient() {
 
                   <fieldset disabled={isOnLeave} className="space-y-6">
                     <div className="space-y-2 md:w-1/2">
-                      <Label className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                      <Label
+                        htmlFor="timesheet-hours"
+                        className="text-xs font-medium text-muted-foreground flex items-center gap-2"
+                      >
                         <Clock className="w-3 h-3" />
-                        Time Channelled
+                        Hours
                       </Label>
                       <Input
+                        id="timesheet-hours"
                         type="number"
-                        placeholder="Hours..."
+                        placeholder="e.g. 4.5"
                         required
                         value={hours}
                         onChange={(e) => setHours(e.target.value)}
@@ -578,7 +576,7 @@ export function TimesheetPageClient() {
                       <Label className="text-xs font-medium text-muted-foreground flex items-center justify-between gap-2">
                         <span className="flex items-center gap-2">
                           <FileText className="w-3 h-3" />
-                          Daily Achievement Log
+                          What you did
                         </span>
                         <span
                           className={
@@ -604,10 +602,10 @@ export function TimesheetPageClient() {
                     <div className="grid gap-6 md:grid-cols-2">
                       <div className="space-y-2">
                         <Label className="text-xs font-medium text-muted-foreground">
-                          Blockers Encountered (Optional)
+                          Blockers (Optional)
                         </Label>
                         <Textarea
-                          placeholder="Any shadows holding you back?"
+                          placeholder="Is anything holding you back?"
                           value={blockers}
                           maxLength={NOTE_MAX}
                           onChange={(e) => setBlockers(e.target.value)}
@@ -638,10 +636,10 @@ export function TimesheetPageClient() {
                         {isSubmitting ? (
                           <>
                             <Spinner className="mr-3 h-5 w-5" />
-                            Channeling Progress...
+                            Submitting...
                           </>
                         ) : (
-                          "Commit Daily Timesheet"
+                          "Submit timesheet"
                         )}
                       </Button>
                     </div>
@@ -654,10 +652,7 @@ export function TimesheetPageClient() {
 
         {/* Calendar View */}
         <div className="md:col-span-1 space-y-4">
-          <Card
-            className="border-border/40 bg-card/30 backdrop-blur-md shadow-xl overflow-hidden gap-1.5 py-4"
-            data-tour-id="page:intern-timesheet:calendar"
-          >
+          <Card className="border-border/40 bg-card/30 backdrop-blur-md shadow-xl overflow-hidden gap-1.5 py-4">
             <CardHeader className="pb-2 border-b border-border/20">
               <div className="flex items-center justify-between">
                 <div>
@@ -743,7 +738,7 @@ export function TimesheetPageClient() {
                         </TooltipTrigger>
                         <TooltipContent>
                           <p className="font-semibold text-xs">
-                            {prev.date.toLocaleDateString()} &bull;{" "}
+                            {formatShortDate(prev.date.toISOString())} &bull;{" "}
                             {prev.status}
                           </p>
                         </TooltipContent>
@@ -792,7 +787,8 @@ export function TimesheetPageClient() {
                         </TooltipTrigger>
                         <TooltipContent>
                           <p className="font-semibold text-xs">
-                            {day.date.toLocaleDateString()} &bull; {day.status}
+                            {formatShortDate(day.date.toISOString())} &bull;{" "}
+                            {day.status}
                             {day.entry ? " · click to view" : ""}
                           </p>
                         </TooltipContent>

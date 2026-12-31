@@ -2,6 +2,7 @@ import { Crown, Layers, Trophy, Users } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
 import type {
   ActiveIgChapter,
   CampusLead,
@@ -32,7 +33,7 @@ function SectionCard({
 }) {
   return (
     <Card
-      className={`rounded-2xl border-border/60 lc-card-shadow${fill ? " flex h-full flex-col" : ""}`}
+      className={`rounded-2xl shadow-none${fill ? " flex h-full flex-col" : ""}`}
     >
       <CardHeader className="flex flex-row items-center gap-2 pb-2">
         <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -207,7 +208,7 @@ export function KarmaByClusterCard({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-primary"
+                className={`h-full rounded-full ${getClusterStyle(cluster)?.dotClass ?? "bg-muted-foreground"}`}
                 style={{
                   width: `${(data.total_karma / maxKarma) * 100}%`,
                 }}

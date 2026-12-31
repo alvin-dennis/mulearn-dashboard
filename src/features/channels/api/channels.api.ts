@@ -61,9 +61,12 @@ export async function addChannel(data: CreateChannelInput): Promise<void> {
 
 //-------------- update Channel ------------------------------
 
-export async function updateChannels(data: UpdateChannelInput): Promise<void> {
+export async function updateChannels({
+  id,
+  ...data
+}: UpdateChannelInput): Promise<void> {
   await apiClient.put(
-    endpoints.channels.update(data.discord_id),
+    endpoints.channels.update(id),
     data,
     MutationResponseSchema,
   );

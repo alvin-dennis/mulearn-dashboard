@@ -72,8 +72,8 @@ export function PersonCard({
   email,
   profile_pic,
   socials,
-  accentClass = "text-primary",
-  avatarBgClass = "from-primary/20 to-primary/5",
+  accentClass = "text-muted-foreground",
+  avatarBgClass = "from-muted to-muted",
 }: PersonCardProps) {
   const displayName = full_name || name || "—";
   const initial = displayName.charAt(0).toUpperCase();
@@ -89,7 +89,7 @@ export function PersonCard({
       className="h-12 w-12 shrink-0 rounded-full object-cover"
       fallback={
         <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-linear-to-br ${avatarBgClass} text-lg font-bold ${accentClass} shadow-sm`}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-linear-to-br ${avatarBgClass} text-lg font-bold ${accentClass}`}
         >
           {initial}
         </div>
@@ -98,7 +98,7 @@ export function PersonCard({
   );
 
   return (
-    <Card className="flex flex-col gap-4 p-5">
+    <Card className="gap-4 rounded-2xl p-4 shadow-none">
       {muid ? (
         <Link
           href={`/profile/${muid}`}
@@ -124,7 +124,8 @@ export function PersonCard({
             <Link
               href={`mailto:${email}`}
               title={email}
-              className="inline-flex items-center justify-center rounded-full border border-border/60 bg-background p-2 text-muted-foreground transition-all hover:border-primary/40 hover:text-primary hover:shadow-sm"
+              aria-label={`Email ${displayName}`}
+              className="inline-flex items-center justify-center rounded-full border border-border bg-background p-2 text-muted-foreground transition-colors hover:border-brand-blue/50 hover:text-brand-blue"
             >
               <Mail className="h-4 w-4" />
             </Link>
@@ -136,7 +137,8 @@ export function PersonCard({
               target="_blank"
               rel="noopener noreferrer"
               title={s.label}
-              className="inline-flex items-center justify-center rounded-full border border-border/60 bg-background p-2 text-muted-foreground transition-all hover:border-primary/40 hover:text-primary hover:shadow-sm"
+              aria-label={`${displayName} on ${s.label}`}
+              className="inline-flex items-center justify-center rounded-full border border-border bg-background p-2 text-muted-foreground transition-colors hover:border-brand-blue/50 hover:text-brand-blue"
             >
               {s.icon}
             </Link>

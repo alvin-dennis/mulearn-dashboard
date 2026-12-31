@@ -380,16 +380,7 @@ export default function ManageCompaniesTable() {
 
           <TableTop
             onSearchText={handleSearch}
-            onPerPageNumber={handlePerPageNumber}
-            perPage={perPage}
-            perPageOptions={[10, 20, 50, 100]}
-            CSV=""
-            searchPlaceholder="Search by name, email, or industry…"
-            searchSize="md"
-            searchPosition="right"
-            searchWrapperClassName="md:max-w-[680px]"
-            searchFieldWrapperClassName="lg:max-w-[380px]"
-            searchInputClassName="h-10 text-sm"
+            searchPlaceholder="Search by name, email or industry"
           />
 
           <Table
@@ -413,18 +404,16 @@ export default function ManageCompaniesTable() {
               columnOrder={columnOrder}
               onIconClick={handleSortChange}
               action={false}
+              sort={sort}
             />
             <div>
               {!isLoading && (
                 <Pagination
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  handleNextClick={() =>
-                    setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                  }
-                  handlePreviousClick={() =>
-                    setCurrentPage((p) => Math.max(p - 1, 1))
-                  }
+                  onPageChange={setCurrentPage}
+                  onPerPageChange={handlePerPageNumber}
+                  perPageOptions={[10, 20, 50, 100]}
                   perPage={perPage}
                   totalCount={totalCount}
                 />
@@ -450,7 +439,7 @@ export default function ManageCompaniesTable() {
         onOpenChange={(open) => {
           if (!open) setLifecycle(null);
         }}
-        variant={lifecycle?.kind === "deactivate" ? "destructive" : "success"}
+        variant={lifecycle?.kind === "deactivate" ? "warning" : "success"}
         title={
           lifecycle?.kind === "deactivate"
             ? `Deactivate ${lifecycle.company.name}?`

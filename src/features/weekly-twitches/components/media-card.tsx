@@ -1,40 +1,15 @@
 "use client";
 
-import { Calendar } from "lucide-react";
+import { Mic } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { RemoteImage } from "@/components/ui/remote-image";
+import { Skeleton } from "@/components/ui/skeleton";
+import { chipColor } from "@/lib/chip-colors";
+import { cn } from "@/lib/utils";
+import { formatContentDate } from "../lib/format-date";
 import { formatTime } from "../lib/format-time";
 import type { ContentStatus } from "../schemas";
-
-const STATUS_CLASSES: Record<ContentStatus, string> = {
-  upcoming: "bg-chart-2/20 border border-chart-2/30",
-  ongoing: "bg-success/20 border border-success/30",
-  completed: "bg-muted/60 border border-border",
-};
-
-const GRADIENTS = [
-  "from-chart-1 to-chart-2",
-  "from-chart-4 to-chart-5",
-  "from-chart-3 to-chart-2",
-  "from-chart-5 to-chart-1",
-  "from-chart-2 to-chart-3",
-];
-
-function seedGradient(id: string): string {
-  const n = id.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  return GRADIENTS[n % GRADIENTS.length];
-}
-
-function formatDate(date: string): string {
-  try {
-    return new Date(date).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  } catch {
-    return date;
-  }
-}
+import { ContentStatusBadge } from "./content-status-badge";
 
 export interface MediaCardProps {
   id: string;
@@ -44,6 +19,7 @@ export interface MediaCardProps {
   time?: string | null;
   status: ContentStatus;
   imageSrc?: string | null;
+  tags?: string[];
   onClick: () => void;
 }
 
@@ -55,66 +31,89 @@ export function MediaCard({
   time,
   status,
   imageSrc,
+  tags = [],
   onClick,
 }: MediaCardProps) {
-  const gradient = seedGradient(id);
-
   return (
-    <div className="group relative h-full overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-      <button
-        type="button"
-        className="absolute inset-0 z-10 cursor-pointer"
-        onClick={onClick}
-        aria-label={`View details for ${title}`}
-      />
-
+    <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors focus-within:border-brand-blue hover:border-brand-blue/50">
       <div className="relative aspect-[4/3] w-full overflow-hidden">
         <RemoteImage
           src={imageSrc}
-          alt={title}
+          alt=""
           fill
-          sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
+          sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, 50vw"
+          className="object-cover"
           fallback={
-            <div className={`absolute inset-0 bg-gradient-to-br ${gradient}`} />
+            <div
+              className={cn(
+                "absolute inset-0 flex items-center justify-center",
+                chipColor(id),
+              )}
+            >
+              <Mic className="size-10" aria-hidden="true" />
+            </div>
           }
         />
-
-        <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent" />
-        <div className="absolute inset-0 bg-background/25 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-        {/* Status */}
-        <div className="absolute left-3 top-3 z-10">
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize backdrop-blur-sm ${STATUS_CLASSES[status]}`}
-          >
-            {status}
-          </span>
-        </div>
-
-        {/* Content */}
-        <div className="absolute inset-x-0 bottom-0 z-10 p-4 text-foreground">
-          <div className="mb-1 flex items-center gap-1 text-[11px] opacity-75">
-            <Calendar className="h-3 w-3" />
-            <span>{formatDate(date)}</span>
-            {time && <span>· {formatTime(time)}</span>}
-          </div>
-          <h3 className="line-clamp-2 text-sm font-semibold leading-snug">
-            {title}
-          </h3>
-          {subtitle && (
-            <p className="mt-0.5 line-clamp-1 text-xs opacity-80">{subtitle}</p>
-          )}
-        </div>
+        <ContentStatusBadge
+          status={status}
+          className="absolute right-3 bottom-3"
+        />
       </div>
-    </div>
+
+      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
+        <h2 className="line-clamp-2 text-base leading-snug font-semibold text-foreground wrap-anywhere">
+          {title}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {[formatContentDate(date), formatTime(time)]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        {subtitle && (
+          <p className="text-sm text-muted-foreground wrap-anywhere">
+            {subtitle}
+          </p>
+        )}
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                  chipColor(tag),
+                )}
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+        {/* The button covers the card, so a click anywhere opens it. */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`View details: ${title}`}
+          onClick={onClick}
+          className="static mt-auto w-fit after:absolute after:inset-0 after:rounded-2xl"
+        >
+          View details
+        </Button>
+      </div>
+    </article>
   );
 }
 
 export function MediaCardSkeleton() {
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="aspect-[4/3] w-full animate-pulse bg-muted" />
+      <Skeleton className="aspect-[4/3] w-full rounded-none" />
+      <div className="space-y-2 p-4">
+        <Skeleton className="h-5 w-4/5" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-8 w-24 rounded-full" />
+      </div>
     </div>
   );
 }

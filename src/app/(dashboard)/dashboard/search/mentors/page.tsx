@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { MentorsSearchClient } from "@/features/search";
 
 export const metadata: Metadata = {
-  title: "Search Mentors",
+  title: "Search",
   description: "Search and discover mentors.",
 };
 

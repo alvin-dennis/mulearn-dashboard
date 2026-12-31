@@ -7,9 +7,11 @@
  * modal, detail, manage) describes the same statement the same way.
  */
 
+import { formatShortDate } from "@/lib/datetime";
+
 const DAY_MS = 1000 * 60 * 60 * 24;
 
-/** Relative deadline copy: "Ends today", "3 days left", "Mar 4, 2027", "Deadline passed". */
+/** Relative deadline copy: "Ends today", "3 days left", "4 Mar 2027", "Deadline passed". */
 export function formatDeadline(deadline: string | null | undefined): string {
   if (!deadline) return "No deadline";
   const d = new Date(deadline);
@@ -21,33 +23,35 @@ export function formatDeadline(deadline: string | null | undefined): string {
   }
   if (days === 1) return "1 day left";
   if (days <= 7) return `${days} days left`;
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return formatShortDate(deadline);
 }
 
-/** Absolute date + time, e.g. "Nov 10, 2026, 04:30 PM". */
+/** Date and countdown: "Due 14 Jan 2027, 15 days left". */
+export function formatDeadlineLong(
+  deadline: string | null | undefined,
+): string {
+  if (!deadline) return "No deadline";
+  const date = formatShortDate(deadline);
+  const diff = new Date(deadline).getTime() - Date.now();
+  if (diff < 0) return `Deadline passed on ${date}`;
+  const days = Math.ceil(diff / DAY_MS);
+  return `Due ${date}, ${days > 7 ? `${days} days left` : formatDeadline(deadline).toLowerCase()}`;
+}
+
+/** Absolute date + time, e.g. "10 Nov 2026, 04:30 pm". */
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
+  const time = new Date(iso).toLocaleTimeString("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
   });
+  return `${formatShortDate(iso)}, ${time}`;
 }
 
-/** Absolute date only, e.g. "Nov 10, 2026". */
+/** Absolute date only, e.g. "10 Nov 2026". */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return formatShortDate(iso);
 }
 
 /**

@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { MentorSession } from "@/features/home/schemas";
 import { formatMentorHours } from "@/features/mentor/lib/hours";
 import { formatMentorRating } from "@/features/mentor/lib/rating";
+import { formatDateTime } from "@/lib/datetime";
 import type {
   MentorApplication,
   MentorStatusData,
@@ -57,15 +58,6 @@ const QUICK_LINKS = [
     active: true,
   },
 ];
-
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 export function MentorProfileSidebar({
   mentorProfile,
@@ -188,9 +180,7 @@ export function MentorProfileSidebar({
                 {nextSession.title}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {nextSession.starts_at
-                  ? formatDateTime(nextSession.starts_at)
-                  : "—"}
+                {formatDateTime(nextSession.starts_at)}
               </p>
               {nextSession.entity_name && (
                 <p className="mt-0.5 text-xs text-muted-foreground">

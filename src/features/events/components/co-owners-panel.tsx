@@ -126,6 +126,7 @@ export function CoOwnersPanel({ eventId, onActivity }: CoOwnersPanelProps) {
                 type="button"
                 size="sm"
                 variant="outline"
+                aria-label={`Remove ${coOwner.user.full_name}`}
                 onClick={() => setSelectedCoOwner(coOwner)}
               >
                 Remove
@@ -147,8 +148,9 @@ export function CoOwnersPanel({ eventId, onActivity }: CoOwnersPanelProps) {
             setSelectedCoOwner(null);
           }
         }}
-        title="Remove co-owner"
-        description="This user will lose co-owner permissions for this event."
+        variant="destructive"
+        title={`Remove ${selectedCoOwner?.user.full_name ?? "co-owner"}?`}
+        description="They will lose co-owner permissions for this event."
         onConfirm={() => {
           if (selectedCoOwner) {
             const removedLabel = `${selectedCoOwner.user.full_name} (${selectedCoOwner.user.muid}) removed from co-owners`;

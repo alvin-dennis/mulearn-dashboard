@@ -75,7 +75,7 @@ export function FeaturedEventsCarousel() {
   return (
     <section
       aria-label="Featured events carousel"
-      className="group relative h-72 w-full overflow-hidden rounded-2xl shadow-sm md:h-96 lg:h-[28rem] lc-slide-up"
+      className="group relative min-h-72 w-full overflow-hidden rounded-2xl md:min-h-96 lc-slide-up"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -105,25 +105,19 @@ export function FeaturedEventsCarousel() {
       {/* Gradient overlay */}
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-overlay/90 via-overlay/50 to-transparent" />
 
-      <Link
-        aria-label={`Open ${event.title}`}
-        href={`/dashboard/events/${event.id}`}
-        className="absolute inset-0 z-[15]"
-      />
-
-      {/* Content overlay */}
-      <div className="absolute inset-x-0 bottom-0 z-20 p-6 text-on-overlay sm:p-8">
+      {/* Content overlay: fills the slide so the title link covers all of it */}
+      <div className="absolute inset-0 z-20 flex flex-col justify-end p-6 text-on-overlay sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-3">
             {/* Title */}
-            <Link
-              href={`/dashboard/events/${event.id}`}
-              className="relative z-20"
-            >
-              <h2 className="line-clamp-2 text-xl font-bold tracking-tight drop-shadow sm:text-2xl lg:text-3xl hover:underline underline-offset-2 text-on-overlay">
+            <h2 className="text-xl font-bold tracking-tight text-on-overlay sm:text-2xl lg:text-3xl">
+              <Link
+                href={`/dashboard/events/${event.id}`}
+                className="underline-offset-2 outline-none after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-on-overlay"
+              >
                 {event.title}
-              </h2>
-            </Link>
+              </Link>
+            </h2>
 
             {/* Frosted glass info pill */}
             <div className="inline-flex items-center gap-2 rounded-full bg-on-overlay/15 backdrop-blur-sm border border-on-overlay/20 px-4 py-2 text-sm text-on-overlay/90">
@@ -138,6 +132,7 @@ export function FeaturedEventsCarousel() {
           <div className="relative z-20 shrink-0">
             <InterestButton
               eventId={event.id}
+              eventTitle={event.title}
               status={event.viewer_interest_status}
               count={event.interest_count}
               onPhoto
@@ -147,7 +142,7 @@ export function FeaturedEventsCarousel() {
 
         {/* Dots */}
         {featuredEvents.length > 1 ? (
-          <div className="relative z-20 mt-6 flex items-center gap-2">
+          <div className="relative z-20 mt-6 flex w-fit items-center gap-2">
             {featuredEvents.map((ev, i) => (
               <button
                 key={ev.id}

@@ -4,7 +4,9 @@ import { Check, Inbox, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import { useUserInfo } from "@/features/auth";
 import { useAcceptSession } from "@/features/mentor/hooks/use-session-actions";
 import type { OverviewSessionListItem } from "../../schemas/home.schema";
@@ -12,6 +14,8 @@ import type { OverviewSessionListItem } from "../../schemas/home.schema";
 type Props = {
   sessions: OverviewSessionListItem[];
   isLoading: boolean;
+  error?: unknown;
+  onRetry: () => void;
 };
 
 function avatarColor(id: string): string {
@@ -38,9 +42,27 @@ function timeAgo(iso: string): string {
   return `${Math.floor(h / 24)}d ago`;
 }
 
-export function SessionRequestsCard({ sessions, isLoading }: Props) {
+export function SessionRequestsCard({
+  sessions,
+  isLoading,
+  error,
+  onRetry,
+}: Props) {
   const { data: userInfo } = useUserInfo();
   const { mutate: accept, isPending: isAccepting } = useAcceptSession();
+
+  // Not a link here, or pressing Retry would open the sessions page.
+  if (error) {
+    return (
+      <Card className="h-full rounded-2xl border bg-card shadow-sm">
+        <QueryErrorState
+          title="Couldn't load session requests"
+          error={error}
+          onRetry={onRetry}
+        />
+      </Card>
+    );
+  }
 
   return (
     <Link
@@ -58,7 +80,7 @@ export function SessionRequestsCard({ sessions, isLoading }: Props) {
             </CardTitle>
           </div>
           {sessions.length > 0 && (
-            <span className="flex size-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
+            <span className="flex size-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-destructive-foreground">
               {sessions.length}
             </span>
           )}
@@ -71,9 +93,14 @@ export function SessionRequestsCard({ sessions, isLoading }: Props) {
               ))}
             </div>
           ) : sessions.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No pending requests.
-            </p>
+            <StateDisplay
+              variant="no-tasks"
+              size="sm"
+              titleAs="h3"
+              className="py-4"
+              title="No pending requests"
+              description="Sessions learners ask for wait here until you accept them."
+            />
           ) : (
             <div className="space-y-0">
               {sessions.map((req) => {
@@ -93,11 +120,11 @@ export function SessionRequestsCard({ sessions, isLoading }: Props) {
                       <p className="truncate text-sm font-semibold text-foreground">
                         {req.title}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground">
                         {req.ig_name ?? (req.is_global ? "Global" : req.mode)}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {req.created_at
                         ? timeAgo(req.created_at)
                         : timeAgo(req.starts_at)}
@@ -115,7 +142,7 @@ export function SessionRequestsCard({ sessions, isLoading }: Props) {
                         });
                       }}
                       className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success/15 text-success transition-colors hover:bg-success/25 disabled:opacity-50 border-none"
-                      aria-label="Accept"
+                      aria-label={`Accept ${req.title}`}
                     >
                       {isAccepting ? (
                         <Loader2 className="size-3.5 animate-spin" />

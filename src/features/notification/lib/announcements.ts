@@ -9,6 +9,7 @@
  */
 
 import { format, formatDistance } from "date-fns";
+import { formatShortDate } from "@/lib/datetime";
 import {
   type AdminBroadcast,
   BROADCAST_SOURCE_LABELS,
@@ -152,8 +153,10 @@ export function announcementAudience(announcement: AdminBroadcast): {
   return { name: announcement.target_details?.name || kind, kind };
 }
 
-function exactTime(date: Date): string {
-  return format(date, "MMM d, yyyy, h:mm a");
+/** "15 Nov 2026, 2:30 pm" */
+export function formatExactTime(date: Date): string {
+  if (Number.isNaN(date.getTime())) return "";
+  return `${formatShortDate(date.toISOString())}, ${format(date, "h:mm aaa")}`;
 }
 
 /**
@@ -175,13 +178,13 @@ export function announcementExpiry(
         live,
         short: distance,
         sentence: `Expires ${distance}`,
-        exact: exactTime(expires),
+        exact: formatExactTime(expires),
       }
     : {
         live,
         short: `Expired ${distance}`,
         sentence: `Expired ${distance}`,
-        exact: exactTime(expires),
+        exact: formatExactTime(expires),
       };
 }
 
@@ -195,6 +198,6 @@ export function relativeTime(
   if (Number.isNaN(date.getTime())) return null;
   return {
     short: formatDistance(date, now, { addSuffix: true }),
-    exact: exactTime(date),
+    exact: formatExactTime(date),
   };
 }

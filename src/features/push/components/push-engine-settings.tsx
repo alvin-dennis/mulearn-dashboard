@@ -341,7 +341,7 @@ function SettingsForm({
                 {rule.variants.map((v, i) => (
                   <div key={v.key} className="space-y-2 rounded-md border p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-sm">{v.key}</span>
+                      <span className="text-sm">{v.key}</span>
                       {canEdit && (
                         <Button
                           type="button"
@@ -485,7 +485,7 @@ function SettingsForm({
               key={type}
               className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
             >
-              <span className="text-sm font-mono break-all">{type}</span>
+              <span className="text-sm break-all">{type}</span>
               <Switch
                 aria-label={`Push for ${type}`}
                 checked={on}

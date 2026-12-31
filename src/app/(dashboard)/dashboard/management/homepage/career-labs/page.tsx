@@ -1,6 +1,5 @@
-import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/ui/back-link";
 import { HiringTable } from "@/features/career-labs";
 import { MANAGEMENT_ROLES } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/server";
@@ -15,13 +14,7 @@ export default async function CareerLabsPage() {
 
   return (
     <div className="space-y-6 py-6">
-      <Link
-        href="/dashboard/management/homepage"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Back to Homepage
-      </Link>
+      <BackLink href="/dashboard/management/homepage">Homepage</BackLink>
       <HiringTable />
     </div>
   );

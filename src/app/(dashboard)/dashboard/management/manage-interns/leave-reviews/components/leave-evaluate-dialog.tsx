@@ -14,10 +14,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  formatDateOnly,
   formatTeam,
   type TLeaveRequest,
   useReviewLeave,
 } from "@/features/intern";
+import { formatShortDate } from "@/lib/datetime";
 
 const calculateDurationDays = (startStr: string, endStr: string) => {
   if (!startStr || !endStr) return 0;
@@ -89,7 +91,7 @@ export function LeaveEvaluateDialog({
                   </div>
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-medium text-muted-foreground block">
-                      MUID
+                      muid
                     </span>
                     <span className="font-bold text-foreground text-sm">
                       {String(muid || "-")}
@@ -103,15 +105,7 @@ export function LeaveEvaluateDialog({
                       Submission Date
                     </span>
                     <span className="font-bold text-foreground text-sm">
-                      {new Date(selectedLeave.created_at).toLocaleDateString(
-                        undefined,
-                        {
-                          weekday: "long",
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        },
-                      )}
+                      {formatShortDate(selectedLeave.created_at)}
                     </span>
                   </div>
                   <div className="flex flex-col gap-1 items-start">
@@ -130,10 +124,7 @@ export function LeaveEvaluateDialog({
                       Start Date
                     </span>
                     <span className="font-bold text-foreground text-sm">
-                      {new Date(selectedLeave.start_date).toLocaleDateString(
-                        undefined,
-                        { month: "short", day: "numeric", year: "numeric" },
-                      )}
+                      {formatDateOnly(selectedLeave.start_date)}
                     </span>
                   </div>
                   <div className="flex flex-col gap-1">
@@ -141,10 +132,7 @@ export function LeaveEvaluateDialog({
                       End Date
                     </span>
                     <span className="font-bold text-foreground text-sm">
-                      {new Date(selectedLeave.end_date).toLocaleDateString(
-                        undefined,
-                        { month: "short", day: "numeric", year: "numeric" },
-                      )}
+                      {formatDateOnly(selectedLeave.end_date)}
                     </span>
                   </div>
                   <div className="flex flex-col gap-1">
@@ -209,7 +197,7 @@ export function LeaveEvaluateDialog({
 
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-medium text-muted-foreground block">
-                    Reason for Respite
+                    Reason for leave
                   </span>
                   <p className="bg-muted/40 p-2.5 rounded-lg text-xs font-semibold text-foreground/80 mt-1 border border-border/20 max-h-40 overflow-y-auto leading-relaxed break-words">
                     {selectedLeave.reason || "No reason provided."}
@@ -233,7 +221,7 @@ export function LeaveEvaluateDialog({
                   (selectedLeave.review_note || selectedLeave.reviewed_by) && (
                     <div className="pt-2 border-t border-border/20 flex flex-col gap-1">
                       <span className="text-xs font-medium text-muted-foreground block">
-                        Council Review Note
+                        Reviewer's note
                       </span>
                       {selectedLeave.review_note && (
                         <p className="p-2.5 bg-muted/20 border rounded-lg text-xs mt-1 text-muted-foreground leading-relaxed break-words">
@@ -245,7 +233,7 @@ export function LeaveEvaluateDialog({
                           By {selectedLeave.reviewed_by.full_name} (
                           {selectedLeave.reviewed_by.muid})
                           {selectedLeave.reviewed_at &&
-                            ` on ${new Date(selectedLeave.reviewed_at).toLocaleDateString()}`}
+                            ` on ${formatShortDate(selectedLeave.reviewed_at)}`}
                         </span>
                       )}
                     </div>

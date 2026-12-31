@@ -1,18 +1,18 @@
 "use client";
 import {
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
   Clock,
   ExternalLink,
-  RefreshCcw,
   Trophy,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StateDisplay } from "@/components/ui/state-display";
 import type { UnifiedCourse } from "../schemas/courses.schemas";
 import { CourseCard } from "./CourseCard";
 import { CourseSkeleton } from "./CourseSkeleton";
@@ -88,6 +88,7 @@ function CourseOverlay({
       {/* Backdrop */}
       <button
         type="button"
+        aria-label="Close course details"
         className="absolute inset-0 bg-overlay/60 backdrop-blur-sm animate-in fade-in duration-200"
         onClick={onClose}
       />
@@ -226,19 +227,19 @@ export function CourseSection({
       </div>
 
       {isError ? (
-        <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-8 flex flex-col items-center justify-center gap-4 text-destructive">
-          <div className="flex items-center gap-2 font-semibold">
-            <AlertCircle className="w-5 h-5" />
-            <span>Failed to load courses</span>
-          </div>
-          <p className="text-sm text-destructive/80 text-center max-w-md">
-            We couldn&apos;t fetch the course list at this time. Please check
-            your connection or try again.
-          </p>
-          <Button variant="destructive" onClick={refetch}>
-            <RefreshCcw className="w-4 h-4 mr-2" />
-            Retry
-          </Button>
+        <div role="alert">
+          <StateDisplay
+            variant="load-error"
+            size="sm"
+            titleAs="h3"
+            title="Couldn't load courses"
+            description="Check your connection, then try again."
+            action={
+              <Button variant="outline" size="sm" onClick={refetch}>
+                Retry
+              </Button>
+            }
+          />
         </div>
       ) : isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -248,16 +249,19 @@ export function CourseSection({
           ))}
         </div>
       ) : courses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-muted/50 p-12 text-center">
-          <p className="text-muted-foreground font-medium">
-            No courses available at the moment.
-          </p>
-        </div>
+        <StateDisplay
+          variant="no-results"
+          titleAs="h3"
+          title="No courses right now"
+          description="New courses show up here when partners open them. Until then, tasks earn karma too."
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link href="/dashboard/mujourney">Find a task</Link>
+            </Button>
+          }
+        />
       ) : (
-        <div
-          data-tour-id="page:courses:grid"
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-        >
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {courses.map((course, index) => (
             <CourseCard
               key={course.id}

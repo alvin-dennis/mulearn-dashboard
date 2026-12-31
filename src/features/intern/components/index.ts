@@ -23,6 +23,7 @@ export {
   getComplexityError,
   type TComplexityValue,
 } from "./complexity-questionnaire";
+export { InternDateInput } from "./intern-date-input";
 export { InternDetailDialog } from "./intern-detail-dialog";
 export { InternHeader } from "./intern-header";
 export { InternPageHeader } from "./intern-page-header";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { apiClient, endpoints } from "@/api";
@@ -22,6 +22,8 @@ import { ROLES } from "@/lib/auth/roles";
 import type { ManagePanelSectionValue } from "../constants";
 import { MANAGE_PANEL_SECTIONS } from "../constants";
 import {
+  formatEventDate,
+  formatEventTime,
   historyAction,
   historyTarget,
   historyTimestamp,
@@ -73,18 +75,9 @@ function HistoryLogEntry({ entry }: HistoryLogEntryProps) {
           </p>
         </div>
         <p className="shrink-0 text-right text-xs text-muted-foreground">
-          {new Date(historyTimestamp(entry)).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
+          {formatEventDate(historyTimestamp(entry))}
           <br />
-          <span className="text-[10px]">
-            {new Date(historyTimestamp(entry)).toLocaleTimeString(undefined, {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </span>
+          {formatEventTime(historyTimestamp(entry))}
         </p>
       </div>
 
@@ -107,7 +100,11 @@ function HistoryLogEntry({ entry }: HistoryLogEntryProps) {
                     >
                       {String(details.from ?? "None")}
                     </span>
-                    <span className="text-muted-foreground">➔</span>
+                    <ArrowRight
+                      className="size-3.5 text-muted-foreground"
+                      role="img"
+                      aria-label="changed to"
+                    />
                     <span
                       className="truncate font-medium text-foreground"
                       title={String(details.to ?? "None")}
@@ -123,7 +120,7 @@ function HistoryLogEntry({ entry }: HistoryLogEntryProps) {
               {changedFieldsLegacy.map((field) => (
                 <span
                   key={field}
-                  className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
+                  className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
                 >
                   {field.replace(/_/g, " ")}
                 </span>
@@ -288,7 +285,7 @@ export function ManageEventDetailView({
             canSelfPublish={canSelfPublish}
           />
           {canAdmin ? (
-            <Card className="rounded-2xl border-border bg-card lc-card-shadow">
+            <Card className="rounded-2xl border-border bg-card shadow-none">
               <CardHeader>
                 <CardTitle className="text-base">Feature on homepage</CardTitle>
               </CardHeader>
@@ -310,7 +307,7 @@ export function ManageEventDetailView({
 
     return (
       <div className="pt-3">
-        <Card className="rounded-2xl border-border bg-card lc-card-shadow">
+        <Card className="rounded-2xl border-border bg-card shadow-none">
           <CardHeader>
             <CardTitle className="text-base">Edit History</CardTitle>
           </CardHeader>
@@ -331,8 +328,8 @@ export function ManageEventDetailView({
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-1 pb-24 sm:pb-0 lc-fade-in">
-      <div className="rounded-2xl border border-border bg-card p-3 lc-card-shadow">
+    <div className="w-full space-y-6 pb-24 sm:pb-0 lc-fade-in">
+      <div className="rounded-2xl border border-border bg-card p-3 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Button variant="ghost" onClick={requestBack}>
             <ArrowLeft className="mr-2 h-4 w-4" /> Back
@@ -378,7 +375,7 @@ export function ManageEventDetailView({
       </div>
 
       {peoplePanelOpen ? (
-        <Card className="rounded-2xl border border-border bg-card lc-card-shadow">
+        <Card className="rounded-2xl border border-border bg-card shadow-none">
           <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
             <CardTitle className="text-lg leading-none">
               People Access
@@ -450,7 +447,7 @@ export function ManageEventDetailView({
         </div>
 
         <div
-          className="hidden space-y-4 lg:col-span-1 lg:sticky lg:top-6 lg:block lg:self-start lc-slide-up"
+          className="hidden space-y-4 lg:col-span-1 lg:sticky lg:top-23 lg:block lg:self-start lc-slide-up"
           style={{ animationDelay: "100ms" }}
         >
           <EventAnalyticsPanel
@@ -461,7 +458,7 @@ export function ManageEventDetailView({
             analytics={analytics}
           />
 
-          <div className="overflow-hidden rounded-2xl border border-border bg-card lc-card-shadow">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-none">
             <Tabs
               value={activeTab}
               onValueChange={(value) =>
@@ -554,7 +551,7 @@ export function ManageEventDetailView({
               analytics={analytics}
             />
 
-            <div className="overflow-hidden rounded-2xl border border-border bg-card lc-card-shadow">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-none">
               <Tabs
                 value={activeTab}
                 onValueChange={(value) =>
@@ -593,8 +590,9 @@ export function ManageEventDetailView({
       <ConfirmDialog
         open={confirmCancelOpen}
         onOpenChange={setConfirmCancelOpen}
-        title="Cancel event"
-        description="This action will cancel the event."
+        variant="destructive"
+        title={`Cancel "${event.title}"?`}
+        description="The event will be marked as cancelled."
         onConfirm={() =>
           deleteEvent.mutate(undefined, {
             onSuccess: () => {
@@ -610,8 +608,9 @@ export function ManageEventDetailView({
       <ConfirmDialog
         open={confirmDiscardOpen}
         onOpenChange={setConfirmDiscardOpen}
-        title="Discard unsaved changes?"
-        description="All unsaved changes will be lost."
+        variant="warning"
+        title={`Discard changes to "${event.title}"?`}
+        description="Your unsaved changes will be lost."
         confirmLabel="Discard"
         onConfirm={() => {
           setConfirmDiscardOpen(false);

@@ -146,6 +146,7 @@ describe("TaskVerificationTable filter transitions", () => {
     expect(
       screen.queryByRole("button", { name: "Reject task" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /export csv/i })).toBeDisabled();
+    // The toolbar relabels the button while it is unavailable.
+    expect(screen.getByRole("button", { name: /export/i })).toBeDisabled();
   });
 });

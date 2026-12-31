@@ -6,17 +6,17 @@ import {
   CheckCircle,
   Clock,
   Filter,
-  Search,
+  Repeat,
   XCircle,
 } from "lucide-react";
 import { useState } from "react";
 import { Blank } from "@/components/dashboard/table/Blank";
 import Pagination from "@/components/dashboard/table/pagination";
+import { SearchBar } from "@/components/dashboard/table/SearchBar";
 import ReusableTable, { type Data } from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -24,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
@@ -32,6 +31,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatDateTime } from "@/lib/datetime";
 import { useAdminSessions } from "../hooks/use-sessions";
 import type { Session } from "../schemas";
 import { ApproveSessionDialog } from "./approve-session-dialog";
@@ -108,6 +108,7 @@ function SessionVerificationTable({
   isLoading,
   error,
   onRetry,
+  emptyMessage,
   onApprove,
   page,
   totalPages,
@@ -118,6 +119,7 @@ function SessionVerificationTable({
   isLoading: boolean;
   error: unknown;
   onRetry: () => void;
+  emptyMessage: string;
   onApprove: (s: Session, action: "approve" | "reject" | "cancel") => void;
   page: number;
   totalPages: number;
@@ -133,9 +135,10 @@ function SessionVerificationTable({
           {row.is_recurring && (
             <Badge
               variant="outline"
-              className="w-fit text-[10px] h-4 px-1 py-0 border-brand-blue/20 bg-brand-blue/10 text-brand-blue"
+              className="w-fit text-xs h-5 px-2 py-0 border-brand-blue/20 bg-brand-blue/10 text-brand-blue"
             >
-              🔄 Recurring
+              <Repeat className="mr-1 size-3" aria-hidden="true" />
+              Recurring
             </Badge>
           )}
         </div>
@@ -165,15 +168,7 @@ function SessionVerificationTable({
     if (column === "starts_at") {
       return (
         <span className="text-sm text-muted-foreground whitespace-nowrap">
-          {row.starts_at
-            ? new Date(row.starts_at).toLocaleString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "Not scheduled"}
+          {row.starts_at ? formatDateTime(row.starts_at) : "Not scheduled"}
         </span>
       );
     }
@@ -249,53 +244,30 @@ function SessionVerificationTable({
     );
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-2">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-14 w-full rounded-lg" />
-        ))}
-      </div>
-    );
-  }
-
-  if (sessions.length === 0 && !error) {
-    return (
-      <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed text-muted-foreground">
-        <CalendarClock className="h-10 w-10 opacity-40" />
-        <p className="text-sm font-medium">No sessions found.</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="w-full overflow-x-auto">
-      <div className="min-w-[800px] w-full">
-        <ReusableTable
-          rows={sessions as unknown as Data[]}
-          isLoading={isLoading}
-          error={error}
-          onRetry={onRetry}
-          page={page}
-          perPage={PER_PAGE}
-          columnOrder={COLUMN_ORDER}
-          id={["id"]}
-          customCellRender={customCellRender}
-          customActionRender={customActionRender}
-        >
-          <THead columnOrder={COLUMN_ORDER} onIconClick={() => {}} action />
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            perPage={PER_PAGE}
-            totalCount={totalCount}
-            handlePreviousClick={() => onPageChange(Math.max(1, page - 1))}
-            handleNextClick={() => onPageChange(page + 1)}
-          />
-          <Blank />
-        </ReusableTable>
-      </div>
-    </div>
+    <ReusableTable
+      rows={sessions as unknown as Data[]}
+      isLoading={isLoading}
+      error={error}
+      onRetry={onRetry}
+      emptyMessage={emptyMessage}
+      page={page}
+      perPage={PER_PAGE}
+      columnOrder={COLUMN_ORDER}
+      id={["id"]}
+      customCellRender={customCellRender}
+      customActionRender={customActionRender}
+    >
+      <THead columnOrder={COLUMN_ORDER} onIconClick={() => {}} action />
+      <Pagination
+        currentPage={page}
+        totalPages={totalPages}
+        perPage={PER_PAGE}
+        totalCount={totalCount}
+        onPageChange={onPageChange}
+      />
+      <Blank />
+    </ReusableTable>
   );
 }
 
@@ -407,22 +379,19 @@ export function AdminSessionVerificationPage() {
           </div>
 
           {/* Search */}
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              id="session-search"
-              placeholder="Search by title or mentor…"
-              className="pl-8"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPendingPage(1);
-                setScheduledPage(1);
-                setRejectedPage(1);
-                setAllPage(1);
-              }}
-            />
-          </div>
+          <SearchBar
+            size="md"
+            showButton={false}
+            className="sm:w-72"
+            placeholder="Search by title or mentor…"
+            onSearch={(text) => {
+              setSearch(text);
+              setPendingPage(1);
+              setScheduledPage(1);
+              setRejectedPage(1);
+              setAllPage(1);
+            }}
+          />
         </div>
 
         {/* ── Stats row ──────────────────────────────────────────────────── */}
@@ -499,6 +468,11 @@ export function AdminSessionVerificationPage() {
               isLoading={pendingLoading}
               error={pendingError}
               onRetry={() => refetchPending()}
+              emptyMessage={
+                search
+                  ? "No pending sessions match your search."
+                  : "No sessions are waiting for approval."
+              }
               onApprove={(s, action) => setApproveState({ session: s, action })}
               page={pendingPage}
               totalPages={pendingPagination.totalPages}
@@ -514,6 +488,11 @@ export function AdminSessionVerificationPage() {
               isLoading={scheduledLoading}
               error={scheduledError}
               onRetry={() => refetchScheduled()}
+              emptyMessage={
+                search
+                  ? "No scheduled sessions match your search."
+                  : "No sessions are scheduled."
+              }
               onApprove={(s, action) => setApproveState({ session: s, action })}
               page={scheduledPage}
               totalPages={scheduledPagination.totalPages}
@@ -529,6 +508,11 @@ export function AdminSessionVerificationPage() {
               isLoading={rejectedLoading}
               error={rejectedError}
               onRetry={() => refetchRejected()}
+              emptyMessage={
+                search
+                  ? "No rejected sessions match your search."
+                  : "No sessions have been rejected."
+              }
               onApprove={(s, action) => setApproveState({ session: s, action })}
               page={rejectedPage}
               totalPages={rejectedPagination.totalPages}
@@ -544,6 +528,11 @@ export function AdminSessionVerificationPage() {
               isLoading={allLoading}
               error={allError}
               onRetry={() => refetchAll()}
+              emptyMessage={
+                search
+                  ? "No sessions match your search."
+                  : "Mentors haven't created any sessions yet."
+              }
               onApprove={(s, action) => setApproveState({ session: s, action })}
               page={allPage}
               totalPages={allPagination.totalPages}

@@ -104,7 +104,7 @@ export function formatTimestamp(timestamps: string[]): string {
     return date.toLocaleString("en-IN", {
       year: "numeric",
       month: "short",
-      day: "2-digit",
+      day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",

@@ -163,39 +163,34 @@ export function CompanyAdminsPageClient() {
 
   return (
     <div className="space-y-8">
-      <div data-tour-id="page:company-admins:header">
-        <PageHeader
-          title="Co-Administrators"
-          description={
-            can.manageAdmins
-              ? `Invite up to ${seats.max} colleagues to help run your company on muLearn. Co-admins can do everything except edit the company profile, manage admins or deactivate the company.`
-              : "You're a co-admin of this company. You can leave at any time from your row below."
-          }
-          action={
-            can.manageAdmins && (
-              <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                <Button onClick={openInvite} disabled={seatsFull}>
-                  <UserPlus aria-hidden="true" />
-                  Invite co-admin
-                </Button>
-                {seatsFull && (
-                  <p className="max-w-xs text-xs text-muted-foreground sm:text-right">
-                    All {seats.max} seats are taken by co-admins or pending
-                    invites. A seat frees up when you remove a co-admin, cancel
-                    an invite, or an invite is declined.
-                  </p>
-                )}
-              </div>
-            )
-          }
-        />
-      </div>
+      <PageHeader
+        title="Co-Administrators"
+        description={
+          can.manageAdmins
+            ? `Invite up to ${seats.max} colleagues to help run your company on µLearn. Co-admins can do everything except edit the company profile, manage admins or deactivate the company.`
+            : "You're a co-admin of this company. You can leave at any time from your row below."
+        }
+        action={
+          can.manageAdmins && (
+            <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+              <Button onClick={openInvite} disabled={seatsFull}>
+                <UserPlus aria-hidden="true" />
+                Invite co-admin
+              </Button>
+              {seatsFull && (
+                <p className="max-w-xs text-xs text-muted-foreground sm:text-right">
+                  All {seats.max} seats are taken by co-admins or pending
+                  invites. A seat frees up when you remove a co-admin, cancel an
+                  invite, or an invite is declined.
+                </p>
+              )}
+            </div>
+          )
+        }
+      />
 
       {/* Summary */}
-      <div
-        className="grid gap-4 sm:grid-cols-3"
-        data-tour-id="page:company-admins:stats"
-      >
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           title="Co-admins"
           value={acceptedCount}
@@ -220,7 +215,7 @@ export function CompanyAdminsPageClient() {
       </div>
 
       {/* Team */}
-      <Card data-tour-id="page:company-admins:team">
+      <Card>
         <CardHeader>
           <CardTitle>Team and invitations</CardTitle>
           <CardDescription>
@@ -251,7 +246,7 @@ export function CompanyAdminsPageClient() {
               size="sm"
               className="rounded-2xl border border-dashed"
               title="No co-admins yet"
-              description="Invite a colleague by their muLearn ID to share job postings, applicant reviews and company tasks."
+              description="Invite a colleague by their muid to share job postings, applicant reviews and company tasks."
               action={
                 can.manageAdmins && (
                   <Button variant="outline" onClick={openInvite}>
@@ -379,7 +374,7 @@ export function CompanyAdminsPageClient() {
                   Deactivate company
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Only a muLearn admin can reactivate it.
+                  Only a µLearn admin can reactivate it.
                 </p>
               </div>
               <Button
@@ -412,7 +407,7 @@ export function CompanyAdminsPageClient() {
           </DialogHeader>
           <form onSubmit={handleInvite} className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="invite-muid">muLearn ID</Label>
+              <Label htmlFor="invite-muid">muid</Label>
               <Input
                 id="invite-muid"
                 placeholder="name@mulearn"
@@ -428,7 +423,7 @@ export function CompanyAdminsPageClient() {
                 id="invite-muid-hint"
                 className="text-xs text-muted-foreground"
               >
-                Ask your colleague for the muLearn ID shown on their profile.
+                Ask your colleague for the muid shown on their profile.
               </p>
             </div>
             <DialogFooter>
@@ -456,12 +451,12 @@ export function CompanyAdminsPageClient() {
         onOpenChange={(open) => {
           if (!open) setConfirm(null);
         }}
-        variant="destructive"
+        variant="warning"
         title={
           confirm?.kind === "leave"
             ? "Leave this company?"
             : confirm?.kind === "cancel"
-              ? "Cancel this invitation?"
+              ? `Cancel ${confirmName}'s invitation?`
               : `Remove ${confirmName}?`
         }
         description={
@@ -492,7 +487,7 @@ export function CompanyAdminsPageClient() {
         onOpenChange={setIsDeactivateOpen}
         variant="destructive"
         title="Deactivate your company?"
-        description="Your company page goes offline, every co-admin is revoked, company mentors lose access and your IG sponsorships end. Only a muLearn admin can reactivate the company."
+        description="Your company page goes offline, every co-admin is revoked, company mentors lose access and your IG sponsorships end. Only a µLearn admin can reactivate the company."
         confirmLabel="Deactivate company"
         isPending={deactivateMutation.isPending}
         onConfirm={() =>

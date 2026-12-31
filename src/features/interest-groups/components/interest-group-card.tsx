@@ -3,77 +3,65 @@
  *
  * 📍 src/features/interest-groups/components/interest-group-card.tsx
  *
- * Gradient hero with glassmorphic overlays, matching the user/campus search cards.
+ * Plain card. Only the icon tile and the cluster chip carry colour.
  */
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { RemoteImage } from "@/components/ui/remote-image";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { getClusterStyle } from "../lib/cluster";
 import type { InterestGroup } from "../schemas/interest-groups.schema";
+import { IGIcon } from "./ig-icon";
 
 type InterestGroupCardProps = {
   group: InterestGroup;
-  gradient: string;
 };
 
-export function InterestGroupCard({ group, gradient }: InterestGroupCardProps) {
-  const router = useRouter();
-  const firstLetter = group.name.charAt(0).toUpperCase();
-  return (
-    <button
-      type="button"
-      onClick={() => router.push(`/dashboard/interest-groups/${group.id}`)}
-      className="group relative aspect-[8/5] w-full cursor-pointer overflow-hidden rounded-[2rem] text-left shadow-sm ring-1 ring-border/60 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-overlay/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
-    >
-      {/* Hero: passed-in gradient with a large monogram watermark */}
-      <div
-        className={`absolute inset-0 ${gradient} transition-transform duration-700 group-hover:scale-105`}
-      >
-        <span className="absolute -bottom-8 -right-2 select-none text-[8rem] font-black leading-none text-foreground/6">
-          {firstLetter}
-        </span>
-      </div>
+export function InterestGroupCard({ group }: InterestGroupCardProps) {
+  const cluster = getClusterStyle(group.category);
+  const category = cluster?.label ?? group.category;
 
-      {/* Top: name + code badge */}
-      <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3.5">
-        <h3 className="font-display line-clamp-2 text-xl font-bold leading-tight text-foreground [text-wrap:balance]">
-          {group.name}
-        </h3>
-        {group.code && (
-          <div className="flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-background/60 px-2.5 py-1 backdrop-blur-md transition-colors group-hover:border-border">
-            <span className="font-display text-xs font-bold tracking-wide text-foreground">
-              {group.code}
-            </span>
-          </div>
+  return (
+    <article className="group relative flex h-full flex-col rounded-2xl border border-border bg-card p-4 transition-colors focus-within:border-brand-blue hover:border-brand-blue/50">
+      <div className="flex items-start justify-between gap-3">
+        <IGIcon
+          src={group.icon_image}
+          size={40}
+          className={cn("rounded-xl border-0", cluster?.chipClass)}
+        />
+        {category && (
+          <Badge
+            variant="secondary"
+            className={cn("uppercase tracking-wide", cluster?.chipClass)}
+          >
+            {category}
+          </Badge>
         )}
       </div>
 
-      {/* Bottom: glassmorphic detail bar */}
-      <div className="absolute inset-x-0 bottom-0 z-10 p-3">
-        <div className="flex items-center justify-between gap-3 rounded-[1.25rem] border border-border/60 bg-background/60 p-2 shadow-lg backdrop-blur-xl">
-          <div className="flex min-w-0 items-center gap-2 pl-1">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background/70 text-xs font-black text-foreground ring-1 ring-border/60">
-              <RemoteImage
-                src={group.icon_image}
-                alt=""
-                width={32}
-                height={32}
-                className="h-full w-full object-cover"
-                fallback={firstLetter}
-              />
-            </div>
-            <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {group.category}
-            </span>
-          </div>
+      <h2 className="mt-3 text-base font-semibold leading-snug text-foreground">
+        <Link
+          href={`/dashboard/interest-groups/${group.id}`}
+          className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+        >
+          {group.name}
+        </Link>
+      </h2>
+      {group.code && (
+        <p className="mt-0.5 text-sm text-muted-foreground">{group.code}</p>
+      )}
 
-          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm transition-colors group-hover:bg-background/90">
-            View Group
-            <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-          </div>
+      <div className="mt-auto pt-3">
+        <div
+          aria-hidden="true"
+          className="flex items-center justify-end gap-1 border-t border-border pt-3 text-sm font-medium text-brand-blue"
+        >
+          View group
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
         </div>
       </div>
-    </button>
+    </article>
   );
 }

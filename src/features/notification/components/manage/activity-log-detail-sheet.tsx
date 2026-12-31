@@ -8,6 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { formatExactTime } from "../../lib/announcements";
 import type { ActivityLogEntry } from "../../schemas";
 import { audienceText, roleLabel } from "./activity-log-format";
 
@@ -130,7 +131,7 @@ export function ActivityLogDetailSheet({
             <SheetHeader>
               <SheetTitle>{entry.label}</SheetTitle>
               <SheetDescription>
-                {new Date(entry.created_at).toLocaleString()}
+                {formatExactTime(new Date(entry.created_at))}
               </SheetDescription>
             </SheetHeader>
             <Summary entry={entry} />

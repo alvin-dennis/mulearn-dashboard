@@ -25,20 +25,12 @@ import { useCallback, useMemo, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table, { type Data } from "@/components/dashboard/table/Table";
+import TableTop from "@/components/dashboard/table/TableTop";
+import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { SectionErrorFallback } from "@/components/ui/errors/SectionErrorFallback";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -65,7 +57,6 @@ import {
   useManageInternsList,
   useUpdateIntern,
 } from "@/features/intern";
-import { useDebounce } from "@/hooks/use-debounce";
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -110,14 +101,6 @@ const getStatusBadge = (status: string) => {
   }
 };
 
-const statusColorClass: Record<string, string> = {
-  ACTIVE: "text-success",
-  AT_RISK: "text-warning",
-  ON_LEAVE: "text-brand-blue",
-  INACTIVE: "text-muted-foreground",
-  all: "",
-};
-
 export function ManageInternsPageClient() {
   const isAdmin = useIsInternAdmin();
   const isAppraiser = useIsAppraiser();
@@ -133,8 +116,6 @@ export function ManageInternsPageClient() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc" | undefined>(
     undefined,
   );
-
-  const debouncedSearch = useDebounce(searchText, 300);
 
   // Dialog & Modal states (interns are keyed by user id)
   const [isOnboardOpen, setIsOnboardOpen] = useState(false);
@@ -163,7 +144,7 @@ export function ManageInternsPageClient() {
   } = useManageInternsList({
     page,
     perPage,
-    search: debouncedSearch || undefined,
+    search: searchText || undefined,
     ...filters,
     sortBy,
     sortOrder,
@@ -318,12 +299,11 @@ export function ManageInternsPageClient() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div>
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Users className="w-10 h-10 text-primary" />
+          <h1 className="text-2xl font-bold text-foreground md:text-3xl">
             Manage Interns
-          </h2>
-          <p className="text-muted-foreground mt-1 font-medium italic">
-            Oversee the realm of active learners and contributors.
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Onboard interns, update their details and follow their work.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -406,70 +386,21 @@ export function ManageInternsPageClient() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-xl font-semibold">Intern Directory</h3>
+              <h2 className="text-xl font-semibold">Intern Directory</h2>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Manage profiles and track progress
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-card/40 backdrop-blur-md border border-border/40 p-4 rounded-2xl shadow-md">
-            {/* Left side: Search & Rows per page */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 flex-1">
-              <div className="relative flex-1 sm:max-w-xs shrink-0">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
-                <Input
-                  placeholder="Search heroes..."
-                  value={searchText}
-                  onChange={(e) => {
-                    setSearchText(e.target.value.replace(/[<>/]/g, ""));
-                    setPage(1);
-                  }}
-                  className="w-full pl-10 h-10 bg-background/50 border-border/50 font-medium rounded-xl"
-                />
-                {searchText && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchText("");
-                      setPage(1);
-                    }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="size-4" />
-                  </button>
-                )}
-              </div>
-
-              {/* Rows per page: hidden on mobile, flex on tablet/desktop */}
-              <div className="hidden sm:flex items-center gap-2 shrink-0">
-                <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">
-                  Rows per page
-                </span>
-                <Select
-                  value={String(perPage)}
-                  onValueChange={(value) => {
-                    setPerPage(Number(value));
-                    setPage(1);
-                  }}
-                >
-                  <SelectTrigger className="h-10 w-[88px] rounded-xl border-border bg-background/50 font-medium text-xs">
-                    <SelectValue placeholder="Rows" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[10, 20, 50].map((option) => (
-                      <SelectItem key={option} value={String(option)}>
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Right side: Filters & Export CSV (and Mobile Rows per page) */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3 w-full sm:w-auto">
+          <TableTop
+            onSearchText={(text) => {
+              setSearchText(text);
+              setPage(1);
+            }}
+            searchPlaceholder="Search interns"
+            filters={
+              <>
                 <Select
                   value={statusFilter}
                   onValueChange={(val) => {
@@ -478,29 +409,17 @@ export function ManageInternsPageClient() {
                   }}
                 >
                   <SelectTrigger
-                    className={`w-full sm:w-[160px] h-10 font-medium text-xs border-border/40 bg-card/40 ${statusColorClass[statusFilter] ?? ""}`}
+                    aria-label="Status"
+                    className="rounded-full sm:w-[140px]"
                   >
-                    <SelectValue placeholder="Filter by Status" />
+                    <SelectValue />
                   </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="bg-card/95 backdrop-blur-xl border-border/60"
-                  >
-                    <SelectItem value="all" className="text-xs">
-                      All Statuses
-                    </SelectItem>
-                    <SelectItem value="ACTIVE" className="text-xs">
-                      Active
-                    </SelectItem>
-                    <SelectItem value="AT_RISK" className="text-xs">
-                      At Risk
-                    </SelectItem>
-                    <SelectItem value="ON_LEAVE" className="text-xs">
-                      On Leave
-                    </SelectItem>
-                    <SelectItem value="INACTIVE" className="text-xs">
-                      Inactive
-                    </SelectItem>
+                  <SelectContent position="popper">
+                    <SelectItem value="all">All statuses</SelectItem>
+                    <SelectItem value="ACTIVE">Active</SelectItem>
+                    <SelectItem value="AT_RISK">At Risk</SelectItem>
+                    <SelectItem value="ON_LEAVE">On Leave</SelectItem>
+                    <SelectItem value="INACTIVE">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
 
@@ -510,7 +429,7 @@ export function ManageInternsPageClient() {
                     setTeamFilter(v);
                     setPage(1);
                   }}
-                  className="w-full sm:w-[160px] h-10 font-medium text-xs border-border/40 bg-card/40"
+                  className="rounded-full sm:w-[160px]"
                 />
 
                 <Select
@@ -520,79 +439,37 @@ export function ManageInternsPageClient() {
                     setPage(1);
                   }}
                 >
-                  <SelectTrigger className="w-full sm:w-[160px] h-10 font-medium text-xs border-border/40 bg-card/40">
-                    <SelectValue placeholder="Filter by Role" />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="bg-card/95 backdrop-blur-xl border-border/60"
+                  <SelectTrigger
+                    aria-label="Role"
+                    className="rounded-full sm:w-[140px]"
                   >
-                    <SelectItem value="all" className="text-xs">
-                      All Roles
-                    </SelectItem>
-                    <SelectItem value="INTERN" className="text-xs">
-                      Intern
-                    </SelectItem>
-                    <SelectItem
-                      value="INTERN_LEAD"
-                      className="text-xs text-warning"
-                    >
-                      ⭐ Intern Lead
-                    </SelectItem>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    <SelectItem value="all">All roles</SelectItem>
+                    <SelectItem value="INTERN">Intern</SelectItem>
+                    <SelectItem value="INTERN_LEAD">Intern Lead</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-
-              {/* Bottom/Right-most Row: Mobile Rows per Page & Export Button */}
-              <div className="flex items-center justify-between sm:justify-start gap-4 sm:gap-3 w-full sm:w-auto mt-1 sm:mt-0">
-                {/* Rows per page: visible only on mobile */}
-                <div className="flex sm:hidden items-center gap-2">
-                  <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">
-                    Rows per page
-                  </span>
-                  <Select
-                    value={String(perPage)}
-                    onValueChange={(value) => {
-                      setPerPage(Number(value));
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger className="h-10 w-[88px] rounded-xl border-border bg-background/50 font-medium text-xs">
-                      <SelectValue placeholder="Rows" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[10, 20, 50].map((option) => (
-                        <SelectItem key={option} value={String(option)}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {isAdmin && selected.size > 0 && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setReassignOpen(true)}
-                    className="h-10 px-4 font-semibold shrink-0"
-                  >
-                    Reassign ({selected.size})
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    await exportCsv(filters);
-                  }}
-                  disabled={isExporting}
-                  className="h-10 px-4 font-semibold w-auto shrink-0"
-                >
-                  <Download className="mr-2 size-4" />
-                  Export CSV
+              </>
+            }
+            action={
+              isAdmin &&
+              selected.size > 0 && (
+                <Button variant="outline" onClick={() => setReassignOpen(true)}>
+                  Reassign ({selected.size})
                 </Button>
-              </div>
-            </div>
-          </div>
+              )
+            }
+            onCsvDownload={async () => {
+              try {
+                await exportCsv(filters);
+              } catch {
+                // The mutation shows its own error toast.
+              }
+            }}
+            isCsvDownloading={isExporting}
+          />
 
           <Table
             rows={rows}
@@ -602,7 +479,9 @@ export function ManageInternsPageClient() {
             emptyMessage={
               isClientFiltered
                 ? "No interns with this role on this page."
-                : undefined
+                : searchText || statusFilter !== "all" || teamFilter !== "ALL"
+                  ? "No interns match these filters."
+                  : "No interns yet. Onboard one to get started."
             }
             page={page}
             perPage={perPage}
@@ -654,56 +533,23 @@ export function ManageInternsPageClient() {
               );
             }}
           >
-            <thead>
-              <tr>
-                <th className="border-b border-border px-3.5 py-3 text-left text-xs font-semibold w-16 bg-muted/20 h-12">
-                  Sl.no
-                </th>
-                {tableColumns.map((col) => (
-                  <th
-                    key={col.column}
-                    className={`border-b border-border px-3.5 py-3 text-left text-xs font-semibold bg-muted/20 h-12 ${
-                      col.isSortable
-                        ? "cursor-pointer select-none hover:bg-muted/10 transition-colors"
-                        : ""
-                    }`}
-                    onClick={() => col.isSortable && handleSort(col.column)}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span>{col.Label}</span>
-                      {col.isSortable && (
-                        <span className="inline-flex shrink-0">
-                          {sortBy === col.column ? (
-                            sortOrder === "asc" ? (
-                              <ArrowUp className="size-3 text-brand-blue font-bold" />
-                            ) : (
-                              <ArrowDown className="size-3 text-brand-blue font-bold" />
-                            )
-                          ) : (
-                            <ArrowUpDown className="size-3 text-muted-foreground/40" />
-                          )}
-                        </span>
-                      )}
-                    </div>
-                  </th>
-                ))}
-                <th className="border-b border-border px-3.5 py-3 text-center text-xs font-semibold w-32 bg-muted/20 h-12">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <div className="p-4 border-t border-border/20">
-              <Pagination
-                currentPage={page}
-                totalPages={displayedTotalPages}
-                perPage={perPage}
-                totalCount={displayedTotalCount}
-                handlePreviousClick={() => setPage((p) => Math.max(1, p - 1))}
-                handleNextClick={() =>
-                  setPage((p) => Math.min(displayedTotalPages, p + 1))
-                }
-              />
-            </div>
+            <THead
+              columnOrder={tableColumns}
+              onIconClick={handleSort}
+              action
+              sort={sortBy && `${sortOrder === "desc" ? "-" : ""}${sortBy}`}
+            />
+            <Pagination
+              currentPage={page}
+              totalPages={displayedTotalPages}
+              perPage={perPage}
+              totalCount={displayedTotalCount}
+              onPageChange={setPage}
+              onPerPageChange={(size) => {
+                setPerPage(size);
+                setPage(1);
+              }}
+            />
           </Table>
         </div>
       </ErrorBoundary>
@@ -740,8 +586,8 @@ export function ManageInternsPageClient() {
         onOpenChange={(open) => {
           if (!open) setDeactivateIntern(null);
         }}
-        title="Remove Intern"
-        description={`Remove ${deactivateIntern?.full_name} from the program? Their membership ends and both intern roles are removed. Onboard them again to bring them back.`}
+        title={`Remove ${deactivateIntern?.full_name ?? "this intern"} from the program?`}
+        description="Their membership ends and both intern roles are removed. Onboard them again to bring them back."
         confirmLabel="Remove"
         destructive
         isPending={deactivateMutation.isPending}
@@ -759,9 +605,9 @@ export function ManageInternsPageClient() {
         onOpenChange={(open) => {
           if (!open) setActivateIntern(null);
         }}
-        title="Set Active"
-        description={`Set ${activateIntern?.full_name} back to ACTIVE.`}
-        confirmLabel="Set Active"
+        title={`Set ${activateIntern?.full_name ?? "this intern"} back to active?`}
+        description="They count as an active intern again."
+        confirmLabel="Set active"
         isPending={activateMutation.isPending}
         onConfirm={(reason) => {
           activateMutation.mutate(

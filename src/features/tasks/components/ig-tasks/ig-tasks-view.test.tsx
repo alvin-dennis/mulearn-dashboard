@@ -90,7 +90,7 @@ describe("IgTasksView IG switching", () => {
       screen.getByRole("button", { name: "Edit and resubmit task" }),
     ).toBeEnabled();
     expect(screen.getByRole("button", { name: "Delete task" })).toBeEnabled();
-    expect(screen.getByText(/Page 1 of 2/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 2" })).toBeInTheDocument();
 
     // Switch to ig-2 via URL param change -> ig-1 rows must disappear while loading
     searchParamsState.ig_id = "ig-2";
@@ -109,6 +109,8 @@ describe("IgTasksView IG switching", () => {
     expect(
       screen.queryByRole("button", { name: "Delete task" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Page 1 of 2/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Page 2" }),
+    ).not.toBeInTheDocument();
   });
 });

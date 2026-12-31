@@ -11,6 +11,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
+  formatEventDateTime,
   type PendingCollaboratorInvite,
   useAcceptCollaboratorInvite,
   useRejectCollaboratorInvite,
@@ -53,19 +54,6 @@ function getCollaboratorName(collab: EventCollaborator): string {
 function formatEntityType(entityType: string | undefined): string {
   if (!entityType) return "Collaborator";
   return entityType.replace("collab_", "").replace(/_/g, " ");
-}
-
-function formatEventStart(value: string | null): string {
-  if (!value) return "Date not available";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "Date not available";
-  return parsed.toLocaleString("en-IN", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 export function CollaboratorInvitesSheet({
@@ -136,13 +124,14 @@ export function CollaboratorInvitesSheet({
                   <div className="rounded-md bg-muted/40 p-2 text-xs">
                     <p className="font-medium">{invite.eventTitle}</p>
                     <p className="text-muted-foreground">
-                      Starts: {formatEventStart(invite.eventStartDatetime)}
+                      Starts: {formatEventDateTime(invite.eventStartDatetime)}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       size="sm"
+                      aria-label={`Accept invite to ${invite.eventTitle}`}
                       onClick={() => {
                         setActiveInviteId(collaborator.id);
                         acceptInvite.mutate({
@@ -157,6 +146,7 @@ export function CollaboratorInvitesSheet({
                     <Button
                       size="sm"
                       variant="outline"
+                      aria-label={`Reject invite to ${invite.eventTitle}`}
                       onClick={() => {
                         setActiveInviteId(collaborator.id);
                         rejectInvite.mutate({

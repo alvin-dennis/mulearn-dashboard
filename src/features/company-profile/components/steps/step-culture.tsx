@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { chipColor } from "@/lib/chip-colors";
 import type { ProfileEditFormValues } from "../../schemas";
+import { FieldLabel, OptionalMark } from "./field-label";
 
 const REMOTE_POLICY_OPTIONS = ["Remote", "Hybrid", "In-office"] as const;
 
@@ -57,8 +58,11 @@ export function StepCulture() {
 
       <div className="space-y-5">
         {/* Remote Policy */}
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">Remote Policy</p>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-foreground">
+            Remote Policy
+            <OptionalMark />
+          </legend>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -84,14 +88,16 @@ export function StepCulture() {
               </Button>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         {/* Culture Text */}
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">
+          <FieldLabel htmlFor="company-culture" optional>
             Culture &amp; Values
-          </p>
+          </FieldLabel>
           <Textarea
+            id="company-culture"
+            aria-invalid={!!errors.culture_text}
             {...register("culture_text")}
             className="rounded-xl border-border bg-background"
             placeholder="Describe your company culture, values, and work environment..."
@@ -106,9 +112,12 @@ export function StepCulture() {
 
         {/* Tech Stack */}
         <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">Tech Stack</p>
+          <FieldLabel htmlFor="company-tech-stack" optional>
+            Tech Stack
+          </FieldLabel>
           <div className="flex gap-2">
             <Input
+              id="company-tech-stack"
               value={techInput}
               onChange={(e) => setTechInput(e.target.value)}
               onKeyDown={(e) => {
@@ -131,6 +140,7 @@ export function StepCulture() {
                 {t}
                 <button
                   type="button"
+                  aria-label={`Remove ${t}`}
                   onClick={() =>
                     setValue(
                       "tech_stack",
@@ -147,11 +157,12 @@ export function StepCulture() {
 
         {/* Perks */}
         <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">
+          <FieldLabel htmlFor="company-perks" optional>
             Perks &amp; Benefits
-          </p>
+          </FieldLabel>
           <div className="flex gap-2">
             <Input
+              id="company-perks"
               value={perkInput}
               onChange={(e) => setPerkInput(e.target.value)}
               onKeyDown={(e) => {
@@ -174,6 +185,7 @@ export function StepCulture() {
                 {p}
                 <button
                   type="button"
+                  aria-label={`Remove ${p}`}
                   onClick={() =>
                     setValue(
                       "perks",

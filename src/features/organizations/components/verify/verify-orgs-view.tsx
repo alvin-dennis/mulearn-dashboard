@@ -144,48 +144,39 @@ export default function VerifyOrgsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Select
-          value={orgType}
-          onValueChange={(value) => handleOrgType(value as OrgType)}
-        >
-          <SelectTrigger
-            className="w-full sm:w-[180px]"
-            aria-label="Organization type"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {OrgTypeSchema.options.map((type) => (
-              <SelectItem key={type} value={type}>
-                {type}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Badge
-          variant="outline"
-          className="text-sm px-3 py-1 self-start sm:self-auto"
-        >
-          {totalCount} pending
-        </Badge>
-      </div>
-
       <TableTop
         onSearchText={handleSearch}
-        onPerPageNumber={handlePerPage}
-        perPage={perPage}
-        perPageOptions={[10, 25, 50]}
-        CSV=""
         searchPlaceholder="Search by title, department, or submitter…"
-        searchSize="md"
-        searchPosition="right"
-        searchWrapperClassName="md:max-w-[680px]"
-        searchFieldWrapperClassName="lg:max-w-[380px]"
-        searchInputClassName="h-10 text-sm"
+        filters={
+          <>
+            <Select
+              value={orgType}
+              onValueChange={(value) => handleOrgType(value as OrgType)}
+            >
+              <SelectTrigger
+                className="w-full rounded-full sm:w-[180px]"
+                aria-label="Organization type"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {OrgTypeSchema.options.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {type}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {data && (
+              <Badge variant="outline" className="px-3 py-1 text-sm">
+                {totalCount} pending
+              </Badge>
+            )}
+          </>
+        }
       />
 
-      <div className="w-full overflow-x-auto">
+      <div className="w-full">
         <Table
           rows={rows as unknown as Data[]}
           isLoading={isLoading}
@@ -207,18 +198,16 @@ export default function VerifyOrgsView() {
             columnOrder={ORG_REQUEST_COLUMNS}
             onIconClick={handleSort}
             action={true}
+            sort={sortBy}
           />
           <div>
             {!isLoading && (
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
-                handleNextClick={() =>
-                  setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                }
-                handlePreviousClick={() =>
-                  setCurrentPage((p) => Math.max(p - 1, 1))
-                }
+                onPageChange={setCurrentPage}
+                onPerPageChange={handlePerPage}
+                perPageOptions={[10, 25, 50]}
                 perPage={perPage}
                 totalCount={totalCount}
               />

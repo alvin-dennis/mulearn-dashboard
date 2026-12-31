@@ -5,7 +5,9 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -25,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { getApiResponseError } from "@/hooks/use-get-error";
 import { useActivityLog } from "../../hooks";
+import { formatExactTime } from "../../lib/announcements";
 import type { ActivityLogEntry } from "../../schemas";
 import { ACTIVITY_ACTIONS } from "../../schemas";
 import { ActivityLogDetailSheet } from "./activity-log-detail-sheet";
@@ -115,20 +118,33 @@ export function ActivityLogCard() {
                 if (e.key === "Enter") applyActor(actorDraft);
               }}
             />
-            <Input
-              type="date"
-              className="w-40"
-              aria-label="From date"
-              value={from}
-              onChange={(e) => changeFilter(() => setFrom(e.target.value))}
-            />
-            <Input
-              type="date"
-              className="w-40"
-              aria-label="To date"
-              value={to}
-              onChange={(e) => changeFilter(() => setTo(e.target.value))}
-            />
+            {/* The API takes plain YYYY-MM-DD dates. */}
+            <div className="flex items-center gap-2">
+              <Label htmlFor="activity-from">From</Label>
+              <CustomDateTimePicker
+                id="activity-from"
+                hideTime
+                clearable
+                className="min-h-10 w-40 rounded-md px-3"
+                value={from}
+                onChange={(value) =>
+                  changeFilter(() => setFrom(value.slice(0, 10)))
+                }
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="activity-to">To</Label>
+              <CustomDateTimePicker
+                id="activity-to"
+                hideTime
+                clearable
+                className="min-h-10 w-40 rounded-md px-3"
+                value={to}
+                onChange={(value) =>
+                  changeFilter(() => setTo(value.slice(0, 10)))
+                }
+              />
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">Dates are in UTC.</p>
         </CardHeader>
@@ -158,6 +174,7 @@ export function ActivityLogCard() {
             <StateDisplay
               variant="no-results"
               title="Nothing on this page."
+              description="The list got shorter since you opened it."
               action={
                 <Button
                   variant="outline"
@@ -173,6 +190,7 @@ export function ActivityLogCard() {
               <StateDisplay
                 variant="no-results"
                 title="No activity matches these filters"
+                description="Try another action, person or date range."
                 action={
                   <Button variant="outline" size="sm" onClick={clearFilters}>
                     Clear filters
@@ -214,7 +232,7 @@ export function ActivityLogCard() {
                     >
                       <TableCell className="whitespace-nowrap text-sm">
                         <span
-                          title={new Date(entry.created_at).toLocaleString()}
+                          title={formatExactTime(new Date(entry.created_at))}
                         >
                           {formatDistanceToNow(new Date(entry.created_at), {
                             addSuffix: true,

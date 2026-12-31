@@ -3,10 +3,11 @@
  *
  * 📍 src/features/events/components/event-type-badge.tsx
  *
- * Renders a colour-coded badge for each event type with an icon.
+ * A neutral badge with an icon per event type. Colour is kept for clusters.
  */
 
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { EVENT_TYPE_BADGE_CONFIG } from "../constants/events.constants";
 import type { EventType } from "../types";
 
@@ -22,9 +23,7 @@ export function EventTypeBadge({ eventType, className }: EventTypeBadgeProps) {
   const Icon = config.icon;
 
   return (
-    <Badge
-      className={`${config.className} font-medium gap-1 ${className ?? ""}`}
-    >
+    <Badge variant="secondary" className={cn("gap-1 font-medium", className)}>
       <Icon className="h-3 w-3" />
       {config.label}
     </Badge>

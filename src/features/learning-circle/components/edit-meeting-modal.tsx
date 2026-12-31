@@ -11,15 +11,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,6 +24,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useEditMeeting } from "../hooks";
 import type { MeetingDetail } from "../schemas";
@@ -158,9 +160,12 @@ export function EditMeetingModal({
   const editMeeting = useEditMeeting(meeting.id, circleId);
 
   // Recomputed each time the modal opens to reflect the current clock.
-  // Drives the native `min` attribute on the datetime-local input.
+  // Greys out past days in the date picker.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Recomputed each time the modal opens
-  const minMeetTime = useMemo(() => getMinDateTimeLocalValue(), [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const minMeetTime = useMemo(
+    () => new Date(getMinDateTimeLocalValue()),
+    [open], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   // Derive the original local datetime string once — used both as the form
   // default value and as the baseline for the skip-validation check.
@@ -182,6 +187,7 @@ export function EditMeetingModal({
   type EditMeetingFormData = z.infer<typeof EditMeetingFormSchema>;
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -239,27 +245,25 @@ export function EditMeetingModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-[520px]">
-        <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
-          <DialogTitle className="flex items-center gap-3 text-lg">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 shadow-sm">
-              <Edit2 className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <span className="block">Edit Meeting</span>
-              <span className="block text-xs font-normal text-muted-foreground">
-                Update meeting details
-              </span>
-            </div>
-          </DialogTitle>
-        </DialogHeader>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="max-w-none gap-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 flex-row items-center gap-3.5 border-b border-border px-6 py-5 pr-14">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+            <Edit2 className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <SheetTitle className="text-lg font-bold">Edit Meeting</SheetTitle>
+            <SheetDescription className="text-xs">
+              Update meeting details
+            </SheetDescription>
+          </div>
+        </SheetHeader>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col min-h-0"
+          className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="overflow-y-auto px-6 py-5 space-y-5">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
             <div className="space-y-2">
               <Label
                 htmlFor="title"
@@ -387,12 +391,18 @@ export function EditMeetingModal({
                 >
                   Date & Time
                 </Label>
-                <Input
-                  id="meet_time"
-                  type="datetime-local"
-                  min={minMeetTime}
-                  {...register("meet_time")}
-                  className="rounded-xl border-border/40 shadow-sm"
+                <Controller
+                  control={control}
+                  name="meet_time"
+                  render={({ field }) => (
+                    <CustomDateTimePicker
+                      id="meet_time"
+                      value={field.value}
+                      onChange={field.onChange}
+                      minDate={minMeetTime}
+                      aria-invalid={!!errors.meet_time}
+                    />
+                  )}
                 />
                 {errors.meet_time && (
                   <p className="text-xs font-medium text-destructive">
@@ -425,7 +435,7 @@ export function EditMeetingModal({
             </div>
           </div>
 
-          <div className="shrink-0 flex justify-end gap-3 px-6 py-4 border-t border-border/30">
+          <div className="flex shrink-0 justify-end gap-3 border-t border-border px-6 py-4">
             <Button
               type="button"
               variant="outline"
@@ -443,7 +453,7 @@ export function EditMeetingModal({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

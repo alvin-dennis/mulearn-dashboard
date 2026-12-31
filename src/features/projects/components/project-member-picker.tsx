@@ -5,6 +5,7 @@ import { apiClient } from "@/api/client";
 import { endpoints } from "@/api/endpoints";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const UserMatchSchema = z.object({
   muid: z.string(),
@@ -65,13 +66,27 @@ export function ProjectMemberPicker({
       <Input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search mulearn users by name or muid (min 2 chars)"
+        aria-label="Search µLearn users"
+        placeholder="Search µLearn users by name or muid"
       />
-      {loading && <p className="text-xs text-muted-foreground">Searching…</p>}
-      <ul className="max-h-48 overflow-y-auto rounded-md border divide-y">
+      <ul
+        aria-busy={loading}
+        className="max-h-48 overflow-y-auto rounded-xl border divide-y"
+      >
+        {loading &&
+          results.length === 0 &&
+          ["first", "second"].map((row) => (
+            <li key={row} className="flex items-center justify-between p-2">
+              <div className="space-y-1.5">
+                <Skeleton className="h-4 w-32 rounded-full" />
+                <Skeleton className="h-3 w-24 rounded-full" />
+              </div>
+              <Skeleton className="h-8 w-14 rounded-full" />
+            </li>
+          ))}
         {results.length === 0 && !loading && trimmed.length >= 2 && (
           <li className="p-2 text-xs text-muted-foreground">
-            No mulearn users matched.
+            No µLearn users found. Try another name or muid.
           </li>
         )}
         {results.map((u) => (

@@ -18,6 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { formatShortDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 
 interface CustomDateTimePickerProps {
@@ -26,6 +27,18 @@ interface CustomDateTimePickerProps {
   disabled?: boolean;
   hideTime?: boolean;
   minDate?: Date;
+  maxDate?: Date;
+  /** Adds month and year dropdowns starting at this year, for dates far back. */
+  fromYear?: number;
+  /** Adds a Clear button, which calls onChange with "". */
+  clearable?: boolean;
+  className?: string;
+  /** Set by FormControl, or by hand to match a Label's htmlFor. */
+  id?: string;
+  /** Names the field when there is no visible label. */
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) =>
@@ -253,25 +266,75 @@ function TimeWheel({
   );
 }
 
+/** A date without a time means that day here, not midnight UTC. */
+function parsePickerValue(value?: string): Date | undefined {
+  if (!value) return undefined;
+  const date = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00` : value,
+  );
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+/** "2:30 pm IST" */
+function formatTimeWithZone(date: Date): string {
+  return date.toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
+function LargeMonthCaption({ calendarMonth, className }: MonthCaptionProps) {
+  return (
+    <div className={className}>
+      <div className="flex flex-col items-center justify-center gap-1">
+        <span className="text-xl font-bold text-foreground leading-none">
+          {format(calendarMonth.date, "MMMM")}
+        </span>
+        <span className="text-xs font-bold text-foreground leading-none">
+          {format(calendarMonth.date, "yyyy")}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function CustomDateTimePicker({
   value,
   onChange,
   disabled,
   hideTime = false,
   minDate,
+  maxDate,
+  fromYear,
+  clearable = false,
+  className,
+  id,
+  "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
 }: CustomDateTimePickerProps) {
   const [open, setOpen] = React.useState(false);
-  const [internalDate, setInternalDate] = React.useState<Date | undefined>(
-    value ? new Date(value) : undefined,
+  const [internalDate, setInternalDate] = React.useState<Date | undefined>(() =>
+    parsePickerValue(value),
   );
+  const valueId = React.useId();
 
   React.useEffect(() => {
     if (open) {
-      setInternalDate(value ? new Date(value) : undefined);
+      setInternalDate(parsePickerValue(value));
     }
   }, [open, value]);
 
   const date = internalDate;
+  // The trigger shows the saved value, not a choice that was never confirmed.
+  const savedDate = parsePickerValue(value);
+  const disabledDays = [
+    ...(minDate
+      ? [{ before: new Date(new Date(minDate).setHours(0, 0, 0, 0)) }]
+      : []),
+    ...(maxDate ? [{ after: maxDate }] : []),
+  ];
 
   const formatLocalISO = (d: Date) => {
     const year = d.getFullYear();
@@ -313,43 +376,47 @@ export function CustomDateTimePicker({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
+          id={id}
           variant={"outline"}
           disabled={disabled}
+          aria-label={ariaLabel}
+          // A label replaces the button's own text, so the value is read as
+          // its description.
+          aria-describedby={
+            ariaDescribedBy ? `${ariaDescribedBy} ${valueId}` : valueId
+          }
+          aria-invalid={ariaInvalid}
           className={cn(
-            "w-full justify-start text-left font-normal shadow-sm rounded-xl py-6",
-            !date && "text-muted-foreground",
+            // Looks like the other fields, not like an outline button.
+            "h-auto min-h-12 w-full justify-start rounded-xl border border-input bg-background py-2 text-left font-normal text-foreground shadow-sm hover:bg-muted hover:text-foreground",
+            className,
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
-          {date ? (
-            <div className="flex min-w-0 flex-1 items-center gap-2 text-foreground">
-              <span className="truncate">{format(date, "PPP")}</span>
-              {!hideTime && (
-                <>
-                  <span className="text-muted-foreground" aria-hidden>
-                    ·
-                  </span>
-                  <span className="shrink-0">{format(date, "p")}</span>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="truncate">{format(new Date(), "PPP")}</span>
-              {!hideTime && (
-                <>
-                  <span className="text-muted-foreground" aria-hidden>
-                    ·
-                  </span>
-                  <span className="shrink-0">{format(new Date(), "p")}</span>
-                </>
-              )}
-            </div>
-          )}
+          <span
+            id={valueId}
+            className={cn(
+              "flex min-w-0 flex-1 flex-wrap items-center gap-x-2",
+              !savedDate && "text-muted-foreground",
+            )}
+          >
+            {savedDate ? (
+              <>
+                <span>{formatShortDate(savedDate.toISOString())}</span>
+                {!hideTime && <span>{formatTimeWithZone(savedDate)}</span>}
+              </>
+            ) : hideTime ? (
+              "Pick a date"
+            ) : (
+              "Pick a date and time"
+            )}
+          </span>
         </Button>
       </DialogTrigger>
       <DialogContent className="w-auto max-w-max p-0 bg-background rounded-2xl shadow-xl overflow-hidden">
-        <DialogTitle className="sr-only">Select Date and Time</DialogTitle>
+        <DialogTitle className="sr-only">
+          {hideTime ? "Pick a date" : "Pick a date and time"}
+        </DialogTitle>
         <div className="flex flex-col md:flex-row max-h-[85vh] overflow-y-auto overflow-x-hidden">
           <div
             className={cn(
@@ -362,45 +429,28 @@ export function CustomDateTimePicker({
               selected={date}
               onSelect={handleDateSelect}
               showOutsideDays={false}
-              disabled={
-                minDate
-                  ? { before: new Date(new Date(minDate).setHours(0, 0, 0, 0)) }
-                  : undefined
-              }
+              defaultMonth={date}
+              disabled={disabledDays}
+              {...(fromYear
+                ? {
+                    captionLayout: "dropdown" as const,
+                    startMonth: new Date(fromYear, 0),
+                    endMonth: maxDate,
+                  }
+                : {})}
               className="text-foreground"
               components={{
                 DayButton: (props: DayButtonProps) => (
                   <CustomDayButton {...props} hasSelection={!!date} />
                 ),
-                MonthCaption: (
-                  props: MonthCaptionProps & {
-                    displayMonth?: Date;
-                    month?: Date;
-                  },
-                ) => {
-                  const date =
-                    props.calendarMonth?.date ||
-                    props.displayMonth ||
-                    props.month ||
-                    new Date();
-                  return (
-                    <div className={props.className}>
-                      <div className="flex flex-col items-center justify-center gap-1">
-                        <span className="text-xl font-bold text-foreground leading-none">
-                          {format(date, "MMMM")}
-                        </span>
-                        <span className="text-[0.7rem] font-bold text-foreground leading-none">
-                          {format(date, "yyyy")}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                },
+                ...(fromYear ? {} : { MonthCaption: LargeMonthCaption }),
               }}
               classNames={{
                 weekday:
                   "text-muted-foreground rounded-md flex-1 font-medium text-[0.7rem] uppercase select-none text-center",
-                caption_label: "flex items-center justify-center",
+                ...(fromYear
+                  ? {}
+                  : { caption_label: "flex items-center justify-center" }),
                 month_caption: "flex items-center justify-center pt-2 pb-4",
                 nav: "flex items-center w-full absolute top-2 inset-x-0 justify-between px-2 pointer-events-none",
                 button_previous:
@@ -453,7 +503,19 @@ export function CustomDateTimePicker({
             </div>
           )}
         </div>
-        <div className="flex justify-end p-3 border-t border-border bg-muted/20">
+        <div className="flex justify-end gap-2 p-3 border-t border-border bg-muted/20">
+          {clearable && savedDate && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+            >
+              Clear
+            </Button>
+          )}
           <Button type="button" onClick={handleOk}>
             OK
           </Button>

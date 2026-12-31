@@ -26,6 +26,17 @@ import {
 import type { ManageUserListItem } from "@/features/manage-users/schemas";
 import { UserForm } from "./user-form";
 
+const COLUMN_ORDER = [
+  { column: "full_name", Label: "Full Name", isSortable: true },
+  { column: "karma", Label: "Total Karma", isSortable: true },
+  { column: "muid", Label: "muid", isSortable: true },
+  { column: "email", Label: "Email", isSortable: true },
+  { column: "mobile", Label: "Mobile", isSortable: true },
+  { column: "discord_id", Label: "Discord ID", isSortable: true },
+  { column: "level", Label: "Level", isSortable: true },
+  { column: "created_at", Label: "Created On", isSortable: true },
+];
+
 export default function ManageUsers() {
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(20);
@@ -55,14 +66,6 @@ export default function ManageUsers() {
   const rows = (data?.data ?? []) as ManageUserListItem[];
   const totalPages = data?.pagination.totalPages ?? 0;
   const totalCount = data?.pagination.total ?? data?.pagination.count;
-
-  const handleNextClick = () => {
-    setCurrentPage((prev) => Math.min(prev + 1, totalPages || 1));
-  };
-
-  const handlePreviousClick = () => {
-    setCurrentPage((prev) => Math.max(prev - 1, 1));
-  };
 
   const handleSearch = (value: string) => {
     setCurrentPage(1);
@@ -98,26 +101,20 @@ export default function ManageUsers() {
               <ShieldCheck className="size-3.5" />
               User Management
             </div>
-            <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Manage Users
+            <CardTitle
+              asChild
+              className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            >
+              <h1>Manage users</h1>
             </CardTitle>
           </div>
         </CardHeader>
         <CardContent className="space-y-6 bg-transparent p-0">
           <TableTop
             onSearchText={handleSearch}
-            onPerPageNumber={handlePerPageNumber}
-            perPage={perPage}
-            perPageOptions={[5, 10, 20, 50, 100]}
-            CSV={endpoints.manageUsers.csv}
             onCsvDownload={downloadCsv}
             isCsvDownloading={isDownloading}
-            searchPlaceholder="Search by name, email, Mu ID..."
-            searchSize="md"
-            searchPosition="right"
-            searchWrapperClassName="md:max-w-[780px]"
-            searchFieldWrapperClassName="lg:max-w-[460px]"
-            searchInputClassName="h-10 text-sm"
+            searchPlaceholder="Search by name, email or muid"
           />
           <Table
             rows={rows}
@@ -126,16 +123,10 @@ export default function ManageUsers() {
             onRetry={refetch}
             page={currentPage}
             perPage={perPage}
-            columnOrder={[
-              { column: "full_name", Label: "Full Name", isSortable: true },
-              { column: "karma", Label: "Total Karma", isSortable: true },
-              { column: "muid", Label: "Mu ID", isSortable: true },
-              { column: "email", Label: "Email", isSortable: true },
-              { column: "mobile", Label: "Mobile", isSortable: true },
-              { column: "discord_id", Label: "Discord ID", isSortable: true },
-              { column: "level", Label: "Level", isSortable: true },
-              { column: "created_at", Label: "Created On", isSortable: true },
-            ]}
+            columnOrder={COLUMN_ORDER}
+            emptyMessage={
+              search ? "No users match your search." : "No users yet."
+            }
             id={["id"]}
             onEditClick={handleEditRow}
             onDeleteClick={handleDeleteRow}
@@ -144,26 +135,19 @@ export default function ManageUsers() {
             modalDeleteContent="Check that this is the right person before you delete their account."
           >
             <THead
-              columnOrder={[
-                { column: "full_name", Label: "Full Name", isSortable: true },
-                { column: "karma", Label: "Total Karma", isSortable: true },
-                { column: "muid", Label: "Mu ID", isSortable: true },
-                { column: "email", Label: "Email", isSortable: true },
-                { column: "mobile", Label: "Mobile", isSortable: true },
-                { column: "discord_id", Label: "Discord ID", isSortable: true },
-                { column: "level", Label: "Level", isSortable: true },
-                { column: "created_at", Label: "Created On", isSortable: true },
-              ]}
+              columnOrder={COLUMN_ORDER}
               onIconClick={handleSortChange}
               action
+              sort={sort}
             />
             <div>
               {!isLoading && (
                 <Pagination
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  handleNextClick={handleNextClick}
-                  handlePreviousClick={handlePreviousClick}
+                  onPageChange={setCurrentPage}
+                  onPerPageChange={handlePerPageNumber}
+                  perPageOptions={[5, 10, 20, 50, 100]}
                   perPage={perPage}
                   totalCount={totalCount}
                 />

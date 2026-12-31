@@ -76,7 +76,9 @@ function MentorTable({
   error,
   onRetry,
   showActions,
+  emptyMessage,
   columns,
+  sort,
   onSort,
   onView,
   onVerify,
@@ -87,13 +89,16 @@ function MentorTable({
   totalPages,
   totalCount,
   onPageChange,
+  onPerPageChange,
 }: {
   items: MentorApplicationListItem[] | undefined;
   isLoading: boolean;
   error: unknown;
   onRetry: () => void;
   showActions: boolean;
+  emptyMessage: string;
   columns: typeof APPLICATION_COLUMNS;
+  sort: string;
   onSort: (column: string) => void;
   onView: (m: MentorApplicationListItem) => void;
   onVerify: (
@@ -107,6 +112,7 @@ function MentorTable({
   totalPages: number;
   totalCount: number | undefined;
   onPageChange: (page: number) => void;
+  onPerPageChange: (perPage: number) => void;
 }) {
   const rows: Data[] = (items ?? []).map((m) => ({
     id: m.id,
@@ -140,15 +146,6 @@ function MentorTable({
     return null;
   };
 
-  if (!isLoading && !error && (!items || items.length === 0)) {
-    return (
-      <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-muted-foreground">
-        <CheckCircle className="h-8 w-8" />
-        <p className="text-sm">No applications found.</p>
-      </div>
-    );
-  }
-
   return (
     <DataTableErrorBoundary>
       <Table
@@ -156,6 +153,7 @@ function MentorTable({
         isLoading={isLoading}
         error={error}
         onRetry={onRetry}
+        emptyMessage={emptyMessage}
         page={page}
         perPage={perPage}
         columnOrder={columns}
@@ -212,16 +210,18 @@ function MentorTable({
           columnOrder={columns}
           onIconClick={onSort}
           action={Boolean(showActions)}
+          sort={sort}
         />
         <div className="p-4">
           <Pagination
             currentPage={page}
             totalPages={totalPages}
             perPage={perPage}
+            perPageOptions={[10, 25, 50, 100]}
+            onPerPageChange={onPerPageChange}
             totalCount={totalCount}
             currentPageCount={items?.length}
-            handlePreviousClick={() => onPageChange(Math.max(1, page - 1))}
-            handleNextClick={() => onPageChange(page + 1)}
+            onPageChange={onPageChange}
           />
         </div>
       </Table>
@@ -291,37 +291,34 @@ export function MentorVerificationPanel() {
     sortBy: changeRequestsSort || undefined,
   });
 
+  const resetPages = () => {
+    setPendingPage(1);
+    setAllPage(1);
+    setChangeRequestsPage(1);
+  };
+  const handlePerPageChange = (n: number) => {
+    setPerPage(n);
+    resetPages();
+  };
+  const emptyMessageFor = (message: string) =>
+    search ? "No applications match your search." : message;
+
   return (
     <TooltipProvider delayDuration={200}>
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0 flex-1">
-            <TableTop
-              onSearchText={(text) => {
-                setSearch(text);
-                setPendingPage(1);
-                setAllPage(1);
-                setChangeRequestsPage(1);
-              }}
-              onPerPageNumber={(n) => {
-                setPerPage(n);
-                setPendingPage(1);
-                setAllPage(1);
-                setChangeRequestsPage(1);
-              }}
-              CSV=""
-              perPage={perPage}
-              perPageOptions={[10, 25, 50, 100]}
-              searchPlaceholder="Search by name or email…"
-              searchSize="sm"
-              searchPosition="left"
-            />
-          </div>
-          <Button className="gap-2" onClick={() => setAssignOpen(true)}>
-            <UserPlus className="h-4 w-4" />
-            Assign mentors
-          </Button>
-        </div>
+        <TableTop
+          onSearchText={(text) => {
+            setSearch(text);
+            resetPages();
+          }}
+          searchPlaceholder="Search by name or email…"
+          action={
+            <Button className="gap-2" onClick={() => setAssignOpen(true)}>
+              <UserPlus className="h-4 w-4" />
+              Assign mentors
+            </Button>
+          }
+        />
 
         <Tabs defaultValue="pending">
           <TabsList>
@@ -362,7 +359,12 @@ export function MentorVerificationPanel() {
               error={pendingError}
               onRetry={() => refetchPending()}
               showActions
+              emptyMessage={emptyMessageFor(
+                "No applications are waiting for review.",
+              )}
+              onPerPageChange={handlePerPageChange}
               columns={APPLICATION_COLUMNS}
+              sort={pendingSort}
               onSort={(column) => {
                 setPendingPage(1);
                 setPendingSort((prev) => nextSortState(prev, column));
@@ -386,7 +388,10 @@ export function MentorVerificationPanel() {
               error={allError}
               onRetry={() => refetchAll()}
               showActions
+              emptyMessage={emptyMessageFor("No one has applied yet.")}
+              onPerPageChange={handlePerPageChange}
               columns={APPLICATION_COLUMNS}
+              sort={allSort}
               onSort={(column) => {
                 setAllPage(1);
                 setAllSort((prev) => nextSortState(prev, column));
@@ -415,7 +420,12 @@ export function MentorVerificationPanel() {
               error={changeRequestsError}
               onRetry={() => refetchChangeRequests()}
               showActions
+              emptyMessage={emptyMessageFor(
+                "No change requests are waiting for review.",
+              )}
+              onPerPageChange={handlePerPageChange}
               columns={CHANGE_REQUEST_COLUMNS}
+              sort={changeRequestsSort}
               onSort={(column) => {
                 setChangeRequestsPage(1);
                 setChangeRequestsSort((prev) => nextSortState(prev, column));
@@ -480,6 +490,7 @@ export function MentorVerificationPanel() {
               : "Revoke tier?"
           }
           description="Removes this tier and all of its scope grants. Their profile, employment, and any other mentor tiers stay intact."
+          variant="warning"
           confirmLabel="Revoke tier"
           isPending={revokeAssignment.isPending}
           onConfirm={() => {

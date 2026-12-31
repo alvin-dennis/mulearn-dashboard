@@ -107,7 +107,7 @@ export function JoinSessionDialog({
 
                 {joined.mu_id && (
                   <>
-                    <span className="text-muted-foreground">MU ID</span>
+                    <span className="text-muted-foreground">muid</span>
                     <span>{joined.mu_id}</span>
                   </>
                 )}
@@ -132,7 +132,7 @@ export function JoinSessionDialog({
                 )}
 
                 <span className="text-muted-foreground">Session ID</span>
-                <span className="truncate font-mono text-xs text-muted-foreground">
+                <span className="truncate text-xs text-muted-foreground">
                   {joined.session_id}
                 </span>
               </div>

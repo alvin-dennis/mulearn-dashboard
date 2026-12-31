@@ -6,13 +6,6 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Form,
   FormControl,
   FormField,
@@ -29,6 +22,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { TagInput } from "@/components/ui/tag-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -345,24 +346,27 @@ export function AchievementFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="sm:max-w-lg"
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        className="w-full gap-0 p-0 sm:max-w-xl"
         data-testid="achievement-form-dialog"
       >
-        <DialogHeader>
-          <DialogTitle>
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">
             {mode === "create" ? "Create Achievement" : "Edit Achievement"}
-          </DialogTitle>
-        </DialogHeader>
+          </SheetTitle>
+          <SheetDescription>
+            Set what it's called, how it looks and who can earn it.
+          </SheetDescription>
+        </SheetHeader>
 
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-5"
+            className="flex min-h-0 flex-1 flex-col"
             data-testid="achievement-form"
           >
-            <div className="space-y-5 overflow-y-auto max-h-[60vh] pr-2">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4">
               {/* QSeverse template autofill — create mode only */}
               {mode === "create" && (
                 <div className="space-y-3 rounded-lg border p-3">
@@ -786,7 +790,7 @@ export function AchievementFormDialog({
               />
             </div>
 
-            <DialogFooter>
+            <SheetFooter className="shrink-0 flex-col-reverse border-t border-border px-6 py-4 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
@@ -806,10 +810,10 @@ export function AchievementFormDialog({
                     ? "Create"
                     : "Save Changes"}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

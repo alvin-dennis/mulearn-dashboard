@@ -15,6 +15,8 @@ import {
 import { ChevronLeft, ChevronRight, ExternalLink, MapPin } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatShortDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import type { CalendarEvent } from "../schemas";
 
@@ -40,61 +42,20 @@ function getEventBg(type: string) {
 
 function CalendarSkeleton() {
   return (
-    <div className="relative flex  flex-col overflow-hidden rounded-2xl border bg-card p-5 shadow-sm">
-      {/* Decorative SVG */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 right-0 h-full w-1/2 opacity-[0.12]"
-        viewBox="0 0 200 500"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <circle
-          cx="160"
-          cy="100"
-          r="80"
-          stroke="currentColor"
-          strokeWidth="2"
-          className="text-brand-purple"
-        />
-        <circle
-          cx="140"
-          cy="380"
-          r="100"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-brand-purple"
-        />
-        <rect
-          x="80"
-          y="220"
-          width="60"
-          height="60"
-          rx="8"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-brand-purple"
-        />
-      </svg>
-      <div className="relative z-10 mb-4 flex items-center justify-between">
-        <div className="h-5 w-28 animate-pulse rounded-md bg-muted" />
+    <div className="flex flex-col rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <Skeleton className="h-5 w-28" />
         <div className="flex gap-1.5">
-          <div className="size-8 animate-pulse rounded-full bg-muted" />
-          <div className="size-8 animate-pulse rounded-full bg-muted" />
+          <Skeleton className="size-8 rounded-full" />
+          <Skeleton className="size-8 rounded-full" />
         </div>
       </div>
       <div className="relative z-10 grid grid-cols-7 gap-1">
         {WEEKDAYS.map((day) => (
-          <div
-            key={`wh-${day}`}
-            className="mx-auto h-4 w-6 animate-pulse rounded bg-muted"
-          />
+          <Skeleton key={`wh-${day}`} className="mx-auto h-4 w-6" />
         ))}
         {Array.from({ length: 35 }, (_, i) => `d-skeleton-${i}`).map((key) => (
-          <div
-            key={key}
-            className="mx-auto size-9 animate-pulse rounded-full bg-muted"
-          />
+          <Skeleton key={key} className="mx-auto size-9 rounded-full" />
         ))}
       </div>
     </div>
@@ -162,48 +123,12 @@ export function EventCalendarCard({
   if (isLoading) return <CalendarSkeleton />;
 
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-2xl border bg-card p-5 shadow-sm">
-      {/* ─── Decorative background SVG ─────────────────────────── */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 right-0 h-full w-1/2 opacity-[0.12]"
-        viewBox="0 0 200 500"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <circle
-          cx="160"
-          cy="100"
-          r="80"
-          stroke="currentColor"
-          strokeWidth="2"
-          className="text-brand-purple"
-        />
-        <circle
-          cx="140"
-          cy="380"
-          r="100"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-brand-purple"
-        />
-        <rect
-          x="80"
-          y="220"
-          width="60"
-          height="60"
-          rx="8"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-brand-purple"
-        />
-      </svg>
-
+    <div className="flex flex-col rounded-2xl border border-border bg-card p-4 sm:p-5">
       {/* ─── Header: Month title + navigation arrows ────────────── */}
-      <div className="relative z-10 mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-foreground md:text-base">
-          {format(currentMonth, "MMMM, yyyy")}
-        </h3>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-base font-semibold text-foreground">
+          {format(currentMonth, "MMMM yyyy")}
+        </h2>
         <div className="flex items-center gap-1.5">
           <Button
             type="button"
@@ -233,7 +158,7 @@ export function EventCalendarCard({
         {WEEKDAYS.map((day) => (
           <div
             key={day}
-            className="py-1 text-center text-[11px] font-semibold tracking-wide text-muted-foreground"
+            className="py-1 text-center text-xs font-semibold tracking-wide text-muted-foreground"
           >
             {day}
           </div>
@@ -253,7 +178,11 @@ export function EventCalendarCard({
             <Button
               key={dateKey}
               type="button"
-              aria-label={format(day, "MMMM d, yyyy")}
+              aria-label={`${formatShortDate(day.toISOString())}${
+                hasEvents
+                  ? `, ${dayEvents.length} event${dayEvents.length === 1 ? "" : "s"}`
+                  : ""
+              }`}
               variant="secondary"
               onClick={() => setSelectedDate(day)}
               className={cn(
@@ -272,19 +201,19 @@ export function EventCalendarCard({
               {day.getDate()}
               {/* Event dot indicator for days with events (non-today) */}
               {hasEvents && !isToday && (
-                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 size-1 rounded-full bg-primary" />
+                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 size-1 rounded-full bg-warning" />
               )}
             </Button>
           );
         })}
       </div>
 
-      {/* ─── Bottom section: events or blank space ────────────── */}
-      <div className="relative z-10 mt-auto flex-1 pt-3">
-        {selectedDateEvents.length > 0 ? (
+      {/* ─── Events on the picked day ────────────────────────────── */}
+      {selectedDateEvents.length > 0 && (
+        <div className="pt-3">
           <div className="space-y-2 border-t border-border pt-3">
             <p className="text-xs font-semibold text-foreground">
-              {format(selectedDate, "EEEE, MMM d")}
+              {formatShortDate(selectedDate.toISOString())}
             </p>
             <div className="max-h-36 space-y-1.5 overflow-y-auto scrollbar-none">
               {selectedDateEvents.map((event) => (
@@ -303,7 +232,7 @@ export function EventCalendarCard({
                       {event.title}
                     </p>
                     {event.location && (
-                      <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
                         <MapPin className="size-2.5" />
                         {event.location}
                       </p>
@@ -314,6 +243,7 @@ export function EventCalendarCard({
                       href={event.link}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`Open ${event.title} in a new tab`}
                       className="shrink-0 text-primary transition-colors hover:text-primary/80"
                     >
                       <ExternalLink className="size-3.5" />
@@ -323,11 +253,8 @@ export function EventCalendarCard({
               ))}
             </div>
           </div>
-        ) : (
-          /* Blank space — fills remainder of the card naturally */
-          <div className="min-h-16" />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

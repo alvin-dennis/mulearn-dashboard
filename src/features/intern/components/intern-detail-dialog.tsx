@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatShortDate } from "@/lib/datetime";
 import { useInternDetail } from "../hooks/use-manage-interns";
 import { formatDateOnly, formatTeam } from "../utils/intern-helpers";
 
@@ -105,10 +106,7 @@ export function InternDetailDialog({
                       value={`${fmt(p.join_date)} – ${fmt(p.end_date)}`}
                     />
                     {p.left_at && (
-                      <Row
-                        label="Left"
-                        value={new Date(p.left_at).toLocaleDateString()}
-                      />
+                      <Row label="Left" value={formatShortDate(p.left_at)} />
                     )}
                     {p.exit_reason && (
                       <Row label="Exit reason" value={p.exit_reason} />

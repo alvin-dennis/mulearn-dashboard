@@ -156,14 +156,14 @@ export type SimulationResult = z.infer<typeof SimulationResultSchema>;
 // ==========================================
 
 export const ManualIssueRequestSchema = z.object({
-  muid: z.string().min(1, "MUID is required"),
+  muid: z.string().min(1, "muid is required"),
   achievement_id: z.string().uuid("Achievement is required"),
 });
 
 export type ManualIssueRequest = z.infer<typeof ManualIssueRequestSchema>;
 
 export const RevokeRequestSchema = z.object({
-  muid: z.string().min(1, "MUID is required"),
+  muid: z.string().min(1, "muid is required"),
   achievement_id: z.string().uuid("Achievement is required"),
   reason: z.string().optional(),
 });

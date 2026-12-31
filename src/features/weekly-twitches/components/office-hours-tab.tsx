@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useOfficeHoursList, useOfficeHoursMutations } from "../hooks";
+import { formatContentDate } from "../lib/format-date";
 import { formatTime } from "../lib/format-time";
 import type { OfficeHoursItem } from "../schemas";
 import { OfficeHoursDetailDialog } from "./office-hours-detail-dialog";
@@ -71,6 +72,7 @@ export function OfficeHoursTab() {
 
   const tableRows: Data[] = rows.map((r) => ({
     ...r,
+    date: formatContentDate(r.date),
     time: formatTime(r.time),
     interest_groups: (r.interest_groups ?? []).join(", "),
   }));
@@ -121,21 +123,15 @@ export function OfficeHoursTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <TableTop
-          onSearchText={handleSearch}
-          onPerPageNumber={handlePerPage}
-          CSV=""
-          perPage={perPage}
-          perPageOptions={[10, 25, 50]}
-          searchPlaceholder="Search sessions..."
-          searchSize="md"
-          searchPosition="left"
-          searchWrapperClassName="mb-0"
-        />
-        <div className="flex shrink-0 items-center gap-2">
+      <TableTop
+        onSearchText={handleSearch}
+        searchPlaceholder="Search sessions..."
+        filters={
           <Select value={status || "all"} onValueChange={handleStatusChange}>
-            <SelectTrigger className="h-10 w-[140px] rounded-xl border-border bg-background">
+            <SelectTrigger
+              aria-label="Status"
+              className="rounded-full sm:w-[140px]"
+            >
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -145,18 +141,25 @@ export function OfficeHoursTab() {
               <SelectItem value="completed">Completed</SelectItem>
             </SelectContent>
           </Select>
+        }
+        action={
           <Button onClick={openCreate} className="gap-2">
             <Plus className="h-4 w-4" />
             Add Session
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <Table
         rows={tableRows}
         isLoading={isLoading}
         error={error}
         onRetry={() => refetch()}
+        emptyMessage={
+          search || status
+            ? "No sessions match your search or filters."
+            : "No Office Hours sessions yet."
+        }
         page={page}
         perPage={perPage}
         columnOrder={COLUMNS}
@@ -233,6 +236,7 @@ export function OfficeHoursTab() {
           columnOrder={COLUMNS}
           onIconClick={handleSortChange}
           action={true}
+          sort={sort}
         />
         <Pagination
           currentPage={page}
@@ -240,8 +244,9 @@ export function OfficeHoursTab() {
           perPage={perPage}
           totalCount={totalCount}
           currentPageCount={rows.length}
-          handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
-          handleNextClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+          onPageChange={setPage}
+          onPerPageChange={handlePerPage}
+          perPageOptions={[10, 25, 50]}
         />
       </Table>
 
@@ -259,8 +264,9 @@ export function OfficeHoursTab() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete Office Hours Session?"
-        description={`"${deleteTarget?.title}" will be soft-deleted and hidden from all listings.`}
+        variant="destructive"
+        title={`Delete ${deleteTarget?.title ?? "this session"}?`}
+        description="This session disappears from every list. You can't undo this here."
         onConfirm={handleDelete}
         isPending={remove.isPending}
       />

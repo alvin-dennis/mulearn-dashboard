@@ -5,25 +5,27 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { StepperHeader, type StepperStep } from "@/components/stepper-header";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ComplexityQuestionnaire,
+  formatDateOnly,
   getComplexityError,
   getHashtagError,
   getHashtagPrefix,
   getISTDateString,
   HASHTAG_MAX,
+  InternDateInput,
   normalizeHashtag,
   suggestComplexity,
   type TComplexityValue,
@@ -215,21 +217,21 @@ export function AssignTaskDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="w-full max-w-[calc(100%-2rem)] sm:max-w-2xl border-border/40 bg-card backdrop-blur-xl"
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        className="max-w-full gap-0 sm:max-w-xl"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-xl font-semibold">
+        <SheetHeader className="pr-14">
+          <SheetTitle className="text-xl font-semibold">
             Assign New Task
-          </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
+          </SheetTitle>
+          <SheetDescription>
             Fill in the task details and assign it to an intern.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
-        <div className="border-b border-border px-1 pb-4">
+        <div className="border-b border-border px-4 pb-4">
           <StepperHeader
             steps={STEPS}
             currentStepIndex={step}
@@ -241,15 +243,15 @@ export function AssignTaskDialog({
 
         <form
           onSubmit={handleFormSubmit}
-          className="flex flex-col min-h-0 w-full"
+          className="flex min-h-0 w-full flex-1 flex-col"
         >
-          <div className="space-y-5 pt-2 my-2 pr-1 max-h-[60vh] overflow-y-auto w-full min-w-0">
+          <div className="min-h-0 w-full min-w-0 flex-1 space-y-5 overflow-y-auto p-4">
             {step === 0 && (
               <>
                 {/* Assign To */}
                 <div className="space-y-2">
                   <Label className={labelCls}>
-                    Assign To (MUID or Name){" "}
+                    Assign To (muid or name){" "}
                     <span className="text-destructive">*</span>
                   </Label>
                   {form.assigned_to ? (
@@ -281,7 +283,7 @@ export function AssignTaskDialog({
                     <div className="relative">
                       <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <Input
-                        placeholder="Search intern by name or MUID..."
+                        placeholder="Search intern by name or muid..."
                         value={assigneeQuery}
                         onChange={(e) => onAssigneeQueryChange(e.target.value)}
                         onFocus={() => onAssigneeFocusChange(true)}
@@ -431,17 +433,14 @@ export function AssignTaskDialog({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className={labelCls}>
+                  <Label htmlFor="assign-task-deadline" className={labelCls}>
                     Deadline <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    type="date"
+                  <InternDateInput
+                    id="assign-task-deadline"
                     min={today}
                     value={form.deadline}
-                    onChange={(e) =>
-                      onFormChange({ ...form, deadline: e.target.value })
-                    }
-                    className="h-10 bg-background/50 border-border/50 font-bold rounded-xl"
+                    onChange={(deadline) => onFormChange({ ...form, deadline })}
                   />
                 </div>
               </>
@@ -464,15 +463,12 @@ export function AssignTaskDialog({
                     <p className="text-base font-semibold text-foreground line-clamp-1">
                       {form.title}
                     </p>
-                    <span className="flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-muted-foreground">
+                    <span className="flex shrink-0 items-center gap-1 tabular-nums text-xs font-medium text-muted-foreground">
                       <Clock className="w-3 h-3" />
-                      {new Date(form.deadline).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {formatDateOnly(form.deadline)}
                     </span>
                   </div>
-                  <p className="font-mono text-xs text-brand-blue truncate">
+                  <p className="text-xs text-brand-blue truncate">
                     {fullHashtag}
                   </p>
                 </div>
@@ -486,7 +482,7 @@ export function AssignTaskDialog({
                       ["Team", form.team || "—"],
                       ["Category", form.category],
                       ["Complexity", complexity ?? "—"],
-                      ["Deadline", form.deadline],
+                      ["Deadline", formatDateOnly(form.deadline)],
                       ["Description", form.description],
                       ["Done looks like", form.acceptance_criteria],
                     ] as const
@@ -503,7 +499,7 @@ export function AssignTaskDialog({
             )}
           </div>
 
-          <DialogFooter className="pt-4 border-t border-border/20">
+          <SheetFooter className="flex-row justify-end border-t">
             <Button
               type="button"
               variant="outline"
@@ -531,9 +527,9 @@ export function AssignTaskDialog({
                 </>
               )}
             </Button>
-          </DialogFooter>
+          </SheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

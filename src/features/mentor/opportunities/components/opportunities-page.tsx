@@ -1,14 +1,14 @@
 "use client";
 
-import { Pencil, Plus, Search, Send, Trash2, XCircle } from "lucide-react";
+import { Pencil, Plus, Send, Trash2, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
+import { SearchBar } from "@/components/dashboard/table/SearchBar";
 import Table from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
 import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
@@ -19,7 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useDebounce } from "@/hooks/use-debounce";
+import { formatShortDate } from "@/lib/datetime";
 import {
   useCloseOpportunity,
   useDeleteOpportunity,
@@ -151,7 +151,7 @@ function OpportunityTable({
         if (column === "ends_at") {
           return (
             <span className="text-sm text-muted-foreground">
-              {o.ends_at ? new Date(o.ends_at).toLocaleDateString() : "—"}
+              {formatShortDate(o.ends_at)}
             </span>
           );
         }
@@ -237,8 +237,7 @@ function OpportunityTable({
           totalPages={totalPages}
           perPage={PER_PAGE}
           currentPageCount={items.length}
-          handlePreviousClick={() => onPageChange(Math.max(1, page - 1))}
-          handleNextClick={() => onPageChange(page + 1)}
+          onPageChange={onPageChange}
         />
       )}
     </Table>
@@ -252,8 +251,9 @@ export function OpportunitiesPage() {
   );
   const [deleteTarget, setDeleteTarget] = useState<Opportunity | null>(null);
 
+  // Each tab loads only once it's opened.
+  const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search.trim(), 300);
   const [publishedPage, setPublishedPage] = useState(1);
   const [closedPage, setClosedPage] = useState(1);
   const [archivedPage, setArchivedPage] = useState(1);
@@ -264,43 +264,40 @@ export function OpportunitiesPage() {
     isLoading: publishedLoading,
     error: publishedError,
     refetch: refetchPublished,
-  } = useOpportunities({
-    page: publishedPage,
-    search: debouncedSearch || undefined,
-    status: "PUBLISHED",
-  });
+  } = useOpportunities(
+    { page: publishedPage, search: search || undefined, status: "PUBLISHED" },
+    tab === "published",
+  );
 
   const {
     data: closed,
     isLoading: closedLoading,
     error: closedError,
     refetch: refetchClosed,
-  } = useOpportunities({
-    page: closedPage,
-    search: debouncedSearch || undefined,
-    status: "CLOSED",
-  });
+  } = useOpportunities(
+    { page: closedPage, search: search || undefined, status: "CLOSED" },
+    tab === "closed",
+  );
 
   const {
     data: archived,
     isLoading: archivedLoading,
     error: archivedError,
     refetch: refetchArchived,
-  } = useOpportunities({
-    page: archivedPage,
-    search: debouncedSearch || undefined,
-    status: "ARCHIVED",
-  });
+  } = useOpportunities(
+    { page: archivedPage, search: search || undefined, status: "ARCHIVED" },
+    tab === "archived",
+  );
 
   const {
     data: all,
     isLoading: allLoading,
     error: allError,
     refetch: refetchAll,
-  } = useOpportunities({
-    page: allPage,
-    search: debouncedSearch || undefined,
-  });
+  } = useOpportunities(
+    { page: allPage, search: search || undefined },
+    tab === "all",
+  );
 
   const { mutate: deleteOpp, isPending: isDeleting } = useDeleteOpportunity();
   const { mutate: publishOpp, isPending: isPublishing } =
@@ -310,28 +307,22 @@ export function OpportunitiesPage() {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="space-y-6">
-        <div
-          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-          data-tour-id="page:mentor-opportunities:header"
-        >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-2xl font-bold">Opportunities</h1>
           <div className="flex items-center gap-3">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Search opportunities..."
-                className="pl-9"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPublishedPage(1);
-                  setClosedPage(1);
-                  setArchivedPage(1);
-                  setAllPage(1);
-                }}
-              />
-            </div>
+            <SearchBar
+              size="md"
+              showButton={false}
+              className="min-w-0 flex-1 sm:w-64"
+              placeholder="Search opportunities..."
+              onSearch={(text) => {
+                setSearch(text);
+                setPublishedPage(1);
+                setClosedPage(1);
+                setArchivedPage(1);
+                setAllPage(1);
+              }}
+            />
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               New Opportunity
@@ -339,16 +330,9 @@ export function OpportunitiesPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="all">
-          <TabsList data-tour-id="page:mentor-opportunities:tabs">
-            <TabsTrigger value="published">
-              Published
-              {published?.data && published.data.length > 0 && (
-                <Badge variant="secondary" className="ml-2">
-                  {published.data.length}
-                </Badge>
-              )}
-            </TabsTrigger>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="published">Published</TabsTrigger>
             <TabsTrigger value="closed">Closed</TabsTrigger>
             <TabsTrigger value="archived">Archived</TabsTrigger>
             <TabsTrigger value="all">All</TabsTrigger>
@@ -408,11 +392,7 @@ export function OpportunitiesPage() {
             />
           </TabsContent>
 
-          <TabsContent
-            value="all"
-            className="mt-4"
-            data-tour-id="page:mentor-opportunities:list"
-          >
+          <TabsContent value="all" className="mt-4">
             <OpportunityTable
               items={all?.data}
               isLoading={allLoading}
@@ -442,8 +422,13 @@ export function OpportunitiesPage() {
         <ConfirmDialog
           open={!!deleteTarget}
           onOpenChange={(v) => !v && setDeleteTarget(null)}
-          title="Archive Opportunity"
-          description={`Archive "${deleteTarget?.title}"? This opportunity will be moved to ARCHIVED.`}
+          title={
+            deleteTarget
+              ? `Archive ${deleteTarget.title}?`
+              : "Archive this opportunity?"
+          }
+          description="Learners will no longer see it. You can still find it in the Archived tab."
+          variant="warning"
           onConfirm={() => {
             if (deleteTarget) {
               deleteOpp(deleteTarget.id, {

@@ -110,7 +110,7 @@ export function PushStatsView() {
                     <TableCell className="font-medium">
                       {RULE_NAMES[v.group]?.name ?? v.group}
                     </TableCell>
-                    <TableCell className="font-mono text-sm">{v.key}</TableCell>
+                    <TableCell className="text-sm">{v.key}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {v.sent.toLocaleString()}
                     </TableCell>

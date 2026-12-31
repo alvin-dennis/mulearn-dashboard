@@ -9,7 +9,7 @@
 
 "use client";
 
-import { Check, Mail, Search, Send, UserCheck, X } from "lucide-react";
+import { Mail, Search, Send, UserCheck, X } from "lucide-react";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RemoteImage } from "@/components/ui/remote-image";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type UserResult, useSearch } from "@/hooks/use-search";
+import { formatShortDate } from "@/lib/datetime";
 import {
   type CirclePermissions,
   useJoinRequests,
@@ -82,13 +84,15 @@ function InviteSearchForm({
   return (
     <form onSubmit={handleFormSubmit} className="flex items-start gap-2 w-full">
       <div className="flex-1 min-w-0">
-        <Label className="sr-only">User MUID</Label>
+        <Label htmlFor="send-muid" className="sr-only">
+          Name or muid
+        </Label>
         {selectedUser ? (
-          <div className="flex items-center justify-between p-2 px-3.5 bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 rounded-xl shadow-xs transition-all duration-300 w-full min-w-0 h-11">
+          <div className="flex items-center justify-between p-2 px-3.5 bg-brand-blue/10 border border-brand-blue/20 rounded-xl w-full min-w-0 h-11">
             <div className="flex items-center gap-2.5 min-w-0">
               <Avatar className="h-7 w-7 shrink-0 shadow-xs">
                 <AvatarImage src={selectedUser.profile_pic ?? undefined} />
-                <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
+                <AvatarFallback className="bg-primary/20 text-xs font-bold text-primary">
                   {getInitials(selectedUser.full_name)}
                 </AvatarFallback>
               </Avatar>
@@ -96,8 +100,7 @@ function InviteSearchForm({
                 <p className="text-xs font-bold text-foreground truncate">
                   {selectedUser.full_name}
                 </p>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider truncate flex items-center gap-1 font-mono">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/60" />
+                <p className="truncate text-xs text-muted-foreground">
                   {selectedUser.muid}
                 </p>
               </div>
@@ -118,20 +121,20 @@ function InviteSearchForm({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
             <Input
               id="send-muid"
-              placeholder="Search user by name or MUID..."
+              placeholder="Search by name or muid"
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
               onFocus={() => setPopoverOpen(true)}
               onBlur={() => {
                 setTimeout(() => setPopoverOpen(false), 200);
               }}
-              className="pl-11 h-11 bg-background/50 border-border/50 font-medium rounded-xl focus-visible:ring-brand-blue transition-all duration-200"
+              className="h-10 rounded-full pl-10"
             />
             {isSearchLoading && (
               <Spinner className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
             )}
             {popoverOpen && searchQuery.trim().length > 0 && (
-              <div className="absolute z-50 top-full left-0 right-0 mt-1.5 bg-card/95 backdrop-blur-md border border-border/40 rounded-xl shadow-2xl overflow-hidden max-h-48 overflow-y-auto animate-in fade-in-50 slide-in-from-top-2 duration-200">
+              <div className="absolute z-50 top-full left-0 right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-md overflow-hidden max-h-48 overflow-y-auto animate-in fade-in-50 slide-in-from-top-2 duration-200">
                 {searchResults.length === 0 && !isSearchLoading ? (
                   <p className="p-3 text-xs text-muted-foreground text-center">
                     No users found.
@@ -150,7 +153,7 @@ function InviteSearchForm({
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Avatar className="h-7 w-7 shrink-0">
                           <AvatarImage src={user.profile_pic ?? undefined} />
-                          <AvatarFallback className="text-[10px] font-bold">
+                          <AvatarFallback className="text-xs font-bold">
                             {getInitials(user.full_name)}
                           </AvatarFallback>
                         </Avatar>
@@ -158,7 +161,7 @@ function InviteSearchForm({
                           <p className="truncate text-xs font-bold text-foreground">
                             {user.full_name}
                           </p>
-                          <p className="text-[11px] text-muted-foreground font-mono">
+                          <p className="text-xs text-muted-foreground">
                             @{user.muid}
                           </p>
                         </div>
@@ -174,7 +177,8 @@ function InviteSearchForm({
       <Button
         type="submit"
         disabled={(!selectedUser && !searchQuery.trim()) || isPending}
-        className="h-11 px-4 gap-1.5 font-semibold text-[13px] shrink-0 cursor-pointer"
+        aria-label="Send invite"
+        className="h-10 shrink-0"
       >
         {isPending ? (
           <Spinner className="h-4 w-4" />
@@ -222,14 +226,14 @@ export function InviteManagerCard({
   };
 
   return (
-    <div className="w-full rounded-2xl bg-card p-5 sm:p-6 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col gap-5">
+    <div className="flex w-full flex-col gap-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
       {/* ── Header ── */}
       <div className="flex flex-col gap-1">
-        <h3 className="text-[16px] font-bold text-foreground">
-          Invitations & Requests
-        </h3>
+        <h2 className="text-base font-semibold text-foreground">
+          Invites and requests
+        </h2>
         <p className="text-[12px] text-muted-foreground font-medium">
-          Send invites by MUID and manage incoming requests.
+          Send invites by muid and manage incoming requests.
         </p>
       </div>
 
@@ -242,45 +246,21 @@ export function InviteManagerCard({
       )}
 
       {/* ── Segmented Tabs Navigation ── */}
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-muted/60 p-1 border border-border/40 w-full">
-        <button
-          type="button"
-          onClick={() => setActiveTab("sent")}
-          className={`flex items-center justify-center gap-1.5 rounded-full py-2 px-1.5 sm:px-2 text-[11.5px] font-semibold transition-all duration-200 cursor-pointer ${
-            activeTab === "sent"
-              ? "bg-brand-blue text-on-brand shadow font-bold"
-              : "text-muted-foreground hover:text-foreground hover:bg-card/40"
-          }`}
-        >
-          <Mail className="h-3.5 w-3.5 shrink-0" />
-          <span className="whitespace-nowrap">Sent Invites</span>
-          {sentInvites && sentInvites.length > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-background text-foreground px-1 text-xs font-bold leading-none shrink-0">
-              {sentInvites.length}
-            </span>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as "sent" | "requests")}
+      >
+        <TabsList className="w-full">
+          <TabsTrigger value="sent">
+            Sent{sentInvites?.length ? ` (${sentInvites.length})` : ""}
+          </TabsTrigger>
+          {canManageRequests && (
+            <TabsTrigger value="requests">
+              Requests{joinRequests.length > 0 && ` (${joinRequests.length})`}
+            </TabsTrigger>
           )}
-        </button>
-
-        {canManageRequests ? (
-          <button
-            type="button"
-            onClick={() => setActiveTab("requests")}
-            className={`flex items-center justify-center gap-1.5 rounded-full py-2 px-1.5 sm:px-2 text-[11.5px] font-semibold transition-all duration-200 cursor-pointer ${
-              activeTab === "requests"
-                ? "bg-brand-blue text-on-brand shadow font-bold"
-                : "text-muted-foreground hover:text-foreground hover:bg-card/40"
-            }`}
-          >
-            <UserCheck className="h-3.5 w-3.5 shrink-0" />
-            <span className="whitespace-nowrap">Join Requests</span>
-            {joinRequests.length > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-background text-foreground px-1 text-xs font-bold leading-none shrink-0">
-                {joinRequests.length}
-              </span>
-            )}
-          </button>
-        ) : null}
-      </div>
+        </TabsList>
+      </Tabs>
 
       {/* ── Tab 1: Sent Invites ── */}
       {activeTab === "sent" && (
@@ -298,7 +278,7 @@ export function InviteManagerCard({
                 No invites sent yet
               </p>
               <p className="mt-0.5 text-[12px] text-muted-foreground">
-                Enter an MUID above to send an invitation
+                Enter a muid above to send an invitation
               </p>
             </div>
           ) : (
@@ -361,7 +341,7 @@ export function InviteManagerCard({
                 return (
                   <div
                     key={String(inviteKey)}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-warning/20 bg-warning/5 px-3.5 py-2.5 transition-all duration-200"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2.5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="relative h-8 w-8 shrink-0">
@@ -372,7 +352,7 @@ export function InviteManagerCard({
                           sizes="32px"
                           className="rounded-full object-cover"
                           fallback={
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-purple to-brand-blue text-[12px] font-bold text-on-brand">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
                               {displayName.charAt(0)}
                             </div>
                           }
@@ -382,17 +362,17 @@ export function InviteManagerCard({
                         <p className="truncate text-[13px] font-semibold text-foreground">
                           {displayName}
                         </p>
-                        <p className="truncate text-[11px] text-muted-foreground">
+                        <p className="truncate text-xs text-muted-foreground">
                           {userMuid ||
                             (inviteDate
-                              ? `Sent ${new Date(inviteDate).toLocaleDateString()}`
+                              ? `Sent ${formatShortDate(inviteDate)}`
                               : "")}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
                           isAccepted
                             ? "bg-success/10 text-success"
                             : isRejected
@@ -409,19 +389,16 @@ export function InviteManagerCard({
                             : "Pending"}
                       </span>
                       {!isAccepted && !isRejected && linkId && (
-                        <button
+                        <Button
                           type="button"
+                          variant="plain-destructive"
+                          size="sm"
                           onClick={() => revokeInvite.mutate(String(linkId))}
                           disabled={revokeInvite.isPending}
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive/10 text-destructive transition-colors hover:bg-destructive/20 active:scale-95 disabled:opacity-40 cursor-pointer"
-                          title="Revoke invitation"
+                          aria-label={`Revoke invite to ${displayName}`}
                         >
-                          {revokeInvite.isPending ? (
-                            <Spinner className="h-3 w-3" />
-                          ) : (
-                            <X className="h-3.5 w-3.5" strokeWidth={2.5} />
-                          )}
-                        </button>
+                          Revoke
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -456,7 +433,7 @@ export function InviteManagerCard({
               {joinRequests.map((req) => (
                 <div
                   key={req.link_id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-warning/20 bg-warning/5 px-3.5 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="relative h-8 w-8 shrink-0">
@@ -467,7 +444,7 @@ export function InviteManagerCard({
                         sizes="32px"
                         className="rounded-full object-cover"
                         fallback={
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-purple to-brand-blue text-[12px] font-bold text-on-brand">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
                             {req.full_name.charAt(0)}
                           </div>
                         }
@@ -477,14 +454,15 @@ export function InviteManagerCard({
                       <p className="truncate text-[13px] font-semibold text-foreground">
                         {req.full_name}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground">
                         {req.muid}
                       </p>
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-1.5">
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
                       onClick={() =>
                         respondToRequest.mutate({
                           link_id: req.link_id,
@@ -492,13 +470,14 @@ export function InviteManagerCard({
                         })
                       }
                       disabled={respondToRequest.isPending}
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-success/10 text-success transition-colors hover:bg-success/20 active:scale-95 disabled:opacity-40"
-                      title="Accept request"
+                      aria-label={`Accept ${req.full_name}`}
                     >
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </button>
-                    <button
+                      Accept
+                    </Button>
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() =>
                         respondToRequest.mutate({
                           link_id: req.link_id,
@@ -506,11 +485,10 @@ export function InviteManagerCard({
                         })
                       }
                       disabled={respondToRequest.isPending}
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive/10 text-destructive transition-colors hover:bg-destructive/20 active:scale-95 disabled:opacity-40"
-                      title="Reject request"
+                      aria-label={`Reject ${req.full_name}`}
                     >
-                      <X className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </button>
+                      Reject
+                    </Button>
                   </div>
                 </div>
               ))}

@@ -151,7 +151,7 @@ export function MuidSearchInput({
                     <span className="truncate text-sm font-semibold text-foreground">
                       {selectedUser.name}
                     </span>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       ({selectedUser.muid})
                     </span>
                   </span>
@@ -235,7 +235,7 @@ export function MuidSearchInput({
                             <p className="truncate text-sm font-medium">
                               {user.full_name}
                             </p>
-                            <p className="text-xs text-muted-foreground font-mono">
+                            <p className="text-xs text-muted-foreground">
                               {user.muid}
                             </p>
                           </div>

@@ -28,7 +28,7 @@ export default function LearningCircleError({ error, reset }: ErrorProps) {
           An error occurred in the Learning Circles section.
         </p>
         {process.env.NODE_ENV === "development" && error.message && (
-          <p className="mt-3 rounded-md bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">
+          <p className="mt-3 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
             {error.message}
           </p>
         )}

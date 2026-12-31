@@ -14,7 +14,7 @@
 
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 // Direct import on purpose: this runs in the sidebar on every page, and the
 // company-jobs barrel isn't tree-shaken here — it would add ~800 KB of JS.
 import { useCompanyAccess } from "@/features/company-jobs/hooks/use-company-access";
@@ -36,8 +36,8 @@ interface UseFilteredNavReturn {
   /** Main navigation items visible to the current user */
   mainItems: NavItem[];
   /**
-   * Every management/admin item visible to the current user (complete, so the
-   * tour can see them all). The sidebar renders `managementGroups` instead.
+   * Every management/admin item visible to the current user. The sidebar
+   * renders `managementGroups` instead.
    */
   managementItems: NavItem[];
   /** Workspaces to render, in order. */
@@ -61,7 +61,13 @@ export function useFilteredNav(): UseFilteredNavReturn {
     roles,
     dynamicTypes,
     isLoading: permissionsLoading,
+    isAuthenticated,
   } = usePermissions();
+  // Only known in the browser: the server can't tell visitors from members, so
+  // deciding before mount would cause a hydration mismatch.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const isVisitor = mounted && !isAuthenticated && !permissionsLoading;
 
   const isMentor = hasRole([ROLES.MENTOR]);
   const { data: mentorStatus, isLoading: mentorStatusLoading } =
@@ -88,6 +94,8 @@ export function useFilteredNav(): UseFilteredNavReturn {
 
   const filtered = useMemo(() => {
     const visible = NAV_ITEMS.filter((item) => {
+      if (item.signedInOnly && isVisitor) return false;
+
       // No restriction → visible to all authenticated users
       if (
         !item.permission &&
@@ -133,7 +141,7 @@ export function useFilteredNav(): UseFilteredNavReturn {
       expandAll: shouldExpandAll(groups),
       bottomItems: visible.filter((item) => item.section === "bottom"),
     };
-  }, [can, hasRole, roles, dynamicContext]);
+  }, [can, hasRole, roles, dynamicContext, isVisitor]);
 
   const isLoading =
     permissionsLoading ||

@@ -34,6 +34,8 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -58,7 +60,7 @@ function SectionHeader({
 }) {
   return (
     <div className="space-y-1">
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <p className="text-sm text-muted-foreground">{subtitle}</p>
     </div>
   );
@@ -75,11 +77,24 @@ export function DistrictDashboard() {
   const [collegeSearch, setCollegeSearch] = useState("");
   const [collegeSort, setCollegeSort] = useState("");
 
-  const { data: details, isLoading: isDetailsLoading } = useDistrictDetails();
-  const { data: topCampus = [], isLoading: isTopCampusLoading } =
-    useDistrictTopCampus();
-  const { data: studentLevels = [], isLoading: isStudentLevelsLoading } =
-    useDistrictStudentLevel();
+  const {
+    data: details,
+    isLoading: isDetailsLoading,
+    error: detailsError,
+    refetch: refetchDetails,
+  } = useDistrictDetails();
+  const {
+    data: topCampus = [],
+    isLoading: isTopCampusLoading,
+    error: topCampusError,
+    refetch: refetchTopCampus,
+  } = useDistrictTopCampus();
+  const {
+    data: studentLevels = [],
+    isLoading: isStudentLevelsLoading,
+    error: studentLevelsError,
+    refetch: refetchStudentLevels,
+  } = useDistrictStudentLevel();
 
   const {
     data: studentDetails,
@@ -136,7 +151,7 @@ export function DistrictDashboard() {
 
   const studentColumns = [
     { column: "full_name", Label: "Student", isSortable: true, width: "w-56" },
-    { column: "muid", Label: "MUID", isSortable: true, width: "w-48" },
+    { column: "muid", Label: "muid", isSortable: true, width: "w-48" },
     { column: "karma", Label: "Karma", isSortable: true, width: "w-24" },
     { column: "rank", Label: "Rank", isSortable: true, width: "w-24" },
     { column: "level", Label: "Level", isSortable: true, width: "w-36" },
@@ -189,10 +204,12 @@ export function DistrictDashboard() {
 
   return (
     <div className="space-y-8">
+      <PageHeader title="District dashboard" />
+
       <section className="space-y-4">
         <SectionHeader
-          title="District Overview"
-          subtitle="Live snapshot for your district leadership view."
+          title="Overview"
+          subtitle="How your district is doing right now."
         />
         {isDetailsLoading ? (
           <div className="grid gap-4 md:grid-cols-4">
@@ -200,11 +217,14 @@ export function DistrictDashboard() {
               <Skeleton key={key} className="h-28 w-full rounded-2xl" />
             ))}
           </div>
+        ) : !details ? (
+          <QueryErrorState
+            title="We couldn't load your district"
+            error={detailsError}
+            onRetry={() => refetchDetails()}
+          />
         ) : (
-          <div
-            className="grid gap-4 md:grid-cols-4"
-            data-tour-id="page:district:overview"
-          >
+          <div className="grid gap-4 md:grid-cols-4">
             <StatCard
               title="District"
               value={details?.district ?? "-"}
@@ -236,7 +256,7 @@ export function DistrictDashboard() {
           </div>
         )}
 
-        {!isDetailsLoading && (
+        {details && (
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="border-border/60">
               <CardContent className="flex items-center justify-between gap-3 p-4">
@@ -308,10 +328,7 @@ export function DistrictDashboard() {
         )}
       </section>
 
-      <section
-        className="grid gap-6 lg:grid-cols-2"
-        data-tour-id="page:district:charts"
-      >
+      <section className="grid gap-6 lg:grid-cols-2">
         <Card className="border-border/60">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg font-semibold">
@@ -358,9 +375,15 @@ export function DistrictDashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+            ) : topCampusError ? (
+              <QueryErrorState
+                title="We couldn't load the top campuses"
+                error={topCampusError}
+                onRetry={() => refetchTopCampus()}
+              />
             ) : (
               <div className="rounded-2xl border border-dashed border-border/70 bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-                No campus data available yet.
+                No campus has earned karma yet.
               </div>
             )}
           </CardContent>
@@ -372,7 +395,7 @@ export function DistrictDashboard() {
               Student Level Distribution
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Count of students across MuLearn levels.
+              How many students are at each µLearn level.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -416,9 +439,15 @@ export function DistrictDashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+            ) : studentLevelsError ? (
+              <QueryErrorState
+                title="We couldn't load student levels"
+                error={studentLevelsError}
+                onRetry={() => refetchStudentLevels()}
+              />
             ) : (
               <div className="rounded-2xl border border-dashed border-border/70 bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-                No student level data available.
+                No students have a level yet.
               </div>
             )}
           </CardContent>
@@ -431,10 +460,7 @@ export function DistrictDashboard() {
           subtitle="Search and export students or colleges for your district."
         />
         <Tabs defaultValue="students" className="mt-4">
-          <TabsList
-            className="bg-muted/50"
-            data-tour-id="page:district:list-tabs"
-          >
+          <TabsList className="bg-muted/50">
             <TabsTrigger value="students">Students</TabsTrigger>
             <TabsTrigger value="colleges">Colleges</TabsTrigger>
           </TabsList>
@@ -445,76 +471,58 @@ export function DistrictDashboard() {
                 setStudentPage(1);
                 setStudentSearch(val);
               }}
-              onPerPageNumber={(val) => {
-                setStudentPage(1);
-                setStudentPerPage(val);
-              }}
-              perPage={studentPerPage}
-              perPageOptions={[10, 20, 50]}
-              CSV="District Student Details.csv"
-              searchPlaceholder="Search students..."
-              searchSize="md"
-              searchPosition="right"
-              onCsvDownload={async () => {
-                await downloadStudentsCsv.mutateAsync();
-              }}
+              searchPlaceholder="Search students"
+              onCsvDownload={() => downloadStudentsCsv.mutate()}
               isCsvDownloading={downloadStudentsCsv.isPending}
             />
 
-            <div data-tour-id="page:district:student-table">
-              <Table
-                rows={studentRows}
-                isLoading={isStudentDetailsLoading || isStudentDetailsFetching}
-                error={studentDetailsError}
-                onRetry={() => refetchStudentDetails()}
-                emptyMessage={
-                  studentSearch
-                    ? "No students match your search."
-                    : "No students to show."
+            <Table
+              rows={studentRows}
+              isLoading={isStudentDetailsLoading || isStudentDetailsFetching}
+              error={studentDetailsError}
+              onRetry={() => refetchStudentDetails()}
+              emptyMessage={
+                studentSearch
+                  ? "No students match your search."
+                  : "No students to show."
+              }
+              page={studentPage}
+              perPage={studentPerPage}
+              columnOrder={studentColumns}
+              customCellRender={(column, row) => {
+                if (column === "level") {
+                  return (
+                    <Badge variant="outline" className="text-xs font-semibold">
+                      {String(row.level ?? "-")}
+                    </Badge>
+                  );
                 }
-                page={studentPage}
-                perPage={studentPerPage}
+                return null;
+              }}
+            >
+              <THead
                 columnOrder={studentColumns}
-                customCellRender={(column, row) => {
-                  if (column === "level") {
-                    return (
-                      <Badge
-                        variant="outline"
-                        className="text-xs font-semibold"
-                      >
-                        {String(row.level ?? "-")}
-                      </Badge>
-                    );
-                  }
-                  return null;
-                }}
-              >
-                <THead
-                  columnOrder={studentColumns}
-                  onIconClick={handleStudentSort}
-                  action={false}
+                onIconClick={handleStudentSort}
+                action={false}
+                sort={studentSort}
+              />
+
+              {!isStudentDetailsLoading && (
+                <Pagination
+                  currentPage={studentPage}
+                  totalPages={studentTotalPages}
+                  onPageChange={setStudentPage}
+                  onPerPageChange={(val) => {
+                    setStudentPage(1);
+                    setStudentPerPage(val);
+                  }}
+                  perPage={studentPerPage}
+                  totalCount={studentTotalCount}
                 />
+              )}
 
-                {!isStudentDetailsLoading && (
-                  <Pagination
-                    currentPage={studentPage}
-                    totalPages={studentTotalPages}
-                    handleNextClick={() =>
-                      setStudentPage((p) =>
-                        Math.min(p + 1, studentTotalPages || 1),
-                      )
-                    }
-                    handlePreviousClick={() =>
-                      setStudentPage((p) => Math.max(p - 1, 1))
-                    }
-                    perPage={studentPerPage}
-                    totalCount={studentTotalCount}
-                  />
-                )}
-
-                <Blank />
-              </Table>
-            </div>
+              <Blank />
+            </Table>
           </TabsContent>
 
           <TabsContent value="colleges" className="mt-6 space-y-4">
@@ -523,19 +531,8 @@ export function DistrictDashboard() {
                 setCollegePage(1);
                 setCollegeSearch(val);
               }}
-              onPerPageNumber={(val) => {
-                setCollegePage(1);
-                setCollegePerPage(val);
-              }}
-              perPage={collegePerPage}
-              perPageOptions={[10, 20, 50]}
-              CSV="District College Details.csv"
-              searchPlaceholder="Search colleges..."
-              searchSize="md"
-              searchPosition="right"
-              onCsvDownload={async () => {
-                await downloadCollegesCsv.mutateAsync();
-              }}
+              searchPlaceholder="Search colleges"
+              onCsvDownload={() => downloadCollegesCsv.mutate()}
               isCsvDownloading={downloadCollegesCsv.isPending}
             />
 
@@ -567,20 +564,18 @@ export function DistrictDashboard() {
                 columnOrder={collegeColumns}
                 onIconClick={handleCollegeSort}
                 action={false}
+                sort={collegeSort}
               />
 
               {!isCollegeDetailsLoading && (
                 <Pagination
                   currentPage={collegePage}
                   totalPages={collegeTotalPages}
-                  handleNextClick={() =>
-                    setCollegePage((p) =>
-                      Math.min(p + 1, collegeTotalPages || 1),
-                    )
-                  }
-                  handlePreviousClick={() =>
-                    setCollegePage((p) => Math.max(p - 1, 1))
-                  }
+                  onPageChange={setCollegePage}
+                  onPerPageChange={(val) => {
+                    setCollegePage(1);
+                    setCollegePerPage(val);
+                  }}
                   perPage={collegePerPage}
                   totalCount={collegeTotalCount}
                 />

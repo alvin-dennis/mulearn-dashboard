@@ -4,7 +4,7 @@
  * 📍 src/lib/management-sections.ts
  *
  * The pages inside each Management module. Single source for the module
- * landing pages (they render these as cards) and for the hub search (it
+ * landing pages (they render these as rows) and for the hub search (it
  * surfaces them as direct links). Server-side only: keep it out of client
  * components so the role-verification barrel is not bundled for the browser.
  */

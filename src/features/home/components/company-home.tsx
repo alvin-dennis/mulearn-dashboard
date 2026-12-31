@@ -2,6 +2,7 @@
 
 import { format } from "date-fns";
 import { useState } from "react";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { useCompanyOnboardingStatus } from "@/features/auth/hooks";
 import { useUserInfo } from "@/features/auth/hooks/use-session";
 import { useCompanyProfile } from "@/features/company-jobs/hooks/use-company-profile";
@@ -21,7 +22,13 @@ export function CompanyHome() {
   const { data: companyStatus } = useCompanyOnboardingStatus(isCompany);
   const { isLoading: profileLoading } = useCompanyProfile();
   const { data: jobsData, isLoading: jobsLoading } = useJobs({ perPage: 100 });
-  const { data: summary, isLoading: summaryLoading } = useCompanyHomeSummary();
+  const {
+    data: summary,
+    isLoading: summaryLoading,
+    error: summaryError,
+    refetch: refetchSummary,
+  } = useCompanyHomeSummary();
+  const summaryFailed = !!summaryError && !summary;
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const { data: calendarData, isLoading: loadingCalendar } =
     useDashboardCalendar({
@@ -54,11 +61,19 @@ export function CompanyHome() {
         isLoading={jobsLoading || profileLoading}
         isVerified={isVerified}
       />
-      <CompanyStatCards
-        quickStats={quickStats}
-        isLoading={summaryLoading}
-        isVerified={isVerified}
-      />
+      {isVerified && summaryFailed ? (
+        <QueryErrorState
+          title="Couldn't load your company stats"
+          error={summaryError}
+          onRetry={() => refetchSummary()}
+        />
+      ) : (
+        <CompanyStatCards
+          quickStats={quickStats}
+          isLoading={summaryLoading}
+          isVerified={isVerified}
+        />
+      )}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_296px]">
         <ActiveJobListingsCard isVerified={isVerified} />
         <div className="space-y-5">
@@ -70,6 +85,8 @@ export function CompanyHome() {
           <TalentPoolCard
             talentPool={summary?.talent_pool}
             isLoading={summaryLoading}
+            error={summary ? undefined : summaryError}
+            onRetry={() => refetchSummary()}
             isVerified={isVerified}
           />
         </div>

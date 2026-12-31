@@ -1,15 +1,23 @@
 "use client";
 
 /**
- * ApplicationRow
+ * ApplicationsTable and ApplicationActions
  *
  * 📍 src/features/company-jobs/components/application-row.tsx
  *
- * A row in the learner's "My Applications" tab.
+ * The learner's "My Applications" tab and what they can do with each one.
  */
 
-import { MoreVertical, RefreshCcw, Star, Trash2 } from "lucide-react";
-import { useState } from "react";
+import {
+  Briefcase,
+  MoreVertical,
+  RefreshCcw,
+  Star,
+  Trash2,
+} from "lucide-react";
+import { type ReactNode, useState } from "react";
+import Table from "@/components/dashboard/table/Table";
+import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,28 +36,110 @@ import {
 import { Input } from "@/components/ui/input";
 import { RemoteImage } from "@/components/ui/remote-image";
 import { Textarea } from "@/components/ui/textarea";
+import { formatShortDate } from "@/lib/datetime";
 import type { AppStatus } from "../constants";
 import { useResubmitApplication, useWithdrawApplication } from "../hooks";
 import type { LearnerApplication } from "../types";
 import { ApplicationStatusBadge } from "./application-status-badge";
 import { RateCompanyDialog } from "./feedback/rate-company-dialog";
 
-interface ApplicationRowProps {
+interface ApplicationActionsProps {
   application: LearnerApplication;
 }
 
-function formatDate(iso: string) {
-  const d = iso ? new Date(iso) : null;
-  return d && !Number.isNaN(d.getTime())
-    ? d.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "N/A";
+const COLUMNS = [
+  { column: "job", Label: "Job", isSortable: false },
+  { column: "type", Label: "Type", isSortable: false },
+  { column: "applied", Label: "Applied", isSortable: false },
+  { column: "status", Label: "Status", isSortable: false },
+  { column: "options", Label: "Options", isSortable: false },
+];
+
+/** The learner's applications, one per row. */
+export function ApplicationsTable({
+  applications,
+  isLoading,
+  page,
+  perPage,
+  children,
+}: {
+  applications: LearnerApplication[];
+  isLoading: boolean;
+  page: number;
+  perPage: number;
+  /** The pagination, shown under the rows. */
+  children?: ReactNode;
+}) {
+  return (
+    <Table
+      // Some applications arrive without an id, so rows go by position.
+      rows={applications.map((_, index) => ({ id: String(index) }))}
+      isLoading={isLoading}
+      page={page}
+      perPage={perPage}
+      columnOrder={COLUMNS}
+      customCellRender={(column, row) => {
+        const application = applications[Number(row.id)];
+        if (!application) return null;
+        const { job } = application;
+        switch (column) {
+          case "job":
+            return (
+              <div className="flex items-center gap-3">
+                <RemoteImage
+                  src={job.company_logo}
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="size-10 shrink-0 rounded-xl border border-border object-cover"
+                  fallback={
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
+                      <Briefcase className="size-4" aria-hidden="true" />
+                    </span>
+                  }
+                />
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{job.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {job.company_name}
+                  </p>
+                </div>
+              </div>
+            );
+          case "type":
+            return (
+              <span className="capitalize">
+                {job.job_type?.replace(/_/g, " ") || "—"}
+              </span>
+            );
+          case "applied":
+            return <span>{formatShortDate(application.applied_at)}</span>;
+          case "status":
+            return (
+              <ApplicationStatusBadge
+                status={application.status as AppStatus}
+              />
+            );
+          case "options":
+            return (
+              <ApplicationActions
+                key={application.id}
+                application={application}
+              />
+            );
+          default:
+            return null;
+        }
+      }}
+    >
+      <THead columnOrder={COLUMNS} onIconClick={() => {}} action={false} />
+      {children}
+    </Table>
+  );
 }
 
-export function ApplicationRow({ application }: ApplicationRowProps) {
+/** Rate, resubmit or withdraw, whichever the application's status allows. */
+export function ApplicationActions({ application }: ApplicationActionsProps) {
   const { job } = application;
   // The backend accepts feedback once the application reaches a final outcome.
   const outcome = application.status.toLowerCase();
@@ -89,35 +179,8 @@ export function ApplicationRow({ application }: ApplicationRowProps) {
   };
 
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/30">
-      {job.company_logo && (
-        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border bg-muted">
-          <RemoteImage
-            src={job.company_logo}
-            alt={job.company_name || "Company"}
-            width={40}
-            height={40}
-            className="h-full w-full object-cover"
-          />
-        </div>
-      )}
-      <div className="flex-1 min-w-0">
-        <p className="truncate text-sm font-medium text-foreground">
-          {job.title}
-        </p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-          <span className="capitalize">
-            {job.job_type ? job.job_type.replace(/_/g, " ") : ""}
-          </span>
-          <span>·</span>
-          <span>{job.company_name}</span>
-          <span>·</span>
-          <span>{formatDate(application.applied_at)}</span>
-        </div>
-      </div>
-      <div className="flex items-center gap-3 shrink-0">
-        <ApplicationStatusBadge status={application.status as AppStatus} />
-
+    <>
+      <div className="flex items-center gap-2">
         {canRateCompany && (
           <RateCompanyDialog
             interaction="JOB"
@@ -138,6 +201,7 @@ export function ApplicationRow({ application }: ApplicationRowProps) {
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label={`Options for ${job.title}`}
                 className="h-8 w-8 text-muted-foreground hover:text-foreground"
               >
                 <MoreVertical className="h-4 w-4" />
@@ -248,6 +312,6 @@ export function ApplicationRow({ application }: ApplicationRowProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

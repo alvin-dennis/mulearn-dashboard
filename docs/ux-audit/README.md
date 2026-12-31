@@ -35,7 +35,7 @@
 2. **Tell people when loading failed.** 52 of the 59 files that use the shared table show a failure as an empty list. See [Tables](shared/tables.md) and [States](shared/states.md).
 3. **Fix button and label colours.** Button labels are hard to read in light mode and turn black in dark mode. A few colour tokens fix every page. See [Buttons and colour](shared/buttons-and-colour.md) and [Design direction](shared/design-direction.md).
 4. **Repair registration.** One failure shows nothing at all, and another leaves a half-made account. See [Register](auth/register.md).
-5. **Rebuild µJourney as a list.** It is the core of the product and the hardest page to scan. See [µJourney](learner/mujourney.md).
+5. **Rebuild µJourney as a list.** It is the core of the product and the hardest page to scan. **Done.**
 6. **Name what is being deleted.** Admin confirmations say "this user". See [Modals](shared/modals.md).
 
 ## Rules every proposed design follows
@@ -107,21 +107,21 @@
 
 | Doc | Route | Score | Checked in | Critical / High / all |
 |---|---|---|---|---|
-| [Learner home](learner/home.md) | `/dashboard` | 5 | browser and code | 0 / 4 / 16 |
-| [My profile](learner/profile.md) | `/dashboard/profile` | 6 | browser and code | 0 / 4 / 16 |
-| [Public profile](learner/public-profile.md) | `/profile/[muid]` | 4 | browser and code | 0 / 2 / 8 |
-| [µJourney](learner/mujourney.md) | `/dashboard/mujourney` | 4 | browser and code | 0 / 4 / 14 |
-| [Another member's journey](learner/mujourney-member.md) | `/dashboard/mujourney/[muid]` | 4 | browser and code | 0 / 1 / 7 |
-| [Weekly Twitches](learner/weekly-twitches.md) | `/dashboard/weekly-twitches` | 5 | browser and code | 0 / 2 / 9 |
-| [Leaderboard](learner/leaderboard.md) | `/dashboard/leaderboard` | 4 | browser and code | 0 / 1 / 10 |
-| [µVerse](learner/muverse.md) | `/dashboard/muverse` | 5 | browser and code | 0 / 0 / 6 |
-| [Changelog](learner/changelog.md) | `/dashboard/changelog` | 4 | browser and code | 0 / 1 / 9 |
-| [Connect Discord](learner/connect-discord.md) | `/dashboard/connect-discord` | 6 | browser and code | 0 / 3 / 13 |
-| [Jobs](learner/jobs.md) | `/dashboard/jobs` | 6 | browser and code | 0 / 5 / 17 |
-| [My sessions](learner/sessions.md) | `/dashboard/sessions` | 5 | browser and code | 0 / 2 / 9 |
-| [Projects](learner/projects.md) | `/dashboard/projects` | 6 | browser and code | 0 / 3 / 13 |
-| [Problem statements](learner/problem-statements.md) | `/dashboard/problem-statements` | 8 | browser and code | 0 / 0 / 11 |
-| [Problem statement](learner/problem-statement-detail.md) | `/dashboard/problem-statements/[idOrSlug]` | 8 | browser and code | 0 / 0 / 7 |
+| Learner home (done) | `/dashboard` | 5 | browser and code | 0 / 4 / 16 |
+| My profile (done) | `/dashboard/profile` | 6 | browser and code | 0 / 4 / 16 |
+| Public profile (done) | `/profile/[muid]` | 4 | browser and code | 0 / 2 / 8 |
+| µJourney (done) | `/dashboard/mujourney` | 4 | browser and code | 0 / 4 / 14 |
+| Another member's journey (done) | `/dashboard/mujourney/[muid]` | 4 | browser and code | 0 / 1 / 7 |
+| Weekly Twitches (done) | `/dashboard/weekly-twitches` | 5 | browser and code | 0 / 2 / 9 |
+| Leaderboard (done) | `/dashboard/leaderboard` | 4 | browser and code | 0 / 1 / 10 |
+| µVerse (done) | `/dashboard/muverse` | 5 | browser and code | 0 / 0 / 6 |
+| Changelog (done) | `/dashboard/changelog` | 4 | browser and code | 0 / 1 / 9 |
+| Connect Discord (done) | `/dashboard/connect-discord` | 6 | browser and code | 0 / 3 / 13 |
+| Jobs (done) | `/dashboard/jobs` | 6 | browser and code | 0 / 5 / 17 |
+| My sessions (done) | `/dashboard/sessions` | 5 | browser and code | 0 / 2 / 9 |
+| Projects (done) | `/dashboard/projects` | 6 | browser and code | 0 / 3 / 13 |
+| Problem statements (done) | `/dashboard/problem-statements` | 8 | browser and code | 0 / 0 / 11 |
+| Problem statement (done) | `/dashboard/problem-statements/[idOrSlug]` | 8 | browser and code | 0 / 0 / 7 |
 
 ## Community
 

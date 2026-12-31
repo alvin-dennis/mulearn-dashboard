@@ -122,7 +122,7 @@ export default function ManageProblemStatementsDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Problem Statements"
+        title="Edit Problem Statements"
         description={
           isAdmin
             ? "Every problem statement on µLearn — company-posted and µLearn-authored."
@@ -168,7 +168,10 @@ export default function ManageProblemStatementsDashboard() {
               setPage(1);
             }}
           >
-            <SelectTrigger className="w-auto min-w-40" aria-label="Sort by">
+            <SelectTrigger
+              className="w-auto min-w-40 rounded-full"
+              aria-label="Sort by"
+            >
               <ArrowUpDown />
               <SelectValue />
             </SelectTrigger>

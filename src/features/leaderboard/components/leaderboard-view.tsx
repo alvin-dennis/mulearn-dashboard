@@ -1,13 +1,19 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
 import { SearchBar } from "@/components/dashboard/table/SearchBar";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import Table, { type Data } from "@/components/dashboard/table/Table";
+import THead from "@/components/dashboard/table/Thead";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
+import { useUserProfile } from "@/features/auth/hooks/use-session";
 import { LEADERBOARD_PER_PAGE, useLeaderboard } from "../hooks/use-leaderboard";
-import type { Category, TimeFrame } from "../types";
+import type { Category, LeaderboardEntry, TimeFrame } from "../types";
+import { KarmaBadge } from "./karma-badge";
 import { LeaderboardCard } from "./leaderboard-card";
 import { LeaderboardControls } from "./leaderboard-controls";
 import { Podium } from "./podium";
@@ -17,15 +23,21 @@ interface LeaderboardViewProps {
   timeframe: TimeFrame;
 }
 
+const NOOP = () => {};
+
 export function LeaderboardView({ category, timeframe }: LeaderboardViewProps) {
   const [search, setSearch] = useState("");
+  // Changing the key empties the search box, which keeps its own text.
+  const [searchKey, setSearchKey] = useState(0);
   const [pageIndex, setPageIndex] = useState(1);
   const {
     data: result,
     isLoading,
-    isError,
+    error,
+    refetch,
   } = useLeaderboard(category, timeframe, search, pageIndex);
-  const data = result?.entries;
+  const { data: viewer } = useUserProfile();
+  const entries = result?.entries ?? [];
   const pagination = result?.pagination;
 
   const handleSearch = useCallback((value: string) => {
@@ -33,120 +45,162 @@ export function LeaderboardView({ category, timeframe }: LeaderboardViewProps) {
     setPageIndex(1);
   }, []);
 
+  const clearSearch = () => {
+    handleSearch("");
+    setSearchKey((key) => key + 1);
+  };
+
   // Podium only on the unfiltered first page; elsewhere every row is a list row.
-  const showPodium = !search && pageIndex === 1 && (data?.length ?? 0) >= 3;
+  const showPodium = !search && pageIndex === 1 && entries.length >= 3;
+  const listed = showPodium ? entries.slice(3) : entries;
+
+  // Your own row stays below the page when you're further down. The profile's
+  // rank is the all-time one, so this is only right on the overall board.
+  const ownEntry: LeaderboardEntry | undefined =
+    category === "students" &&
+    timeframe === "overall" &&
+    !search &&
+    entries.length > 0 &&
+    viewer?.rank &&
+    !entries.some((entry) => entry.id === viewer.muid)
+      ? {
+          id: viewer.muid,
+          rank: viewer.rank,
+          name: viewer.full_name,
+          detail: viewer.muid,
+          profile_pic: viewer.profile_pic ?? undefined,
+          karma: viewer.karma ?? 0,
+          link: "/dashboard/profile",
+        }
+      : undefined;
+
+  const tableEntries = ownEntry ? [...listed, ownEntry] : listed;
+  const rows: Data[] = tableEntries.map((entry, index) => ({
+    id: entry.id,
+    index,
+  }));
+  const columns = [
+    { column: "rank", Label: "Rank", isSortable: false, width: "sm:w-40" },
+    {
+      column: "name",
+      Label: category === "campus" ? "Campus" : "Learner",
+      isSortable: false,
+    },
+    { column: "karma", Label: "Karma", isSortable: false, width: "sm:w-48" },
+  ];
+
+  const renderCell = (column: string, row: Data) => {
+    const entry = tableEntries[Number(row.index)];
+    if (!entry) return null;
+    if (column === "rank") {
+      const rank = entry.rank.toLocaleString();
+      return category === "students" && entry.id === viewer?.muid ? (
+        <Badge>You · {rank}</Badge>
+      ) : (
+        <span className="font-semibold text-foreground tabular-nums">
+          {rank}
+        </span>
+      );
+    }
+    if (column === "name") return <LeaderboardCard entry={entry} />;
+    return <KarmaBadge karma={entry.karma} />;
+  };
+
+  const isEmpty = !isLoading && !error && entries.length === 0;
 
   return (
-    <div className="space-y-6">
-      {/* Controls */}
-      <LeaderboardControls category={category} timeframe={timeframe} />
+    <LeaderboardControls
+      category={category}
+      timeframe={timeframe}
+      search={
+        <SearchBar
+          key={searchKey}
+          onSearch={handleSearch}
+          placeholder={
+            category === "campus"
+              ? "Search by college name or code"
+              : "Search by name or muid"
+          }
+          size="md"
+          showButton={false}
+          className="basis-full sm:max-w-md sm:basis-auto"
+        />
+      }
+    >
+      {isLoading && <Skeleton className="h-56 w-full rounded-3xl" />}
+      {showPodium && <Podium entries={entries} />}
 
-      <SearchBar
-        onSearch={handleSearch}
-        placeholder={
-          category === "campus"
-            ? "Search by college name or code"
-            : "Search by name or MUID"
-        }
-        size="md"
-        showButton={false}
-        className="max-w-md"
-      />
-
-      {isLoading ? (
-        <div className="space-y-8">
-          {/* Podium skeleton */}
-          <div className="flex items-end justify-center gap-3 md:gap-6 px-4 pt-8">
-            <Skeleton className="h-52 flex-1 rounded-2xl" />
-            <Skeleton className="h-64 flex-1 rounded-2xl -translate-y-6" />
-            <Skeleton className="h-48 flex-1 rounded-2xl" />
-          </div>
-          {/* List skeleton */}
-          <div className="rounded-2xl border border-border overflow-hidden">
-            <Skeleton className="h-14 w-full rounded-none" />
-            <Skeleton className="h-10 w-full rounded-none border-b border-border" />
-            {[1, 2, 3, 4, 5].map((key) => (
-              <Skeleton
-                key={key}
-                className="h-[68px] w-full rounded-none border-b border-border last:border-0"
-              />
-            ))}
-          </div>
-        </div>
-      ) : isError ? (
-        <div className="min-h-[50vh] flex flex-col items-center justify-center px-4">
-          <Alert variant="destructive" className="max-w-sm">
-            <AlertCircle />
-            <AlertDescription>
-              Failed to load leaderboard data.
-            </AlertDescription>
-          </Alert>
-        </div>
-      ) : data && data.length > 0 ? (
-        <div className="space-y-8">
-          {/* Podium (top 3 cards) */}
-          {showPodium && (
-            <div data-tour-id="page:leaderboard:podium">
-              <Podium entries={data} />
-            </div>
-          )}
-
-          {/* All contributors section */}
-          <div
-            data-tour-id="page:leaderboard:list"
-            className="rounded-2xl border border-border overflow-hidden shadow-sm"
-          >
-            {/* Table column headers */}
-            <div className="flex items-center py-2.5 px-4 md:px-8 bg-muted/50 border-b border-border">
-              <div className="w-10 md:w-14 flex-shrink-0">
-                <span className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground">
-                  Rank
-                </span>
-              </div>
-              <div className="flex-1 pl-12">
-                <span className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground">
-                  Learner
-                </span>
-              </div>
-              <div className="w-28 md:w-40 text-right flex-shrink-0">
-                <span className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground">
-                  Karma
-                </span>
-              </div>
-            </div>
-
-            {/* Rows (rank 4 and below when podium shown) */}
-            <div className="bg-card">
-              {(showPodium ? data.slice(3) : data).map((entry) => (
-                <LeaderboardCard key={entry.id} entry={entry} />
-              ))}
-            </div>
-          </div>
-
-          {pagination && (
-            <Pagination
-              currentPage={pageIndex}
-              totalPages={pagination.totalPages}
-              perPage={LEADERBOARD_PER_PAGE}
-              totalCount={pagination.count}
-              handlePreviousClick={() =>
-                setPageIndex((p) => Math.max(1, p - 1))
-              }
-              handleNextClick={() => setPageIndex((p) => p + 1)}
-            />
-          )}
-        </div>
+      {isEmpty ? (
+        search ? (
+          <StateDisplay
+            variant="no-results"
+            title="No results found"
+            description={`Nothing on this board matches "${search}".`}
+            action={
+              <Button variant="outline" size="sm" onClick={clearSearch}>
+                Clear search
+              </Button>
+            }
+          />
+        ) : timeframe === "monthly" ? (
+          <StateDisplay
+            variant="no-results"
+            title="No karma earned this month yet"
+            description="Be the first on the board."
+            action={
+              <Button asChild>
+                <Link
+                  href={`/dashboard/leaderboard?category=${category}&timeframe=overall`}
+                >
+                  Show overall
+                </Link>
+              </Button>
+            }
+          />
+        ) : (
+          <StateDisplay
+            variant="no-results"
+            title="No leaderboard data available"
+            description="The board fills up as people earn karma."
+            action={
+              <Button asChild>
+                <Link href="/dashboard/mujourney">Earn karma on µJourney</Link>
+              </Button>
+            }
+          />
+        )
       ) : (
-        <div className="min-h-[50vh] flex items-center justify-center">
-          <p className="text-muted-foreground">
-            {!search
-              ? "No leaderboard data available."
-              : category === "students" && timeframe === "monthly"
-                ? "No karma yet this month."
-                : "No results found."}
-          </p>
-        </div>
+        // With only three people, the podium already shows everyone.
+        (isLoading || !!error || rows.length > 0) && (
+          <Table
+            rows={rows}
+            isLoading={isLoading}
+            error={error}
+            onRetry={() => refetch()}
+            page={pageIndex}
+            perPage={LEADERBOARD_PER_PAGE}
+            columnOrder={columns}
+            slNoCellClassName="hidden"
+            customCellRender={renderCell}
+          >
+            <THead
+              columnOrder={columns}
+              onIconClick={NOOP}
+              action={false}
+              slNoClassName="hidden"
+            />
+            {pagination && (
+              <Pagination
+                currentPage={pageIndex}
+                totalPages={pagination.totalPages}
+                perPage={LEADERBOARD_PER_PAGE}
+                totalCount={pagination.count}
+                onPageChange={setPageIndex}
+              />
+            )}
+          </Table>
+        )
       )}
-    </div>
+    </LeaderboardControls>
   );
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Suspense } from "react";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "./providers";
 import "./globals.css";
 import Loader from "./loading";
@@ -22,11 +22,11 @@ const plusjakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL("https://app.mulearn.org"),
   title: {
-    default: "μLearn Dashboard",
-    template: "%s | μLearn",
+    default: "µLearn Dashboard",
+    template: "%s | µLearn",
   },
   description:
-    "μLearn is a community-driven learning platform empowering students to learn, build, and grow together.",
+    "µLearn is a community-driven learning platform empowering students to learn, build, and grow together.",
   keywords: [
     "mulearn",
     "learning",
@@ -39,19 +39,19 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://app.mulearn.org",
-    siteName: "μLearn",
-    title: "μLearn Dashboard",
+    siteName: "µLearn",
+    title: "µLearn Dashboard",
     description:
-      "μLearn is a community-driven learning platform empowering students to learn, build, and grow together.",
+      "µLearn is a community-driven learning platform empowering students to learn, build, and grow together.",
     images: [
-      { url: "/logo.webp", width: 512, height: 512, alt: "μLearn Logo" },
+      { url: "/logo.webp", width: 512, height: 512, alt: "µLearn Logo" },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "μLearn Dashboard",
+    title: "µLearn Dashboard",
     description:
-      "μLearn is a community-driven learning platform empowering students to learn, build, and grow together.",
+      "µLearn is a community-driven learning platform empowering students to learn, build, and grow together.",
     images: ["/logo.webp"],
   },
   alternates: {
@@ -76,12 +76,7 @@ export default function RootLayout({
         >
           <Providers>
             <Suspense fallback={<Loader />}>{children}</Suspense>
-            <Toaster
-              richColors
-              position="top-right"
-              theme="system"
-              closeButton
-            />
+            <Toaster />
           </Providers>
         </ThemeProvider>
       </body>

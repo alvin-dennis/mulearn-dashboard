@@ -23,8 +23,8 @@ import {
 import type { ElementType, SVGProps } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import Loader from "@/app/loading";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { updateSocials } from "../api";
 import { usePublicSocials, useSocials } from "../hooks";
 import { profileKeys } from "../hooks/query-keys";
@@ -222,8 +222,14 @@ export function SocialsDisplay({ isOwnProfile, muid }: SocialsDisplayProps) {
 
   if (isLoading) {
     return (
-      <div className="flex h-16 items-center justify-center">
-        <Loader />
+      <div role="status" className="space-y-3">
+        <span className="sr-only">Loading social links</span>
+        <Skeleton className="h-6 w-36" />
+        <div className="flex gap-2">
+          {[1, 2, 3].map((link) => (
+            <Skeleton key={link} className="size-10 rounded-full" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -237,7 +243,9 @@ export function SocialsDisplay({ isOwnProfile, muid }: SocialsDisplayProps) {
     <div className="space-y-3">
       {/* Header with edit/save buttons */}
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-foreground">Connect with me</h3>
+        <h2 className="text-base font-semibold text-foreground">
+          Connect with me
+        </h2>
         {isOwnProfile && (
           <div className="flex gap-2">
             {!editMode ? (
@@ -298,9 +306,10 @@ export function SocialsDisplay({ isOwnProfile, muid }: SocialsDisplayProps) {
                   href={`${link.baseUrl}${value}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted transition-all hover:scale-110"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-muted transition-all hover:scale-110"
                   style={{ color: link.color }}
                   title={link.key}
+                  aria-label={`${link.key} profile, opens in a new tab`}
                 >
                   <Icon className="h-5 w-5" />
                 </a>
@@ -330,6 +339,7 @@ export function SocialsDisplay({ isOwnProfile, muid }: SocialsDisplayProps) {
                 </div>
                 <input
                   type="text"
+                  aria-label={`${link.key} username or link`}
                   placeholder={link.placeholder}
                   value={value}
                   onChange={(e) => handleChange(link.key, e.target.value)}

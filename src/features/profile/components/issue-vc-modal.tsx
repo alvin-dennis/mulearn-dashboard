@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RemoteImage } from "@/components/ui/remote-image";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useConnectedDIDs, useIssueVCMutation } from "../hooks";
 import type {
@@ -152,7 +153,7 @@ export function IssueVCModal({
                 className="h-auto w-full"
                 fallback={credentialImageFallback}
               />
-              <span className="absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition-all group-hover:bg-overlay/40group-hover:opacity-100">
+              <span className="absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition-all group-hover:bg-overlay/40 group-hover:opacity-100">
                 <Maximize2 className="h-6 w-6 text-on-overlay" />
               </span>
             </button>
@@ -184,7 +185,7 @@ export function IssueVCModal({
                 className="h-auto w-full"
                 fallback={credentialImageFallback}
               />
-              <span className="absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition-all group-hover:bg-overlay/40group-hover:opacity-100">
+              <span className="absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition-all group-hover:bg-overlay/40 group-hover:opacity-100">
                 <Maximize2 className="h-6 w-6 text-on-overlay" />
               </span>
             </button>
@@ -200,11 +201,11 @@ export function IssueVCModal({
     // Loading DIDs
     if (isLoadingDIDs) {
       return (
-        <div className="flex flex-col items-center justify-center py-8">
-          <Spinner className="h-8 w-8" />
-          <p className="mt-2 text-sm text-muted-foreground">
-            Loading your DIDs...
-          </p>
+        <div role="status" className="space-y-4">
+          <span className="sr-only">Loading your DIDs</span>
+          <Skeleton className="h-40 w-full rounded-lg" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-10 w-full rounded-full" />
         </div>
       );
     }
@@ -226,7 +227,7 @@ export function IssueVCModal({
             </p>
             <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
               <li>Download the QSeverse app from App Store or Play Store</li>
-              <li>Log in with your MuLearn account</li>
+              <li>Log in with your µLearn account</li>
               <li>Your DID will be automatically linked</li>
             </ol>
           </div>

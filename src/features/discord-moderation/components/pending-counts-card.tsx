@@ -14,8 +14,9 @@ import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { Label } from "@/components/ui/label";
+import { formatShortDate } from "@/lib/datetime";
 import { usePendingCounts } from "../hooks";
 
 export function PendingCountsCard() {
@@ -44,16 +45,15 @@ export function PendingCountsCard() {
           >
             Filter by Date
           </Label>
-          <div className="relative">
-            <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-            <Input
-              id="pending-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="pl-9 w-44 h-9 rounded-xl text-sm"
-            />
-          </div>
+          <CustomDateTimePicker
+            id="pending-date"
+            hideTime
+            clearable
+            value={date}
+            // The API takes YYYY-MM-DD; the picker adds a time.
+            onChange={(value) => setDate(value.slice(0, 10))}
+            className="min-h-9 w-44 py-1 text-sm"
+          />
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" className="h-9 px-5" onClick={handleApply}>
@@ -73,7 +73,7 @@ export function PendingCountsCard() {
         {appliedDate && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
             <CalendarDays className="size-3" />
-            {appliedDate}
+            {formatShortDate(appliedDate)}
           </span>
         )}
       </div>
@@ -190,7 +190,7 @@ function PendingStatCard({
                   {value ?? 0}
                 </span>
                 <span
-                  className="mb-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                  className="mb-1 inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold"
                   style={s.badgeStyle}
                 >
                   pending

@@ -11,15 +11,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Calendar } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,6 +24,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateMeeting } from "../hooks";
 import {
@@ -172,11 +174,15 @@ export function CreateMeetingModal({
   const createMeeting = useCreateMeeting(circleId);
 
   // Recomputed each time the modal opens to reflect the current clock.
-  // Drives the native `min` attribute on the datetime-local input.
+  // Greys out past days in the date picker.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Recomputed each time the modal opens
-  const minMeetTime = useMemo(() => getMinDateTimeLocalValue(), [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const minMeetTime = useMemo(
+    () => new Date(getMinDateTimeLocalValue()),
+    [open], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -233,31 +239,31 @@ export function CreateMeetingModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-[700px]">
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="max-w-none gap-0 sm:max-w-xl">
         {/* ── Header ── */}
-        <DialogHeader className="shrink-0 px-8 pt-7 pb-5 border-b border-border/40">
-          <DialogTitle className="flex items-center gap-3.5 text-lg">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-              <Calendar className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <span className="block font-bold">Schedule a Meeting</span>
-              <span className="block text-xs font-normal text-muted-foreground">
-                Set up a time to collaborate with your circle
-              </span>
-            </div>
-          </DialogTitle>
-        </DialogHeader>
+        <SheetHeader className="shrink-0 flex-row items-center gap-3.5 border-b border-border px-6 py-5 pr-14">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+            <Calendar className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <SheetTitle className="text-lg font-bold">
+              Schedule a Meeting
+            </SheetTitle>
+            <SheetDescription className="text-xs">
+              Set up a time to collaborate with your circle
+            </SheetDescription>
+          </div>
+        </SheetHeader>
 
-        {/* ── Scrollable form body ── */}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col overflow-y-auto"
+          className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="px-8 py-6 space-y-6">
+          {/* ── Scrollable form body ── */}
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
             {/* Row 1: Title + Description */}
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label
                   htmlFor="title"
@@ -301,7 +307,7 @@ export function CreateMeetingModal({
             </div>
 
             {/* Row 2: Mode + Platform */}
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Meeting Mode
@@ -407,7 +413,7 @@ export function CreateMeetingModal({
             )}
 
             {/* Row 4: Date & Time + Duration */}
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label
                   htmlFor="meet_time"
@@ -415,12 +421,18 @@ export function CreateMeetingModal({
                 >
                   Date &amp; Time
                 </Label>
-                <Input
-                  id="meet_time"
-                  type="datetime-local"
-                  min={minMeetTime}
-                  {...register("meet_time")}
-                  className="rounded-xl border-border/40"
+                <Controller
+                  control={control}
+                  name="meet_time"
+                  render={({ field }) => (
+                    <CustomDateTimePicker
+                      id="meet_time"
+                      value={field.value}
+                      onChange={field.onChange}
+                      minDate={minMeetTime}
+                      aria-invalid={!!errors.meet_time}
+                    />
+                  )}
                 />
                 {errors.meet_time && (
                   <p className="text-xs font-medium text-destructive">
@@ -477,7 +489,7 @@ export function CreateMeetingModal({
 
               {isRecurring && (
                 <div className="space-y-3 pt-1">
-                  <div className="grid grid-cols-2 gap-5">
+                  <div className="grid gap-5 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Frequency
@@ -567,7 +579,7 @@ export function CreateMeetingModal({
           </div>
 
           {/* ── Footer ── */}
-          <div className="shrink-0 flex justify-end gap-3 px-8 py-5 border-t border-border/40 bg-muted/10">
+          <div className="flex shrink-0 justify-end gap-3 border-t border-border px-6 py-4">
             <Button
               type="button"
               variant="outline"
@@ -585,7 +597,7 @@ export function CreateMeetingModal({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

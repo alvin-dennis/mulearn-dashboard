@@ -97,7 +97,7 @@ import type {
 /** The signed-in user owns, co-administers or mentors no verified company. */
 export class NoCompanyAccessError extends Error {
   constructor() {
-    super("You're not part of a company on muLearn");
+    super("You're not part of a company on µLearn");
     this.name = "NoCompanyAccessError";
   }
 }

@@ -9,9 +9,12 @@
 
 "use client";
 
-import { Trophy } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
+import { QueryErrorState } from "@/components/ui/query-error-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import {
   IssueVCDialogListener,
   useAchievementProgress,
@@ -51,15 +54,24 @@ export function Achievements({
     data: earnedAchievements,
     isLoading: earnedLoading,
     isError: earnedError,
+    error: earnedFailure,
     refetch: refetchEarned,
   } = useUserAchievements(muid);
 
   // ── Only fetched for own profile ──────────────────────────────
-  const { data: eligibleAchievements, isLoading: eligibleLoading } =
-    useEligibleAchievements();
+  const {
+    data: eligibleAchievements,
+    isLoading: eligibleLoading,
+    error: eligibleFailure,
+    refetch: refetchEligible,
+  } = useEligibleAchievements();
 
-  const { data: progressAchievements, isLoading: progressLoading } =
-    useAchievementProgress();
+  const {
+    data: progressAchievements,
+    isLoading: progressLoading,
+    error: progressFailure,
+    refetch: refetchProgress,
+  } = useAchievementProgress();
 
   // Master list of all achievements for enriching icon/description
   const { data: allAchievements } = useAchievements();
@@ -104,23 +116,12 @@ export function Achievements({
   // ── Error state ───────────────────────────────────────────────
   if (earnedError) {
     return (
-      <div className="rounded-2xl bg-destructive/5 p-8 text-center shadow-sm border border-destructive/20">
-        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-destructive/10">
-          <Trophy className="h-10 w-10 text-destructive" />
-        </div>
-        <h3 className="text-lg font-semibold text-destructive">
-          Failed to load achievements
-        </h3>
-        <p className="mt-1 text-sm text-foreground/60 mb-4">
-          We couldn&apos;t fetch your achievements.
-        </p>
-        <button
-          type="button"
-          onClick={() => refetchEarned()}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Try Again
-        </button>
+      <div className="rounded-2xl border border-border bg-card">
+        <QueryErrorState
+          title="Couldn't load achievements"
+          error={earnedFailure}
+          onRetry={() => refetchEarned()}
+        />
       </div>
     );
   }
@@ -131,9 +132,26 @@ export function Achievements({
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl bg-card p-8 shadow-sm">
-        <div className="flex min-h-[200px] items-center justify-center">
-          <Spinner className="h-8 w-8" />
+      <div
+        role="status"
+        className="space-y-6 rounded-2xl border border-border bg-card p-4 sm:p-5"
+      >
+        <span className="sr-only">Loading achievements</span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Skeleton className="h-6 w-32" />
+          {isOwnProfile && <Skeleton className="h-10 w-64 rounded-full" />}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((card) => (
+            <div
+              key={card}
+              className="flex flex-col items-center gap-3 rounded-xl border border-border p-4"
+            >
+              <Skeleton className="size-24 rounded-full" />
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-3 w-full max-w-36" />
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -143,24 +161,22 @@ export function Achievements({
   if (!isOwnProfile) {
     if (!earnedAchievements || earnedAchievements.length === 0) {
       return (
-        <div className="rounded-2xl bg-card p-8 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-muted">
-            <Trophy className="h-10 w-10 text-muted-foreground" />
-          </div>
-          <h3 className="text-lg font-semibold text-foreground">
-            No Achievements Yet
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            This user hasn&apos;t earned any achievements yet.
-          </p>
+        <div className="rounded-2xl border border-border bg-card">
+          <StateDisplay
+            variant="no-tasks"
+            size="sm"
+            titleAs="h3"
+            title="No achievements yet"
+            description={`${userName} hasn't earned any achievements yet.`}
+          />
         </div>
       );
     }
 
     return (
-      <div className="rounded-2xl bg-card p-6 shadow-sm">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-base font-semibold text-foreground">
             Achievements ({earnedAchievements.length})
           </h3>
         </div>
@@ -192,15 +208,21 @@ export function Achievements({
     "in-progress": inProgressCount,
   };
 
+  const findTaskLink = (
+    <Button asChild variant="outline" size="sm">
+      <Link href="/dashboard/mujourney">Find a task</Link>
+    </Button>
+  );
+
   return (
     <>
       {/* VC dialog listener for claim flow */}
       <IssueVCDialogListener />
 
-      <div className="rounded-2xl bg-card p-6 shadow-sm space-y-6">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-6">
         {/* Tab bar */}
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-base font-semibold text-foreground">
             Achievements
           </h3>
 
@@ -209,6 +231,7 @@ export function Achievements({
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 ${
                   activeTab === tab.id
@@ -219,7 +242,7 @@ export function Achievements({
                 {tab.label}
                 {tabCounts[tab.id] > 0 && (
                   <span
-                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ${
+                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ${
                       activeTab === tab.id
                         ? "bg-on-brand/20 text-on-brand"
                         : "bg-muted-foreground/20 text-muted-foreground"
@@ -236,17 +259,14 @@ export function Achievements({
         {/* ── Earned Tab ─────────────────────────────────────── */}
         {activeTab === "earned" &&
           (earnedCount === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                <Trophy className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <p className="text-sm font-medium text-foreground">
-                No achievements earned yet
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Complete tasks to earn your first achievement!
-              </p>
-            </div>
+            <StateDisplay
+              variant="no-tasks"
+              size="sm"
+              titleAs="h3"
+              title="No achievements earned yet"
+              description="Complete tasks to earn your first one."
+              action={findTaskLink}
+            />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {earnedAchievements?.map((ua) => (
@@ -265,18 +285,21 @@ export function Achievements({
 
         {/* ── Eligible Tab ───────────────────────────────────── */}
         {activeTab === "eligible" &&
-          (eligibleCount === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                <Trophy className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <p className="text-sm font-medium text-foreground">
-                No achievements to claim right now
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Keep working on your tasks and check back later!
-              </p>
-            </div>
+          (eligibleFailure && !eligibleAchievements ? (
+            <QueryErrorState
+              title="Couldn't load eligible achievements"
+              error={eligibleFailure}
+              onRetry={() => refetchEligible()}
+            />
+          ) : eligibleCount === 0 ? (
+            <StateDisplay
+              variant="no-tasks"
+              size="sm"
+              titleAs="h3"
+              title="Nothing to claim right now"
+              description="Achievements you qualify for show up here, ready to claim."
+              action={findTaskLink}
+            />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {eligibleAchievements?.map((item) => (
@@ -292,18 +315,21 @@ export function Achievements({
 
         {/* ── In Progress Tab ────────────────────────────────── */}
         {activeTab === "in-progress" &&
-          (inProgressCount === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                <Trophy className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <p className="text-sm font-medium text-foreground">
-                No achievements in progress
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Start working on tasks to see your progress here!
-              </p>
-            </div>
+          (progressFailure && !progressAchievements ? (
+            <QueryErrorState
+              title="Couldn't load your progress"
+              error={progressFailure}
+              onRetry={() => refetchProgress()}
+            />
+          ) : inProgressCount === 0 ? (
+            <StateDisplay
+              variant="no-tasks"
+              size="sm"
+              titleAs="h3"
+              title="No achievements in progress"
+              description="Start a task and your progress shows up here."
+              action={findTaskLink}
+            />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {inProgressAchievements.map((item) => (

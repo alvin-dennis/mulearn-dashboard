@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,6 +28,7 @@ import {
   useVerifyCompanyMentor,
 } from "@/features/company-jobs/hooks/use-mentor-nominate";
 import { MentorGrantsSheet } from "@/features/mentor/admin/components/mentor-grants-sheet";
+import { formatShortDate } from "@/lib/datetime";
 import { NominateMentorModal } from "./nominate-mentor-modal";
 
 interface NominationLike {
@@ -47,35 +49,13 @@ export function MentorsPage() {
   const [rejectNote, setRejectNote] = useState("");
   const [grantsFor, setGrantsFor] = useState<NominationLike | null>(null);
 
-  const { data: nominations, isLoading, error } = useCompanyMentorNominations();
+  const {
+    data: nominations,
+    isLoading,
+    error,
+    refetch,
+  } = useCompanyMentorNominations();
   const verify = useVerifyCompanyMentor();
-
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <Skeleton className="h-8 w-48 mb-2" />
-            <Skeleton className="h-4 w-64" />
-          </div>
-          <Skeleton className="h-10 w-32" />
-        </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex h-48 items-center justify-center rounded-xl border border-destructive bg-destructive/10 text-destructive">
-        Failed to load mentor nominations.
-      </div>
-    );
-  }
 
   const mentorsList = (nominations || []) as NominationLike[];
 
@@ -87,7 +67,7 @@ export function MentorsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div data-tour-id="page:company-mentors:header">
+        <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Company Mentors
           </h1>
@@ -98,14 +78,25 @@ export function MentorsPage() {
         <Button
           className="shrink-0 gap-2"
           onClick={() => setIsNominateModalOpen(true)}
-          data-tour-id="page:company-mentors:nominate"
         >
           <Plus className="h-4 w-4" />
           Nominate Mentor
         </Button>
       </div>
 
-      {mentorsList.length === 0 ? (
+      {isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
+      ) : error ? (
+        <QueryErrorState
+          title="We couldn't load your mentors"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      ) : mentorsList.length === 0 ? (
         <StateDisplay
           variant="no-results"
           className="rounded-2xl border border-dashed"
@@ -113,10 +104,7 @@ export function MentorsPage() {
           description='Click "Nominate Mentor" to suggest a user from your organization.'
         />
       ) : (
-        <div
-          className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-          data-tour-id="page:company-mentors:list"
-        >
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {mentorsList.map((mentor) => (
             <Card key={mentor.id} className="flex flex-col h-full">
               <CardHeader className="pb-3">
@@ -167,8 +155,7 @@ export function MentorsPage() {
                   </Badge>
                   {mentor.verified_at && (
                     <span className="text-xs text-muted-foreground ml-auto">
-                      Verified:{" "}
-                      {new Date(mentor.verified_at).toLocaleDateString()}
+                      Verified: {formatShortDate(mentor.verified_at)}
                     </span>
                   )}
                 </div>

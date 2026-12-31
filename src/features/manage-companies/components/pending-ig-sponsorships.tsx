@@ -91,8 +91,8 @@ export function PendingIgSponsorships() {
           if (!open) setRejecting(null);
         }}
         variant="destructive"
-        title="Reject this sponsorship?"
-        description={`${rejecting?.company_name ?? "The company"} won't be shown as the sponsor of ${rejecting?.ig_name ?? "this interest group"}.`}
+        title={`Reject ${rejecting?.company_name ?? "this company"} as a sponsor?`}
+        description={`They won't be shown as the sponsor of ${rejecting?.ig_name ?? "this interest group"}.`}
         confirmLabel="Reject"
         isPending={review.isPending}
         onConfirm={() => {

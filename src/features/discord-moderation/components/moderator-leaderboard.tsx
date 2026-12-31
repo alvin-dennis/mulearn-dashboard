@@ -21,7 +21,7 @@ import type { LeaderboardOption, ModeratorLeaderboardItem } from "../schemas";
 const COLUMN_ORDER = [
   { column: "name", Label: "Name", isSortable: false, width: "w-[30%]" },
   { column: "count", Label: "Task Count", isSortable: false, width: "w-[30%]" },
-  { column: "muid", Label: "Muid", isSortable: false, width: "w-[30%]" },
+  { column: "muid", Label: "muid", isSortable: false, width: "w-[30%]" },
 ];
 
 /** Custom thead so we can centre all columns uniformly. */
@@ -31,10 +31,10 @@ function LeaderboardTHead() {
   return (
     <thead>
       <tr>
-        <th className={`${thBase} text-center w-[10%]`}>Sl.no</th>
+        <th className={`${thBase} text-center w-[10%]`}>#</th>
         <th className={`${thBase} text-left w-[30%]`}>Name</th>
         <th className={`${thBase} text-center w-[30%]`}>Task Count</th>
-        <th className={`${thBase} text-left w-[30%]`}>Muid</th>
+        <th className={`${thBase} text-left w-[30%]`}>muid</th>
       </tr>
     </thead>
   );
@@ -71,6 +71,11 @@ export function ModeratorLeaderboard({ option }: ModeratorLeaderboardProps) {
       isLoading={isLoading}
       error={error}
       onRetry={() => refetch()}
+      emptyMessage={
+        option === "peer"
+          ? "No peer has reviewed a task yet."
+          : "No appraiser has reviewed a task yet."
+      }
       page={currentPage}
       perPage={perPage}
       columnOrder={COLUMN_ORDER}
@@ -89,12 +94,7 @@ export function ModeratorLeaderboard({ option }: ModeratorLeaderboardProps) {
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
-            handleNextClick={() =>
-              setCurrentPage((p) => Math.min(p + 1, totalPages))
-            }
-            handlePreviousClick={() =>
-              setCurrentPage((p) => Math.max(p - 1, 1))
-            }
+            onPageChange={setCurrentPage}
             perPage={perPage}
             totalCount={totalCount}
           />

@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatShortDate } from "@/lib/datetime";
 import {
   useDeleteRoleVerification,
   useVerifyRole,
@@ -73,14 +74,8 @@ const renderRoleProfileValue = (key: string, value: unknown) => {
     typeof value === "string" &&
     (key.endsWith("_at") || key.endsWith("_date"))
   ) {
-    try {
-      const date = new Date(value);
-      if (!Number.isNaN(date.getTime())) {
-        return date.toLocaleString();
-      }
-    } catch {
-      // fallback to plain string
-    }
+    // Anything unparseable falls through to the plain string below.
+    if (!Number.isNaN(new Date(value).getTime())) return formatShortDate(value);
   }
 
   // Fallback to stringifying objects/arrays just in case, otherwise toString
@@ -185,7 +180,7 @@ export function RoleVerificationActions({
                 </div>
                 <div>
                   <h4 className="text-sm font-medium text-muted-foreground mb-1">
-                    MuID
+                    muid
                   </h4>
                   <p className="text-sm font-medium break-all">{item.muid}</p>
                 </div>
@@ -216,9 +211,7 @@ export function RoleVerificationActions({
                     Joined Date
                   </h4>
                   <p className="text-sm font-medium break-words">
-                    {item.joined
-                      ? new Date(item.joined).toLocaleDateString()
-                      : "N/A"}
+                    {item.joined ? formatShortDate(item.joined) : "N/A"}
                   </p>
                 </div>
                 <div>
@@ -234,7 +227,7 @@ export function RoleVerificationActions({
                     DOB
                   </h4>
                   <p className="text-sm font-medium break-words">
-                    {item.dob || "N/A"}
+                    {item.dob ? formatShortDate(item.dob) : "N/A"}
                   </p>
                 </div>
               </div>
@@ -442,8 +435,8 @@ export function RoleVerificationActions({
         open={isApproveModalOpen}
         onOpenChange={setIsApproveModalOpen}
         variant="success"
-        title="Approve Role Request"
-        description={`Approve ${item.full_name}'s request for the ${item.role_title} role?`}
+        title={`Approve ${item.full_name}?`}
+        description={`They get the ${item.role_title} role right away.`}
         onConfirm={confirmApprove}
         isPending={isVerifying}
         confirmLabel="Approve"
@@ -452,11 +445,12 @@ export function RoleVerificationActions({
       <ConfirmDialog
         open={isRejectModalOpen}
         onOpenChange={setIsRejectModalOpen}
-        title="Reject Role Request"
-        description={`Are you sure you want to reject and delete the role request for ${item.full_name}?`}
+        variant="destructive"
+        title={`Reject ${item.full_name}?`}
+        description={`Their request for the ${item.role_title} role is deleted. This can't be undone.`}
         onConfirm={confirmDelete}
         isPending={isDeleting}
-        confirmLabel="Reject & Delete"
+        confirmLabel="Reject and delete"
       />
     </>
   );

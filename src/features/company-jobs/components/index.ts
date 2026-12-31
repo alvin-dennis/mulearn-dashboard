@@ -1,7 +1,7 @@
 export { CompanyAdminsPageClient } from "./admin/company-admins-client";
 export { ApplicantRow } from "./applicant-row";
 export { ApplicantsSection } from "./applicants-section";
-export { ApplicationRow } from "./application-row";
+export { ApplicationsTable } from "./application-row";
 export { ApplicationStatusBadge } from "./application-status-badge";
 export { ApplyJobDialog } from "./apply-job-dialog";
 export { CompanyCollaborationsPageClient } from "./collaborations/company-collaborations-client";
@@ -9,7 +9,7 @@ export { CompanyStatusGuard } from "./company-status-guard";
 export { CompanyFeedbackPageClient } from "./feedback/company-feedback-client";
 export { JobCard } from "./job-card";
 export { JobDeleteDialog } from "./job-delete-dialog";
-export { JobDetailModal } from "./job-detail-modal";
+export { JobDetailModal, JobDetailPanel } from "./job-detail-modal";
 export { JobDetailSkeleton } from "./job-detail-skeleton";
 export { JobDetailView } from "./job-detail-view";
 export { JobStepper } from "./job-stepper";

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
+import { formatShortDate } from "@/lib/datetime";
 import {
   useMentorGrants,
   useRevokeMentorGrant,
@@ -27,18 +28,6 @@ const SCOPE_LABELS: Record<string, string> = {
   COMPANY_MENTOR: "Company",
   CAMPUS_MENTOR: "Campus",
 };
-
-function formatDate(value?: string | null): string | null {
-  if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? null
-    : d.toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-}
 
 interface MentorGrantsSheetProps {
   mentorId: string;
@@ -86,8 +75,7 @@ export function MentorGrantsSheet({
     if (scopeName(grant) !== label) parts.push(label);
     if (grant.granted_by_name)
       parts.push(`granted by ${grant.granted_by_name}`);
-    const when = formatDate(grant.granted_at);
-    if (when) parts.push(when);
+    if (grant.granted_at) parts.push(formatShortDate(grant.granted_at));
     return parts.join(" · ");
   }
 
@@ -155,9 +143,10 @@ export function MentorGrantsSheet({
           onOpenChange={(o) => !o && setConfirmGrant(null)}
           title={
             confirmGrant
-              ? `Revoke "${scopeName(confirmGrant)}"?`
+              ? `Revoke ${scopeName(confirmGrant)} from ${mentorName}?`
               : "Revoke this scope?"
           }
+          variant="warning"
           description={`Removes only this scope's authority. ${mentorName}'s profile, employment and other scopes stay intact.`}
           confirmLabel="Revoke scope"
           isPending={revoke.isPending}

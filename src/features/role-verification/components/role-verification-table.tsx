@@ -23,7 +23,7 @@ import { RoleVerificationActions } from "./role-verification-actions";
 // features/role-verification/lib/sort-contract.test.ts.
 export const ROLE_REQUEST_COLUMNS = [
   { column: "full_name", Label: "Full Name", isSortable: true },
-  { column: "muid", Label: "MuID", isSortable: true },
+  { column: "muid", Label: "muid", isSortable: true },
   { column: "email", Label: "Email", isSortable: true },
   { column: "mobile", Label: "Mobile", isSortable: true },
   { column: "created_at", Label: "Requested", isSortable: true },
@@ -81,18 +81,9 @@ export function RoleVerificationTable({
           setSearch(text);
           setPage(1);
         }}
-        onPerPageNumber={(n) => {
-          setPerPage(n);
-          setPage(1);
-        }}
-        CSV={csvPath}
         onCsvDownload={downloadCsv}
         isCsvDownloading={isCsvDownloading}
-        perPage={perPage}
-        perPageOptions={[10, 25, 50, 100]}
-        searchPlaceholder="Search name, email, MuID or mobile…"
-        searchSize="sm"
-        searchPosition="right"
+        searchPlaceholder="Search name, email, muid or mobile…"
       />
 
       <Table
@@ -132,6 +123,7 @@ export function RoleVerificationTable({
           columnOrder={ROLE_REQUEST_COLUMNS}
           onIconClick={handleSort}
           action={true}
+          sort={sort}
         />
 
         <div>
@@ -139,11 +131,13 @@ export function RoleVerificationTable({
             <Pagination
               currentPage={page}
               totalPages={pagination.totalPages}
-              handleNextClick={() =>
-                setPage((p) => Math.min(p + 1, pagination.totalPages))
-              }
-              handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
+              onPageChange={setPage}
               perPage={perPage}
+              perPageOptions={[10, 25, 50, 100]}
+              onPerPageChange={(n) => {
+                setPerPage(n);
+                setPage(1);
+              }}
               totalCount={pagination.count}
             />
           )}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MentorApprovalGate } from "@/features/mentor/components/mentor-approval-gate";
 import { TaskRequestsPage } from "@/features/mentor/task-requests/components/task-requests-page";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function MentorTaskRequestsRoute() {
-  return <TaskRequestsPage />;
+  return (
+    <MentorApprovalGate>
+      <TaskRequestsPage />
+    </MentorApprovalGate>
+  );
 }

@@ -1,22 +1,22 @@
 "use client";
 
-import { format } from "date-fns";
 import { useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
 import Table from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
+import { formatShortDate, formatTime } from "@/lib/datetime";
 import { formatSessionType } from "@/lib/enum-casing";
 import { useMyRequests } from "../hooks/use-student-requests";
 
 function getStatusColor(status: string) {
   switch (status) {
     case "REQUESTED":
-      return "secondary";
+      return "warning";
     case "APPROVED":
     case "SCHEDULED":
-      return "default";
+      return "success";
     case "REJECTED":
       return "destructive";
     default:
@@ -49,32 +49,24 @@ export function MyRequestsList() {
     perPage: 10,
   });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        {[...Array(3)].map((_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: Static skeleton list
-          <Skeleton key={i} className="h-16 w-full" />
-        ))}
-      </div>
-    );
-  }
-
   const requests = data?.data ?? [];
   const totalPages = data?.totalPages ?? 1;
   const totalCount = data?.totalCount;
 
-  if (requests.length === 0 && !error) {
+  if (requests.length === 0 && !error && !isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground border rounded-lg bg-muted/20">
-        <p>You haven't requested any sessions yet.</p>
-      </div>
+      <StateDisplay
+        variant="no-results"
+        title="No requests yet"
+        description="Sessions you ask a mentor for will show up here."
+      />
     );
   }
 
   return (
     <Table
       rows={requests.map((r) => ({ id: r.id }))}
+      isLoading={isLoading}
       error={error}
       onRetry={() => refetch()}
       page={page}
@@ -115,11 +107,9 @@ export function MyRequestsList() {
         if (column === "proposed_time") {
           return (
             <div>
-              <div className="text-sm">
-                {format(new Date(req.starts_at), "MMM d, yyyy h:mm a")}
-              </div>
+              <div className="text-sm">{formatShortDate(req.starts_at)}</div>
               <div className="text-xs text-muted-foreground">
-                to {format(new Date(req.ends_at), "h:mm a")}
+                {formatTime(req.starts_at)} – {formatTime(req.ends_at)}
               </div>
             </div>
           );
@@ -128,7 +118,7 @@ export function MyRequestsList() {
           return (
             <div>
               <Badge variant={getStatusColor(req.status ?? "Pending")}>
-                {req.status}
+                {formatMode(req.status?.replace(/_/g, " "))}
               </Badge>
               {req.status === "REJECTED" && (
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -151,8 +141,7 @@ export function MyRequestsList() {
         <Pagination
           currentPage={page}
           totalPages={totalPages}
-          handleNextClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-          handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
+          onPageChange={setPage}
           perPage={10}
           totalCount={totalCount}
         />

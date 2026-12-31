@@ -23,6 +23,7 @@ import {
   useIsInternAdmin,
 } from "@/features/intern";
 import { useDebounce } from "@/hooks/use-debounce";
+import { formatShortDate } from "@/lib/datetime";
 import { AppraisalFlags } from "./appraisal-flags";
 import { AppraiseDialog } from "./appraise-dialog";
 import { PeriodFilter, type TPeriod } from "./period-filter";
@@ -107,6 +108,12 @@ export function AppraisalList({ status }: { status: "PENDING" | "APPROVED" }) {
     }));
     setPage(1);
   };
+
+  const sortColumn = Object.keys(SORTABLE).find(
+    (column) => SORTABLE[column] === sort?.by,
+  );
+  const hasFilters =
+    !!search || teamId !== "ALL" || Object.values(period).some(Boolean);
 
   const handleBulkApprove = () => {
     bulkMutation.mutate([...selected.keys()], {
@@ -207,11 +214,7 @@ export function AppraisalList({ status }: { status: "PENDING" | "APPROVED" }) {
         const task = toTask(row);
         return (
           <div className="whitespace-nowrap text-xs">
-            <p>
-              {task.submitted_at
-                ? new Date(task.submitted_at).toLocaleDateString()
-                : "—"}
-            </p>
+            <p>{formatShortDate(task.submitted_at)}</p>
             {task.days_waiting !== null && (
               <p className="text-muted-foreground">
                 {task.days_waiting} {task.days_waiting === 1 ? "day" : "days"}{" "}
@@ -246,7 +249,7 @@ export function AppraisalList({ status }: { status: "PENDING" | "APPROVED" }) {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/50" />
           <Input
             aria-label="Search tasks"
-            placeholder="Search task, intern, MUID or team..."
+            placeholder="Search task, intern, muid or team..."
             value={searchText}
             onChange={(e) => {
               setSearchText(e.target.value);
@@ -322,7 +325,7 @@ export function AppraisalList({ status }: { status: "PENDING" | "APPROVED" }) {
 
       {isError && !data ? (
         <QueryErrorState
-          title="Could not load the tasks."
+          title="We couldn't load these tasks"
           error={error}
           onRetry={() => (page === 1 ? refetch() : setPage(1))}
         />
@@ -330,6 +333,13 @@ export function AppraisalList({ status }: { status: "PENDING" | "APPROVED" }) {
         <Table
           rows={tasks as unknown as Data[]}
           isLoading={isLoading}
+          emptyMessage={
+            hasFilters
+              ? "No tasks match these filters."
+              : isQueue
+                ? "Nothing to appraise. Tasks show up here once a lead verifies them."
+                : "No tasks have been appraised yet."
+          }
           page={page}
           perPage={PER_PAGE}
           columnOrder={columnOrder}
@@ -347,15 +357,21 @@ export function AppraisalList({ status }: { status: "PENDING" | "APPROVED" }) {
             );
           }}
         >
-          <THead columnOrder={columnOrder} onIconClick={handleSort} action />
+          <THead
+            columnOrder={columnOrder}
+            onIconClick={handleSort}
+            action
+            sort={
+              sortColumn && `${sort?.order === "desc" ? "-" : ""}${sortColumn}`
+            }
+          />
           <Pagination
             currentPage={page}
             totalPages={totalPages}
             perPage={PER_PAGE}
             totalCount={data?.pagination.count}
             disabled={isPlaceholderData}
-            handlePreviousClick={() => setPage((p) => p - 1)}
-            handleNextClick={() => setPage((p) => p + 1)}
+            onPageChange={setPage}
           />
           <Blank />
         </Table>

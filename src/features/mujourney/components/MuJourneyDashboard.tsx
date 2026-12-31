@@ -5,139 +5,188 @@
  *
  * 📍 src/features/mujourney/components/MuJourneyDashboard.tsx
  *
- * Orchestrates the three journey tabs using the redesigned unified task list API.
- * IG pill selection triggers a full refetch of the task list with ?ig_id=<uuid>,
- * which replaces the become_expert section with only that IG's tasks.
+ * Orchestrates the three journey tabs using the unified task list API.
+ * Picking an interest group refetches the list with ?ig_id=<uuid>, which
+ * replaces the become_expert section with only that group's tasks.
  */
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { authStore } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { useInterestGroups } from "../hooks/useInterestGroups";
 import { useTaskList } from "../hooks/useTaskList";
-import { BecomeExpertTab } from "./BecomeExpertTab";
-import { EventsTab } from "./EventsTab";
+import { useUserLevelFeed } from "../hooks/useUserLevelFeed";
 import { JourneyHeader } from "./JourneyHeader";
-import { JourneyTabs } from "./JourneyTabs";
-import { StartLearningTab } from "./StartLearningTab";
+import { JourneyTaskBrowser } from "./JourneyTaskBrowser";
 
-// ─── Component ───────────────────────────────────────────────────────────────
+const SIGN_IN_TITLE = "Sign in to see these tasks";
 
 export function MuJourneyDashboard() {
-  const [activeTab, setActiveTab] = useState("start-learning");
-  const [filter, setFilter] = useState("all");
   const [selectedIG, setSelectedIG] = useState<string | null>(null);
+  // Set after mount, so the first render matches the server's.
+  const [isVisitor, setIsVisitor] = useState(false);
 
-  // ── Unified task list query ─────────────────────────────────────────────
-  const {
-    data: taskListData,
-    isLoading: taskListLoading,
-    error: taskListError,
-    isFetching: taskListFetching,
-  } = useTaskList({
-    igId: selectedIG ?? undefined,
-  });
+  useEffect(() => {
+    setIsVisitor(!authStore.isAuthenticated());
+  }, []);
 
-  // ── Interest Groups query (for pill labels + edit modal) ────────────────
-  const { data: igData, isLoading: igLoading } = useInterestGroups();
+  const taskList = useTaskList({ igId: selectedIG ?? undefined });
+  const { data: igData } = useInterestGroups();
+  const needsInterestGroup = igData?.response?.aois?.length === 0;
+  const { data: levelFeed } = useUserLevelFeed();
 
-  // ── Extract sections from the API response ──────────────────────────────
-  const startJourneyTasks = taskListData?.response?.start_journey ?? [];
-  const becomeExpertTasks = taskListData?.response?.become_expert ?? [];
-  const eventsTasks = taskListData?.response?.events ?? [];
-
+  const sections = taskList.data?.response;
   const interestGroups = igData?.response?.aois ?? [];
 
-  // ── IG pill toggle handler ──────────────────────────────────────────────
-  const handleIGToggle = (igId: string) => {
-    const newIG = selectedIG === igId ? null : igId;
-    setSelectedIG(newIG);
+  const signInAction = (
+    <Button asChild variant="outline" size="sm">
+      <Link href="/login">Sign in</Link>
+    </Button>
+  );
+
+  const browserProps = {
+    error: taskList.error,
+    onRetry: () => taskList.refetch(),
+    showStatus: !isVisitor,
   };
 
-  // ── Tabs ────────────────────────────────────────────────────────────────
-  const tabs = [
-    { id: "start-learning", label: "Start Journey" },
-    { id: "become-expert", label: "Become Expert" },
-    { id: "events", label: "Events" },
-  ];
-
-  const isLoading = taskListLoading;
-  const isBgFetching = !taskListLoading && taskListFetching;
-
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <JourneyHeader
-        title="µJourney"
-        subtitle="Your Learning Path — Complete tasks, earn karma, level up"
-      />
-
-      {/* Tab navigation + Filter dropdown */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <JourneyTabs
-          tabs={tabs}
-          defaultTab="start-learning"
-          onTabChange={(tab) => {
-            setActiveTab(tab);
-            setFilter("all");
-          }}
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <JourneyHeader
+          title="µJourney"
+          subtitle="Your Learning Path. Complete tasks, earn karma, level up."
         />
+        {isVisitor && (
+          <Button asChild className="shrink-0 self-start">
+            <Link href="/register">Sign up to track your progress</Link>
+          </Button>
+        )}
+      </div>
 
-        {/* Filter by: dropdown — shown for Start Journey & Become Expert */}
-        {(activeTab === "start-learning" || activeTab === "become-expert") && (
-          <div className="flex items-center gap-3">
-            <span className="text-base font-medium text-foreground">
-              Filter by:
-            </span>
-            <select
-              data-tour-id="page:mujourney:filter"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              className="px-5 py-2.5 border border-border rounded-lg bg-card text-base font-medium text-card-foreground cursor-pointer hover:border-ring transition-colors [&>option]:cursor-pointer outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option value="all">All</option>
-              <option value="completed">Completed</option>
-              <option value="incomplete">Incomplete</option>
-            </select>
+      <Tabs defaultValue="start-learning" className="gap-5">
+        <TabsList>
+          <TabsTrigger value="start-learning">Start Journey</TabsTrigger>
+          <TabsTrigger value="become-expert">Become Expert</TabsTrigger>
+          <TabsTrigger value="events">Events</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="start-learning">
+          <JourneyTaskBrowser
+            {...browserProps}
+            tasks={sections?.start_journey ?? []}
+            isLoading={taskList.isLoading}
+            showLevelMap
+            userLevel={levelFeed?.level_order}
+            emptyTitle="No starter tasks right now"
+            emptyDescription="Tasks for each level are listed here once they're published."
+          />
+        </TabsContent>
+
+        <TabsContent value="become-expert" className="space-y-5">
+          <div>
+            <h2 className="text-lg font-bold">Advanced Interest Group Tasks</h2>
+            <p className="text-sm text-muted-foreground">
+              Complete specialized tasks in your interest groups
+            </p>
           </div>
-        )}
-      </div>
 
-      {/* Tab Content */}
-      <div
-        data-tour-id="page:mujourney:content"
-        className="mt-8 relative min-h-[400px]"
-      >
-        {activeTab === "start-learning" && (
-          <StartLearningTab
-            filter={filter}
-            tasks={startJourneyTasks}
-            isLoading={isLoading}
-            isFetching={isBgFetching}
-            error={taskListError}
-          />
-        )}
+          {interestGroups.length > 0 && (
+            <fieldset className="flex flex-wrap gap-2">
+              <legend className="sr-only">Filter by interest group</legend>
+              {[{ id: null, name: "All groups" }, ...interestGroups].map(
+                (ig) => {
+                  const isActive = selectedIG === ig.id;
+                  return (
+                    <button
+                      key={ig.id ?? "all"}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setSelectedIG(ig.id)}
+                      className={cn(
+                        "cursor-pointer rounded-full border px-4 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isActive
+                          ? "border-brand-blue bg-brand-blue text-on-brand"
+                          : "border-border hover:border-brand-blue hover:text-brand-blue",
+                      )}
+                    >
+                      {ig.name}
+                    </button>
+                  );
+                },
+              )}
+            </fieldset>
+          )}
 
-        {activeTab === "become-expert" && (
-          <BecomeExpertTab
-            filter={filter}
-            tasks={becomeExpertTasks}
-            isLoading={isLoading}
-            error={taskListError}
-            selectedIG={selectedIG}
-            interestGroups={interestGroups}
-            igLoading={igLoading}
-            onIGToggle={handleIGToggle}
+          <JourneyTaskBrowser
+            {...browserProps}
+            key={selectedIG ?? "all"}
+            tasks={sections?.become_expert ?? []}
+            isLoading={taskList.isLoading || taskList.isPlaceholderData}
+            emptyTitle={isVisitor ? SIGN_IN_TITLE : "No expert tasks yet"}
+            emptyDescription={
+              isVisitor
+                ? "Expert tasks depend on the interest groups you join."
+                : needsInterestGroup
+                  ? "You haven't joined any interest groups yet. Join one to see its tasks."
+                  : selectedIG
+                    ? "This interest group has no expert tasks right now."
+                    : "Your interest groups have no expert tasks right now."
+            }
+            emptyAction={
+              isVisitor ? (
+                signInAction
+              ) : needsInterestGroup ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/dashboard/profile">
+                    Choose groups on your profile
+                  </Link>
+                </Button>
+              ) : selectedIG ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedIG(null)}
+                >
+                  Show all groups
+                </Button>
+              ) : undefined
+            }
           />
-        )}
+        </TabsContent>
 
-        {activeTab === "events" && (
-          <EventsTab
-            tasks={eventsTasks}
-            isLoading={isLoading}
-            isFetching={isBgFetching}
-            error={taskListError}
+        <TabsContent value="events" className="space-y-5">
+          <div>
+            <h2 className="text-lg font-bold">Event Tasks</h2>
+            <p className="text-sm text-muted-foreground">
+              Earn karma by completing tasks from µLearn events
+            </p>
+          </div>
+          <JourneyTaskBrowser
+            {...browserProps}
+            tasks={sections?.events ?? []}
+            isLoading={taskList.isLoading}
+            emptyTitle={isVisitor ? SIGN_IN_TITLE : "No event tasks right now"}
+            emptyDescription={
+              isVisitor
+                ? "Event tasks are for signed-in members."
+                : "Tasks show up here when an event sets them."
+            }
+            emptyAction={
+              isVisitor ? (
+                signInAction
+              ) : (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/dashboard/events">See events</Link>
+                </Button>
+              )
+            }
           />
-        )}
-      </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

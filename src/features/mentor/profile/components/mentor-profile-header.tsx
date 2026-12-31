@@ -118,7 +118,7 @@ export function MentorProfileHeader({
 
   const handleCopyMuid = () => {
     navigator.clipboard.writeText(userProfile.muid);
-    toast.success("MUID copied to clipboard");
+    toast.success("muid copied");
   };
 
   return (
@@ -192,7 +192,7 @@ export function MentorProfileHeader({
               {userProfile.full_name}
             </h1>
 
-            {/* MUID copy button */}
+            {/* muid copy button */}
             <button
               type="button"
               onClick={handleCopyMuid}
@@ -220,7 +220,7 @@ export function MentorProfileHeader({
                 return (
                   <span
                     key={scopeType}
-                    className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 backdrop-blur-sm sm:text-xs ${cfg.color}`}
+                    className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 backdrop-blur-sm ${cfg.color}`}
                   >
                     <ScopeIcon className="h-3 w-3" />
                     {cfg.label}
@@ -230,12 +230,12 @@ export function MentorProfileHeader({
 
               {/* Verified / Pending */}
               {isVerified ? (
-                <span className="flex items-center gap-1 rounded-full bg-success/20 px-2 py-0.5 text-[10px] font-medium text-on-overlay ring-1 ring-success/30 backdrop-blur-sm sm:text-xs">
+                <span className="flex items-center gap-1 rounded-full bg-success/20 px-2 py-0.5 text-xs font-medium text-on-overlay ring-1 ring-success/30 backdrop-blur-sm">
                   <CheckCircle2 className="h-3 w-3" />
                   Verified
                 </span>
               ) : (
-                <span className="flex items-center gap-1 rounded-full bg-warning/20 px-2 py-0.5 text-[10px] font-medium text-on-overlay ring-1 ring-warning/30 backdrop-blur-sm sm:text-xs">
+                <span className="flex items-center gap-1 rounded-full bg-warning/20 px-2 py-0.5 text-xs font-medium text-on-overlay ring-1 ring-warning/30 backdrop-blur-sm">
                   <Clock className="h-3 w-3" />
                   Pending
                 </span>
@@ -243,7 +243,7 @@ export function MentorProfileHeader({
 
               {/* Mentor since */}
               {mentorSince && (
-                <span className="text-[10px] text-on-overlay drop-shadow sm:text-xs">
+                <span className="text-xs text-on-overlay drop-shadow">
                   Mentor since {mentorSince}
                 </span>
               )}

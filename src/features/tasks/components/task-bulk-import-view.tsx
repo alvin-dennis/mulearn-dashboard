@@ -1,9 +1,9 @@
 "use client";
 
 import { AlertCircle, CheckCircle2, Download } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileUpload } from "@/components/ui/file-upload";
@@ -21,7 +21,6 @@ type ImportResult = {
 };
 
 export default function TaskBulkImportView() {
-  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
 
@@ -47,11 +46,12 @@ export default function TaskBulkImportView() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      <BackLink href="/dashboard/management/tasks">Tasks</BackLink>
       <Card className="border-0 bg-transparent shadow-none rounded-none">
         <CardHeader className="px-0 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-2xl font-bold text-foreground">
-              Bulk Import Tasks
+            <CardTitle asChild className="text-2xl font-bold text-foreground">
+              <h1>Bulk Import Tasks</h1>
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
               Upload an Excel (.xlsx) file to create multiple tasks in bulk
@@ -82,13 +82,6 @@ export default function TaskBulkImportView() {
           </div>
 
           <div className="flex justify-end gap-3">
-            <Button
-              variant="outline"
-              onClick={() => router.push("/dashboard/management/tasks")}
-              disabled={importMutation.isPending}
-            >
-              Back to Tasks
-            </Button>
             <Button
               onClick={handleUpload}
               disabled={!file || importMutation.isPending}
@@ -165,7 +158,7 @@ export default function TaskBulkImportView() {
                               ))}
                             </ul>
                           </td>
-                          <td className="px-4 py-3 text-xs font-mono max-w-xs truncate text-muted-foreground">
+                          <td className="px-4 py-3 text-xs max-w-xs truncate text-muted-foreground">
                             {JSON.stringify(failure.data)}
                           </td>
                         </tr>

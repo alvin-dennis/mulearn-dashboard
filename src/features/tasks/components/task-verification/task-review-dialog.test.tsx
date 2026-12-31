@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { reviewTask, hasRoleMock } = vi.hoisted(() => ({
   reviewTask: vi.fn(),
@@ -43,6 +43,9 @@ describe("TaskReviewDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     hasRoleMock.mockReturnValue(false);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("needs a reason, then sends request_changes with it", async () => {
@@ -184,6 +187,7 @@ describe("TaskReviewDialog", () => {
   });
 
   it("preserves a replacement bonus deadline if clear is checked then unchecked", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T18:30") });
     hasRoleMock.mockReturnValue(true);
     reviewTask.mockResolvedValue(undefined);
 
@@ -198,18 +202,22 @@ describe("TaskReviewDialog", () => {
     );
 
     fireEvent.click(screen.getByText(/Task Settings \(Admin only/i));
-    const deadlineInput = screen.getByLabelText(
-      "Bonus Deadline (optional)",
-    ) as HTMLInputElement;
-    fireEvent.change(deadlineInput, { target: { value: "2026-12-31T18:30" } });
+    const deadline = screen.getByLabelText("Bonus Deadline (optional)");
+    fireEvent.click(deadline);
+    // "Today" picks the current minute, which the fake clock pins.
+    fireEvent.click(await screen.findByRole("button", { name: "Today" }));
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(deadline).toHaveTextContent("31 Dec 2026");
+    expect(deadline).toHaveTextContent("6:30");
 
     const clearCheckbox = screen.getByLabelText("Clear existing deadline");
     fireEvent.click(clearCheckbox);
-    expect(deadlineInput).toBeDisabled();
+    expect(deadline).toBeDisabled();
 
     fireEvent.click(clearCheckbox);
-    expect(deadlineInput).not.toBeDisabled();
-    expect(deadlineInput.value).toBe("2026-12-31T18:30");
+    expect(deadline).not.toBeDisabled();
+    expect(deadline).toHaveTextContent("31 Dec 2026");
+    expect(deadline).toHaveTextContent("6:30");
 
     fireEvent.click(screen.getByRole("button", { name: "Approve & Publish" }));
     await waitFor(() =>

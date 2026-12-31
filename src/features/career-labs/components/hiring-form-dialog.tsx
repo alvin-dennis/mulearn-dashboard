@@ -4,14 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import {
   Form,
   FormControl,
@@ -21,6 +14,14 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateHiring, useUpdateHiring } from "../hooks";
 import {
@@ -100,24 +101,24 @@ export function HiringFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-3xl border border-border bg-card">
-        <DialogHeader>
-          <DialogTitle>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg">
             {isEdit ? "Edit Hiring Posting" : "Create Hiring Posting"}
-          </DialogTitle>
-          <DialogDescription>
+          </SheetTitle>
+          <SheetDescription>
             {isEdit
               ? "Update the details for this hiring posting."
               : "Fill in the details for the new hiring posting."}
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
         <Form {...form}>
           <form
             id="hiring-form"
             onSubmit={form.handleSubmit(onSubmit)}
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            className="grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-4 overflow-y-auto px-6 py-4 sm:grid-cols-2"
           >
             <FormField
               control={form.control}
@@ -194,7 +195,11 @@ export function HiringFormDialog({
                 <FormItem>
                   <FormLabel>Posted Date</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <CustomDateTimePicker
+                      hideTime
+                      value={field.value}
+                      onChange={(value) => field.onChange(value.slice(0, 10))}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -207,7 +212,11 @@ export function HiringFormDialog({
                 <FormItem>
                   <FormLabel>Last Date</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <CustomDateTimePicker
+                      hideTime
+                      value={field.value}
+                      onChange={(value) => field.onChange(value.slice(0, 10))}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -296,7 +305,7 @@ export function HiringFormDialog({
           </form>
         </Form>
 
-        <DialogFooter className="gap-3 pt-2">
+        <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t border-border px-6 py-4">
           <Button
             type="button"
             variant="outline"
@@ -316,8 +325,8 @@ export function HiringFormDialog({
           >
             {isPending ? "Saving…" : isEdit ? "Update" : "Create"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

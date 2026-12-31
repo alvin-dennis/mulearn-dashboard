@@ -32,7 +32,9 @@ export function WeeklyTwitchesView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Weekly Twitches</h1>
+        <h1 className="text-2xl font-bold text-foreground">
+          Edit Weekly Twitches
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Manage Office Hours, Salt Mango Tree, Inspiration Station Radio, and
           Grab Your Superpowers content.

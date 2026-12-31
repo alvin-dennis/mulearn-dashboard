@@ -15,7 +15,7 @@ export type ComparablePatchPayload = Omit<
 };
 
 export function eventEditSectionClassName(): string {
-  return "space-y-4 rounded-2xl border border-border bg-card p-6 lc-card-shadow";
+  return "space-y-4 rounded-2xl border border-border bg-card p-6";
 }
 
 export function toEventFormData(

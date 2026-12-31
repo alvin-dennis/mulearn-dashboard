@@ -2,9 +2,9 @@
 
 import { useMemo } from "react";
 import { Combobox } from "@/components/ui/combobox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useActiveTeams } from "../hooks/use-intern";
+import { InternDateInput } from "./intern-date-input";
 
 export type TInternTeamValue = {
   team_id: string;
@@ -74,13 +74,12 @@ export function InternTeamFields({
           >
             Join Date
           </Label>
-          <Input
+          <InternDateInput
             id="intern-team-join"
-            type="date"
             value={value.join_date}
             disabled={disabled}
-            onChange={(e) => onChange({ ...value, join_date: e.target.value })}
-            className="h-11 rounded-xl"
+            clearable
+            onChange={(join_date) => onChange({ ...value, join_date })}
           />
         </div>
         <div className="space-y-1.5">
@@ -90,13 +89,12 @@ export function InternTeamFields({
           >
             End Date
           </Label>
-          <Input
+          <InternDateInput
             id="intern-team-end"
-            type="date"
             value={value.end_date}
             disabled={disabled}
-            onChange={(e) => onChange({ ...value, end_date: e.target.value })}
-            className="h-11 rounded-xl"
+            clearable
+            onChange={(end_date) => onChange({ ...value, end_date })}
           />
         </div>
       </div>

@@ -55,7 +55,7 @@ export function TransferLeadModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[440px] rounded-2xl border-border bg-card p-0 shadow-[0_20px_60px] shadow-overlay/12">
+      <DialogContent className="sm:max-w-[440px] rounded-2xl border-border bg-card p-0">
         <div className="p-6 pb-0">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3">
@@ -112,7 +112,7 @@ export function TransferLeadModal({
                   <p className="truncate text-[13px] font-semibold text-foreground">
                     {member.full_name}
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {(member.ig_karma ?? 0).toLocaleString()} karma
                   </p>
                 </div>

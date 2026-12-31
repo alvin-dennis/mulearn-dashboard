@@ -1,18 +1,140 @@
 "use client";
 
 import { env } from "config/env";
-import { CheckCircle2, Copy, Instagram, XCircle } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import {
+  Bot,
+  CheckCircle2,
+  Copy,
+  Instagram,
+  Link2,
+  type LucideIcon,
+  MailOpen,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { useUserInfo } from "@/features/auth";
 import { connectDiscord } from "@/features/connect";
 import { getApiResponseError } from "@/hooks/use-get-error";
+import { ConnectDiscordSkeleton } from "./connect-discord-skeleton";
+
+const DISCORD_SERVER_URL =
+  "https://discord.gg/gtech-mulearn-771670169691881483";
+
+const GUIDELINES = [
+  "Keep your Discord profile linked with your correct muid to automatically receive points.",
+  "Access dedicated channels for technical assistance, discussions, and local meetups.",
+  "Participate in weekly sessions, events and complete tasks to claim your Karma points.",
+];
+
+function DiscordIcon() {
+  return (
+    <svg
+      className="size-5 fill-current"
+      viewBox="0 0 127.14 96.36"
+      aria-hidden="true"
+    >
+      <path d="M107.7,8.07A105.15,105.15,0,0,0,77.26,0a77.19,77.19,0,0,0-3.3,6.83A96.67,96.67,0,0,0,53.22,6.83,77.19,77.19,0,0,0,49.88,0,105.15,105.15,0,0,0,19.44,8.07C3.66,31.58-1.86,54.65,1,77.53A105.73,105.73,0,0,0,32,96.36a77.7,77.7,0,0,0,6.63-10.85,68.43,68.43,0,0,1-10.4-5c1.87-1.37,3.65-2.83,5.32-4.36a75.14,75.14,0,0,0,67.23,0c1.67,1.53,3.45,3,5.32,4.36a68.43,68.43,0,0,1-10.4,5,77.7,77.7,0,0,0,6.63,10.85,105.73,105.73,0,0,0,31-18.83C129,54.65,123.51,31.58,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53S36.18,40.36,42.45,40.36,53.83,46,53.83,53,48.72,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.24,60,73.24,53S78.41,40.36,84.69,40.36,96.07,46,96.07,53,91,65.69,84.69,65.69Z" />
+    </svg>
+  );
+}
+
+function OpenServerButton() {
+  return (
+    <Button asChild>
+      <a href={DISCORD_SERVER_URL} target="_blank" rel="noopener noreferrer">
+        <DiscordIcon />
+        Open Discord Server
+      </a>
+    </Button>
+  );
+}
+
+/** While linking, and how it went. */
+function ResultCard({
+  icon,
+  title,
+  description,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Card role="status" className="mx-auto max-w-md text-center">
+      <CardHeader className="justify-items-center gap-3">
+        {icon}
+        <CardTitle asChild className="text-2xl">
+          <h1>{title}</h1>
+        </CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      {children && (
+        <CardFooter className="flex-wrap justify-center gap-3">
+          {children}
+        </CardFooter>
+      )}
+    </Card>
+  );
+}
+
+interface Step {
+  icon: LucideIcon;
+  title: string;
+  description: ReactNode;
+  action?: ReactNode;
+}
+
+function StepPath({ steps }: { steps: Step[] }) {
+  return (
+    <ol>
+      {steps.map(({ icon: Icon, title, description, action }) => (
+        <li
+          key={title}
+          className="group relative flex gap-3 pb-6 last:pb-0 sm:gap-4"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute top-10 bottom-0 left-5 w-0.5 -translate-x-1/2 bg-brand-blue/20 group-last:hidden"
+          />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
+            <Icon className="size-5" aria-hidden="true" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            <div className="min-w-0 grow basis-52">
+              <h3 className="text-base font-semibold text-foreground">
+                {title}
+              </h3>
+              <p className="mt-0.5 text-sm text-muted-foreground wrap-anywhere">
+                {description}
+              </p>
+            </div>
+            {action}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export function ConnectDiscordClient() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("code");
   const firstFetch = useRef(true);
@@ -38,7 +160,7 @@ export function ConnectDiscordClient() {
           refetchUser();
           setTimeout(() => {
             const a = document.createElement("a");
-            a.href = "https://discord.gg/gtech-mulearn-771670169691881483";
+            a.href = DISCORD_SERVER_URL;
             a.target = "_blank";
             a.rel = "noopener noreferrer";
             a.click();
@@ -59,322 +181,199 @@ export function ConnectDiscordClient() {
     if (userInfo?.muid) {
       navigator.clipboard.writeText(userInfo.muid);
       setIsCopied(true);
-      toast.success("µID copied to clipboard!");
+      toast.success("muid copied");
       setTimeout(() => setIsCopied(false), 2000);
     }
   };
 
-  // Loading state for user info
   if (isUserLoading && discordStatus === "idle") {
-    return (
-      <div className="flex min-h-[60dvh] w-full items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Spinner className="h-10 w-10 text-brand-blue" />
-          <p className="text-sm text-muted-foreground animate-pulse">
-            Loading user profile...
-          </p>
-        </div>
-      </div>
-    );
+    return <ConnectDiscordSkeleton />;
   }
 
-  // Connecting state
   if (discordStatus === "connecting") {
     return (
-      <div className="flex min-h-[60dvh] w-full items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-6 max-w-md text-center p-8 bg-card text-card-foreground border border-border rounded-3xl shadow-lg">
-          <div className="relative flex items-center justify-center">
-            <div className="absolute inset-0 bg-brand-blue/10 rounded-full blur-xl animate-pulse" />
-            <Spinner className="h-16 w-16 text-brand-blue relative z-10" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-foreground">
-              Connecting to Discord
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Please wait while we link your µLearn profile with Discord. This
-              will only take a moment.
-            </p>
-          </div>
-        </div>
-      </div>
+      <ResultCard
+        icon={<Spinner className="size-12 text-brand-blue" />}
+        title="Connecting to Discord"
+        description="Please wait while we link your µLearn profile with Discord. This will only take a moment."
+      />
     );
   }
 
-  // Connected state
   if (discordStatus === "connected") {
     return (
-      <div className="flex min-h-[60dvh] w-full items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-6 max-w-md text-center p-8 bg-card text-card-foreground border border-border rounded-3xl shadow-lg">
-          <div className="h-16 w-16 rounded-full bg-success/15 flex items-center justify-center text-success">
-            <CheckCircle2 className="h-10 w-10" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-foreground">
-              Connection Successful!
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Your account has been connected. You will be redirected to the
-              µLearn Discord server shortly. If not, please click below.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 w-full">
-            <Button
-              onClick={() =>
-                window.open(
-                  "https://discord.gg/gtech-mulearn-771670169691881483",
-                  "_blank",
-                )
-              }
-              className="w-full bg-success border-success text-on-brand hover:opacity-90 font-semibold rounded-full py-6"
-            >
-              Open Discord Server
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => router.push("/dashboard/profile")}
-              className="w-full font-semibold rounded-full py-6"
-            >
-              Go to Profile
-            </Button>
-          </div>
-        </div>
-      </div>
+      <ResultCard
+        icon={
+          <CheckCircle2 className="size-14 text-success" aria-hidden="true" />
+        }
+        title="Connection Successful!"
+        description="Your account has been connected. You will be redirected to the µLearn Discord server shortly. If not, please click below."
+      >
+        <OpenServerButton />
+        <Button asChild variant="outline">
+          <Link href="/dashboard/profile">Go to Profile</Link>
+        </Button>
+      </ResultCard>
     );
   }
 
-  // Connection Failed state
   if (discordStatus === "failed") {
     return (
-      <div className="flex min-h-[60dvh] w-full items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-6 max-w-md text-center p-8 bg-card text-card-foreground border border-border rounded-3xl shadow-lg">
-          <div className="h-16 w-16 rounded-full bg-destructive/15 flex items-center justify-center text-destructive">
-            <XCircle className="h-10 w-10" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-foreground">
-              Connection Failed
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              We encountered an error while connecting your account to Discord.
-              This can happen if the link has expired or there was a network
-              glitch.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 w-full">
-            <Button
-              onClick={() => setDiscordStatus("idle")}
-              className="w-full bg-brand-blue text-on-brand hover:opacity-95 font-semibold rounded-full py-6"
-            >
-              Try Again
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => router.push("/dashboard/profile")}
-              className="w-full font-semibold rounded-full py-6"
-            >
-              Go back to Dashboard
-            </Button>
-          </div>
-        </div>
-      </div>
+      <ResultCard
+        icon={
+          <XCircle className="size-14 text-destructive" aria-hidden="true" />
+        }
+        title="Connection Failed"
+        description="We encountered an error while connecting your account to Discord. This can happen if the link has expired or there was a network glitch."
+      >
+        <Button onClick={() => setDiscordStatus("idle")}>Try Again</Button>
+        <Button asChild variant="outline">
+          <Link href="/dashboard/profile">Go to Profile</Link>
+        </Button>
+      </ResultCard>
     );
   }
 
   const isAlreadyConnected = userInfo?.exist_in_guild === true;
 
+  const copyButton = userInfo?.muid ? (
+    <Button variant="outline" size="sm" onClick={handleCopyMuid}>
+      {isCopied ? (
+        <CheckCircle2 className="size-4" aria-hidden="true" />
+      ) : (
+        <Copy className="size-4" aria-hidden="true" />
+      )}
+      <span aria-live="polite">{isCopied ? "Copied!" : "Copy muid"}</span>
+    </Button>
+  ) : undefined;
+
+  const steps: Step[] = [
+    {
+      icon: MailOpen,
+      title: "Accept the invite",
+      description:
+        "Click Join Community to open Discord and accept our server invitation.",
+      action: <Badge>Now</Badge>,
+    },
+    {
+      icon: Bot,
+      title: "Message Aaronchettan, our Discord bot",
+      description:
+        'Look for our helper bot "Aaronchettan" on the server or in your DMs.',
+    },
+    {
+      icon: Link2,
+      title: "Link your muid",
+      description:
+        'Inside the DM chat with Aaronchettan, click the "Connect µID" button.',
+    },
+    {
+      icon: ShieldCheck,
+      title: "Verify and finish",
+      description: (
+        <>
+          Paste{" "}
+          <strong className="font-semibold text-foreground">
+            {userInfo?.muid ?? "your muid (e.g., username@mulearn)"}
+          </strong>{" "}
+          in the prompt to complete the connection.
+        </>
+      ),
+      action: copyButton,
+    },
+  ];
+
+  const guidelines = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Community guidelines</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ol className="list-decimal space-y-3 pl-5 text-sm text-muted-foreground marker:font-semibold marker:text-brand-blue">
+          {GUIDELINES.map((guideline) => (
+            <li key={guideline} className="pl-1">
+              {guideline}
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+
   return (
-    <div className="flex flex-col items-center gap-8 w-full px-4 mx-auto py-6 sm:py-10">
-      <div className="w-full flex flex-col md:flex-row items-stretch justify-between bg-card text-card-foreground border border-border rounded-[24px] overflow-hidden shadow-sm">
-        {/* Left - Connect Action */}
-        <div className="flex-1 flex flex-col justify-center items-start p-8 sm:p-12 space-y-6">
-          <div className="space-y-3">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              {isAlreadyConnected
-                ? "Discord Connected"
-                : "Join Community using your µID"}
-            </h1>
-            <p className="max-w-md text-muted-foreground leading-relaxed text-sm sm:text-base">
-              {isAlreadyConnected
-                ? "Your account is successfully linked with our Discord server. You have access to all channels, tasks, and discussions."
-                : "To access our Discord server and submit tasks, you need to connect your µLearn account with Discord."}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 w-full pt-2">
-            {userInfo?.muid && (
-              <Button
-                variant="ghost"
-                onClick={handleCopyMuid}
-                className="flex items-center gap-2"
-              >
-                {isCopied ? (
-                  <CheckCircle2 className="h-4 w-4 text-success" />
-                ) : (
-                  <Copy className="h-4 w-4 text-foreground" />
-                )}
-                {isCopied ? "Copied!" : userInfo.muid}
-              </Button>
-            )}
-
+    <div className="space-y-4">
+      <header className="flex flex-col gap-4 overflow-hidden rounded-3xl bg-brand-blue/10 px-5 pt-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pt-0">
+        <div className="max-w-xl sm:py-8">
+          <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
             {isAlreadyConnected ? (
-              <Button
-                onClick={() =>
-                  window.open(
-                    "https://discord.gg/gtech-mulearn-771670169691881483",
-                    "_blank",
-                  )
-                }
-                className="font-semibold"
-              >
-                Open Discord Server
-              </Button>
+              <>
+                <span className="text-brand-blue">Discord</span> connected
+              </>
+            ) : (
+              <>
+                Connect your <span className="text-brand-blue">Discord</span>
+              </>
+            )}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+            {isAlreadyConnected
+              ? "Your account is successfully linked with our Discord server. You have access to all channels, tasks, and discussions."
+              : "To access our Discord server and submit tasks, you need to connect your µLearn account with Discord."}
+          </p>
+          {isAlreadyConnected && userInfo?.muid && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-sm font-semibold text-foreground">
+              {userInfo.muid}
+              {copyButton}
+            </div>
+          )}
+          <div className="mt-5 flex flex-wrap gap-3">
+            {isAlreadyConnected ? (
+              <OpenServerButton />
             ) : (
               <Button
                 onClick={() => {
                   window.location.href = env.NEXT_PUBLIC_DISCORD_AUTH_URL;
                 }}
-                className="font-semibold flex items-center gap-2"
               >
-                {/* Custom Discord Icon SVG */}
-                <svg
-                  className="h-5 w-5 fill-current"
-                  viewBox="0 0 127.14 96.36"
-                  aria-hidden="true"
-                >
-                  <title>Discord</title>
-                  <path d="M107.7,8.07A105.15,105.15,0,0,0,77.26,0a77.19,77.19,0,0,0-3.3,6.83A96.67,96.67,0,0,0,53.22,6.83,77.19,77.19,0,0,0,49.88,0,105.15,105.15,0,0,0,19.44,8.07C3.66,31.58-1.86,54.65,1,77.53A105.73,105.73,0,0,0,32,96.36a77.7,77.7,0,0,0,6.63-10.85,68.43,68.43,0,0,1-10.4-5c1.87-1.37,3.65-2.83,5.32-4.36a75.14,75.14,0,0,0,67.23,0c1.67,1.53,3.45,3,5.32,4.36a68.43,68.43,0,0,1-10.4,5,77.7,77.7,0,0,0,6.63,10.85,105.73,105.73,0,0,0,31-18.83C129,54.65,123.51,31.58,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53S36.18,40.36,42.45,40.36,53.83,46,53.83,53,48.72,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.24,60,73.24,53S78.41,40.36,84.69,40.36,96.07,46,96.07,53,91,65.69,84.69,65.69Z" />
-                </svg>
+                <DiscordIcon />
                 Join Community
               </Button>
             )}
-
-            <Button
-              variant="outline"
-              onClick={() =>
-                window.open(
-                  "https://www.instagram.com/mulearn.official/",
-                  "_blank",
-                )
-              }
-              className="flex items-center gap-2"
-            >
-              <Instagram className="h-4 w-4 text-brand-purple" />
-              Follow Us
+            <Button asChild variant="outline">
+              <a
+                href="https://www.instagram.com/mulearn.official/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Instagram className="size-4" aria-hidden="true" />
+                Follow Us
+              </a>
             </Button>
           </div>
         </div>
+        <Image
+          src="/images/illustrations/messages.svg"
+          alt=""
+          width={500}
+          height={500}
+          priority
+          className="size-44 shrink-0 self-end sm:size-56 sm:self-center"
+        />
+      </header>
 
-        {/* Right - Graphical Info panel */}
-        <div className="hidden md:flex flex-col justify-center items-center p-8 bg-muted/30 border-l border-border w-[350px]">
-          <div className="w-full max-w-sm space-y-6">
-            <h3 className="text-lg font-bold text-foreground">
-              Community Guidelines
-            </h3>
-            <ul className="space-y-4">
-              <li className="flex gap-3 text-sm text-muted-foreground">
-                <div className="h-6 w-6 shrink-0 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center font-bold">
-                  1
-                </div>
-                <div>
-                  Keep your Discord profile linked with your correct µID to
-                  automatically receive points.
-                </div>
-              </li>
-              <li className="flex gap-3 text-sm text-muted-foreground">
-                <div className="h-6 w-6 shrink-0 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center font-bold">
-                  2
-                </div>
-                <div>
-                  Access dedicated channels for technical assistance,
-                  discussions, and local meetups.
-                </div>
-              </li>
-              <li className="flex gap-3 text-sm text-muted-foreground">
-                <div className="h-6 w-6 shrink-0 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center font-bold">
-                  3
-                </div>
-                <div>
-                  Participate in weekly sessions, events and complete tasks to
-                  claim your Karma points.
-                </div>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      {/* Onboarding Flow steps */}
-      {!isAlreadyConnected && (
-        <div className="w-full space-y-6 pt-4">
-          <h2 className="text-2xl font-bold text-foreground">
-            Onboarding Flow
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {/* Step 1 */}
-            <div className="bg-card text-card-foreground border border-border p-6 rounded-2xl relative shadow-xs flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="text-muted-foreground/30 font-extrabold text-3xl">
-                  01
-                </div>
-                <h4 className="font-bold text-foreground text-base">
-                  Accept Invite
-                </h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Click the Join button to launch Discord and accept our server
-                  invitation.
-                </p>
-              </div>
-            </div>
-
-            {/* Step 2 */}
-            <div className="bg-card text-card-foreground border border-border p-6 rounded-2xl relative shadow-xs flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="text-muted-foreground/30 font-extrabold text-3xl">
-                  02
-                </div>
-                <h4 className="font-bold text-foreground text-base">
-                  Select Aaronchettan
-                </h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Look for our helper bot "Aaronchettan" on the server or in
-                  your DMs.
-                </p>
-              </div>
-            </div>
-
-            {/* Step 3 */}
-            <div className="bg-card text-card-foreground border border-border p-6 rounded-2xl relative shadow-xs flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="text-muted-foreground/30 font-extrabold text-3xl">
-                  03
-                </div>
-                <h4 className="font-bold text-foreground text-base">
-                  Link your µID
-                </h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Inside the DM chat with Aaronchettan, click the "Connect µID"
-                  button.
-                </p>
-              </div>
-            </div>
-
-            {/* Step 4 */}
-            <div className="bg-card text-card-foreground border border-border p-6 rounded-2xl relative shadow-xs flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="text-muted-foreground/30 font-extrabold text-3xl">
-                  04
-                </div>
-                <h4 className="font-bold text-foreground text-base">
-                  Verify & Onboard
-                </h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Enter your copied µID (e.g., username@mulearn) in the prompt
-                  to complete connection.
-                </p>
-              </div>
-            </div>
-          </div>
+      {isAlreadyConnected ? (
+        guidelines
+      ) : (
+        <div className="grid items-start gap-4 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader>
+              <CardTitle>Four steps</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <StepPath steps={steps} />
+            </CardContent>
+          </Card>
+          {guidelines}
         </div>
       )}
     </div>

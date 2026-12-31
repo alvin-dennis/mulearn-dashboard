@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MentorSession } from "@/features/home/schemas/home.schema";
+import { formatDateTime } from "@/lib/datetime";
 
 interface SessionsTabProps {
   sessions: MentorSession[] | undefined;
@@ -29,16 +30,6 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELLED: "bg-destructive/15 text-destructive",
   REJECTED: "bg-destructive/15 text-destructive",
 };
-
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 export function SessionsTab({ sessions, isLoading }: SessionsTabProps) {
   return (
@@ -83,14 +74,12 @@ export function SessionsTab({ sessions, isLoading }: SessionsTabProps) {
                       {session.title}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {session.starts_at
-                        ? formatDateTime(session.starts_at)
-                        : "—"}
+                      {formatDateTime(session.starts_at)}
                     </p>
                   </div>
                   <Badge
                     variant="secondary"
-                    className={`shrink-0 text-[10px] ${STATUS_COLORS[session.status] ?? ""}`}
+                    className={`shrink-0 text-xs ${STATUS_COLORS[session.status] ?? ""}`}
                   >
                     {session.status.replace("_", " ")}
                   </Badge>

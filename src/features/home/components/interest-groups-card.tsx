@@ -1,91 +1,89 @@
-import { ArrowRight, Layers } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
+import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
+import { cn } from "@/lib/utils";
 import type { InterestGroupListItem } from "../schemas";
+import { HomeCard } from "./home-card";
 
 type InterestGroupsCardProps = {
   groups: InterestGroupListItem[];
   isLoading?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
 };
-
-const DOT_COLORS = [
-  "var(--chart-2)",
-  "var(--chart-1)",
-  "var(--success)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-3)",
-];
 
 export function InterestGroupsCard({
   groups,
   isLoading,
+  error,
+  onRetry,
 }: InterestGroupsCardProps) {
   const visible = groups.slice(0, 6);
   return (
-    <div className="h-full overflow-hidden rounded-2xl border bg-card shadow-sm">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10">
-            <Layers className="size-4 text-primary" />
-          </div>
-          <span className="text-base font-bold text-foreground">
-            Interest Groups
-          </span>
+    <HomeCard
+      title="Interest Groups"
+      action={{
+        label:
+          groups.length > visible.length
+            ? `Browse all ${groups.length}`
+            : "Browse",
+        href: "/dashboard/interest-groups",
+      }}
+    >
+      {isLoading ? (
+        <div className="space-y-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-10 w-full rounded-xl" />
+          ))}
         </div>
-        <Link
-          href="/dashboard/interest-groups"
-          className="group flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          Browse
-          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-        </Link>
-      </div>
-      {/* Content */}
-      <div className="px-5 pb-5">
-        {isLoading ? (
-          <div className="space-y-3">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-9 w-full rounded-lg" />
-            ))}
-          </div>
-        ) : visible.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            No interest groups available.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {visible.map((group, index) => {
-              const dot = DOT_COLORS[index % DOT_COLORS.length];
-              const num = String(index + 1).padStart(2, "0");
-              return (
-                <Link
-                  key={group.id}
-                  href={`/dashboard/interest-groups/${group.id}`}
-                  className="-mx-1 flex items-center gap-3 rounded-lg border-b border-border px-1 py-3 last:border-b-0 transition-colors hover:bg-muted/40"
-                >
-                  <span className="w-5 shrink-0 text-xs font-medium text-muted-foreground">
-                    {num}
-                  </span>
-                  <span
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: dot }}
-                  />
-                  <span className="flex-1 truncate text-sm font-medium text-foreground">
-                    {group.name}
-                  </span>
-                  {group.category ? (
-                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      {group.category}
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
+      ) : error ? (
+        <QueryErrorState
+          title="Couldn't load interest groups"
+          error={error}
+          onRetry={onRetry}
+        />
+      ) : visible.length === 0 ? (
+        <StateDisplay
+          variant="no-results"
+          size="sm"
+          titleAs="h3"
+          className="py-4"
+          title="No interest groups yet"
+          description="Groups you can join show up here once they're set up."
+        />
+      ) : (
+        <ul className="flex flex-1 flex-col divide-y divide-border">
+          {visible.map((group, index) => (
+            <li key={group.id} className="flex flex-1">
+              <Link
+                href={`/dashboard/interest-groups/${group.id}`}
+                className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-blue/10 text-xs font-bold tabular-nums text-brand-blue">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1 text-sm font-semibold text-foreground wrap-anywhere group-hover:text-brand-blue">
+                  {group.name}
+                </span>
+                {group.category && (
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      "shrink-0 border-transparent capitalize",
+                      getClusterStyle(group.category)?.chipClass,
+                    )}
+                  >
+                    {group.category}
+                  </Badge>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </HomeCard>
   );
 }

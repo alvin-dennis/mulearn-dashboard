@@ -725,10 +725,17 @@ export function EventInlineEditForm({
             <p className="text-sm font-medium text-foreground">
               Registration deadline
             </p>
-            <Input
-              className="rounded-xl border-border bg-background text-foreground"
-              type="datetime-local"
-              {...register("registration_deadline")}
+            <Controller
+              control={control}
+              name="registration_deadline"
+              render={({ field }) => (
+                <CustomDateTimePicker
+                  value={field.value ?? undefined}
+                  onChange={field.onChange}
+                  clearable
+                  aria-label="Registration deadline"
+                />
+              )}
             />
           </div>
           <div className="space-y-1">

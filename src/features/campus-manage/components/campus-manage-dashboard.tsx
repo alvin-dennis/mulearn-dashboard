@@ -22,9 +22,9 @@ import {
   Pencil,
   Plus,
   PlusCircle,
-  Search,
   ShieldPlus,
   Trash2,
+  TriangleAlert,
   Trophy,
   Twitter,
   User,
@@ -70,6 +70,7 @@ import {
   seriesGradient,
 } from "@/components/charts/chart-theme";
 import Pagination from "@/components/dashboard/table/pagination";
+import { SearchBar } from "@/components/dashboard/table/SearchBar";
 import Table, { type Data } from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
 import { Badge } from "@/components/ui/badge";
@@ -93,6 +94,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { RemoteImage } from "@/components/ui/remote-image";
 import {
   Select,
@@ -108,6 +110,7 @@ import { useAssignCampusMentor } from "@/features/campus";
 import { useEventTypeScope } from "@/features/events";
 import { IGIcon } from "@/features/interest-groups";
 import { chipColor } from "@/lib/chip-colors";
+import { formatShortDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import {
   useAddExecomMember,
@@ -234,16 +237,9 @@ const formatDateRange = (start?: string, end?: string) => {
   if (!start) return "Date TBD";
   const startDate = new Date(start);
   if (!end || isSameDay(startDate, new Date(end))) {
-    return format(startDate, "MMM d, yyyy");
+    return formatShortDate(start);
   }
-  const endDate = new Date(end);
-  if (
-    startDate.getMonth() === endDate.getMonth() &&
-    startDate.getFullYear() === endDate.getFullYear()
-  ) {
-    return `${format(startDate, "MMM d")} - ${format(endDate, "d, yyyy")}`;
-  }
-  return `${format(startDate, "MMM d")} - ${format(endDate, "MMM d, yyyy")}`;
+  return `${formatShortDate(start)} – ${formatShortDate(end)}`;
 };
 
 /**
@@ -396,7 +392,7 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full min-w-[140px] appearance-none rounded-full border border-border/60 bg-background pl-4 pr-10 text-[11px] font-semibold uppercase tracking-wider text-foreground transition-all hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className="h-9 w-full min-w-[140px] appearance-none rounded-full border border-border/60 bg-background pl-4 pr-10 text-xs font-semibold uppercase tracking-wider text-foreground transition-all hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -442,16 +438,12 @@ function CampusDatePicker({
           <Button
             variant="outline"
             className={cn(
-              "h-9 w-full min-w-[160px] justify-start rounded-full border-border/60 bg-background px-4 text-left text-[11px] font-semibold uppercase tracking-wider transition-all hover:border-primary/50 focus:ring-2 focus:ring-primary/20",
+              "h-9 w-full min-w-[160px] justify-start rounded-full border-border/60 bg-background px-4 text-left text-xs font-semibold uppercase tracking-wider transition-all hover:border-primary/50 focus:ring-2 focus:ring-primary/20",
               !date && "text-muted-foreground",
             )}
           >
             <CalendarDays className="mr-2 h-3.5 w-3.5 opacity-60" />
-            {selectedDate ? (
-              format(selectedDate, "PPP")
-            ) : (
-              <span>Select Date</span>
-            )}
+            {date ? formatShortDate(date) : <span>Select Date</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
@@ -512,7 +504,7 @@ function HeroStat({
         <dd className="font-display text-xl sm:text-2xl font-bold leading-none tracking-tight text-foreground">
           {value}
         </dd>
-        <dt className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground truncate">
+        <dt className="mt-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground truncate">
           {label}
         </dt>
       </div>
@@ -535,7 +527,7 @@ function CompactStatCard({
     <Card className="h-full border-border/60 transition-all duration-200 hover:scale-[1.02] hover:shadow-md cursor-default">
       <CardContent className="flex h-full flex-col justify-between p-4">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             {title}
           </span>
           <span style={{ color: accentVar, opacity: 0.7 }}>{icon}</span>
@@ -552,7 +544,7 @@ const LEADERBOARD_COLUMNS = [
   { column: "level", Label: "Level", isSortable: false },
   { column: "cluster", Label: "Department / Cluster", isSortable: false },
   { column: "alumni", Label: "Alumni Status", isSortable: false },
-  { column: "graduationYear", Label: "Passout Year", isSortable: false },
+  { column: "graduationYear", Label: "Graduation Year", isSortable: false },
 ];
 
 export function CampusManageDashboard() {
@@ -594,7 +586,12 @@ export function CampusManageDashboard() {
   const hasInitializedExecomRole = useRef(false);
 
   // ─── Queries ────────────────────────────────────────────────────────────
-  const { data: overview, isLoading: isOverviewLoading } = useCampusOverview();
+  const {
+    data: overview,
+    isLoading: isOverviewLoading,
+    error: overviewError,
+    refetch: refetchOverview,
+  } = useCampusOverview();
   const orgId = overview?.orgId;
 
   const {
@@ -917,7 +914,9 @@ export function CampusManageDashboard() {
     <div className="space-y-8">
       <Card className="border-0 shadow-none">
         <CardHeader className="px-3 sm:px-4">
-          <CardTitle className="text-2xl">Campus Dashboard</CardTitle>
+          <CardTitle asChild className="text-2xl">
+            <h1>Campus dashboard</h1>
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-10 px-3 sm:px-4">
           {/* ── 1. Overview Stat Cards + Karma Trend ── */}
@@ -926,7 +925,13 @@ export function CampusManageDashboard() {
               title="1. Dashboard Overview"
               subtitle="Campus details, karma, rank and member statistics"
             />
-            {isOverviewLoading ? (
+            {overviewError ? (
+              <QueryErrorState
+                title="Couldn't load your campus overview"
+                error={overviewError}
+                onRetry={() => refetchOverview()}
+              />
+            ) : isOverviewLoading ? (
               <div className="space-y-3">
                 {/* Mirrors the loaded layout: hero (now taller, it carries the
                     two primary KPIs) + five compact cards. Keeping these in
@@ -942,10 +947,7 @@ export function CampusManageDashboard() {
             ) : (
               <>
                 {/* ── Hero Header ── */}
-                <div
-                  className="relative mb-6 overflow-hidden rounded-2xl border border-border/40"
-                  data-tour-id="page:campus-manage:overview"
-                >
+                <div className="relative mb-6 overflow-hidden rounded-2xl border border-border/40">
                   <div className="absolute inset-0 bg-gradient-to-br from-chart-3/20 via-brand-blue/10 to-brand-purple/20" />
                   <div className="absolute inset-0 backdrop-blur-[2px]" />
                   <div
@@ -967,16 +969,16 @@ export function CampusManageDashboard() {
                           {overview?.collegeName ?? "-"}
                         </h3>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          <span className="inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
+                          <span className="inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-xs font-semibold ring-1 ring-border/40">
                             {overview?.campusCode ?? "-"}
                           </span>
                           {SHOW_CAMPUS_LEVEL && (
-                            <span className="inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
+                            <span className="inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-xs font-semibold ring-1 ring-border/40">
                               Lvl {overview?.campusLevel ?? "-"}
                             </span>
                           )}
                           {overview?.campusZone && (
-                            <span className="max-w-[80px] truncate inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-[10px] sm:text-xs font-semibold ring-1 ring-border/40">
+                            <span className="max-w-[80px] truncate inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-xs font-semibold ring-1 ring-border/40">
                               {overview.campusZone}
                             </span>
                           )}
@@ -985,7 +987,7 @@ export function CampusManageDashboard() {
                     </div>
                     <div className="flex flex-col gap-2 text-xs sm:text-sm sm:items-end border-t border-border/10 pt-4 sm:border-0 sm:pt-0">
                       <div className="flex items-center justify-between sm:justify-end gap-2">
-                        <span className="opacity-60 text-[10px] uppercase tracking-widest">
+                        <span className="opacity-60 text-xs uppercase tracking-widest">
                           Lead:
                         </span>
                         <div className="flex items-center gap-2">
@@ -1006,7 +1008,7 @@ export function CampusManageDashboard() {
                         </div>
                       </div>
                       <div className="flex items-center justify-between sm:justify-end gap-2">
-                        <span className="opacity-60 text-[10px] uppercase tracking-widest">
+                        <span className="opacity-60 text-xs uppercase tracking-widest">
                           Enabler:
                         </span>
                         <div className="flex items-center gap-2">
@@ -1161,18 +1163,12 @@ export function CampusManageDashboard() {
             />
 
             <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div
-                className="relative w-full lg:max-w-sm"
-                data-tour-id="page:campus-manage:student-search"
-              >
-                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
-                <Input
-                  value={leaderboardFilters.search}
-                  onChange={(e) =>
-                    handleLeaderboardFilterChange("search")(e.target.value)
-                  }
-                  placeholder="Search students..."
-                  className="rounded-full border-border/60 pl-10 h-10 shadow-sm transition-all focus-visible:ring-primary/20"
+              <div className="w-full lg:max-w-sm">
+                <SearchBar
+                  onSearch={handleLeaderboardFilterChange("search")}
+                  placeholder="Search students"
+                  size="md"
+                  showButton={false}
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1205,7 +1201,6 @@ export function CampusManageDashboard() {
                   variant="outline"
                   size="sm"
                   className="h-9 gap-2 rounded-full"
-                  data-tour-id="page:campus-manage:export-csv"
                   disabled={isDownloadingCsv}
                   onClick={() =>
                     downloadCsv(
@@ -1233,157 +1228,143 @@ export function CampusManageDashboard() {
 
             {isLeaderboardLoading ? (
               <Skeleton className="h-[500px] w-full rounded-2xl" />
-            ) : leaderboard.length === 0 && !leaderboardError ? (
-              <Card className="overflow-hidden border-border/60 shadow-md">
-                <CardContent className="py-12 text-center text-muted-foreground bg-card">
-                  <div className="flex flex-col items-center gap-2 opacity-50">
-                    <Users className="h-10 w-10" />
-                    <p className="text-sm">No students found.</p>
-                  </div>
-                </CardContent>
-              </Card>
             ) : (
-              <div data-tour-id="page:campus-manage:leaderboard">
-                <Table
-                  rows={leaderboard as unknown as Data[]}
-                  isLoading={isLeaderboardLoading}
-                  error={leaderboardError}
-                  onRetry={() => refetchLeaderboard()}
-                  page={leaderboardPage}
-                  perPage={PAGE_SIZE}
+              <Table
+                rows={leaderboard as unknown as Data[]}
+                isLoading={isLeaderboardLoading}
+                error={leaderboardError}
+                onRetry={() => refetchLeaderboard()}
+                emptyMessage={
+                  leaderboardFilters.search ||
+                  leaderboardFilters.ig ||
+                  leaderboardFilters.category ||
+                  leaderboardFilters.alumni !== "all"
+                    ? "No students match your search and filters."
+                    : "No students have joined this campus yet."
+                }
+                page={leaderboardPage}
+                perPage={PAGE_SIZE}
+                columnOrder={LEADERBOARD_COLUMNS}
+                id={["id"]}
+                customActionRender={(row) => {
+                  const student = row as unknown as CampusLeaderboardItem;
+                  if (student.alumni) return null;
+                  return (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                      title="Nominate as Campus Mentor"
+                      aria-label={`Nominate ${student.name} as Campus Mentor`}
+                      onClick={() => setNominateStudent(student)}
+                    >
+                      <ShieldPlus className="h-4 w-4" />
+                    </Button>
+                  );
+                }}
+                customCellRender={(column, row) => {
+                  const student = row as unknown as CampusLeaderboardItem;
+                  switch (column) {
+                    case "rank":
+                      return (
+                        <div
+                          className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-xs font-black shadow-sm transition-all duration-300 ${
+                            student.rank === 1
+                              ? "bg-chart-4/15 text-chart-4 ring-2 ring-chart-4/25"
+                              : student.rank === 2
+                                ? "bg-muted text-muted-foreground ring-2 ring-border"
+                                : student.rank === 3
+                                  ? "bg-warning/15 text-warning ring-2 ring-warning/25"
+                                  : "bg-background text-muted-foreground border border-border/50"
+                          }`}
+                        >
+                          #{student.rank}
+                        </div>
+                      );
+                    case "name":
+                      return (
+                        <div className="flex flex-col">
+                          <Link
+                            href={`/profile/${student.muid}`}
+                            className="inline-flex w-fit items-center gap-1"
+                          >
+                            <span className="text-sm font-semibold tracking-tight transition-colors group-hover:text-primary">
+                              {student.name}
+                            </span>
+                            <ExternalLink className="h-3 w-3" />
+                          </Link>
+                        </div>
+                      );
+                    case "karma":
+                      return (
+                        <span className="text-lg font-black tracking-tighter text-success">
+                          {student.karma.toLocaleString()}
+                        </span>
+                      );
+                    case "level":
+                      return (
+                        <Badge
+                          className={`h-6 px-2.5 font-bold uppercase tracking-wider text-xs shadow-sm border-transparent ${
+                            student.level?.includes("7")
+                              ? "bg-brand-purple text-on-brand hover:bg-brand-purple/90"
+                              : student.level?.includes("6")
+                                ? "bg-brand-blue text-on-brand hover:bg-brand-blue/90"
+                                : student.level?.includes("5")
+                                  ? "bg-primary text-primary-foreground hover:bg-primary/90 font-black"
+                                  : student.level?.includes("4")
+                                    ? "border-chart-3/20 bg-chart-3/10 text-chart-3 hover:bg-chart-3/20 font-black"
+                                    : "bg-muted text-muted-foreground hover:bg-muted/90 font-black"
+                          }`}
+                        >
+                          {student.level}
+                        </Badge>
+                      );
+                    case "cluster":
+                      return (
+                        <span className="max-w-[200px] truncate text-xs text-muted-foreground block">
+                          {student.cluster}
+                        </span>
+                      );
+                    case "alumni":
+                      return (
+                        <Switch
+                          checked={student.alumni}
+                          disabled={isChangingType}
+                          onCheckedChange={() => setPendingStudent(student)}
+                          aria-label={`Toggle alumni status for ${student.name}`}
+                        />
+                      );
+                    case "graduationYear":
+                      return (
+                        <span className="text-xs text-muted-foreground">
+                          {student.alumni ? student.graduationYear || "-" : "-"}
+                        </span>
+                      );
+                    default:
+                      return null;
+                  }
+                }}
+              >
+                <THead
                   columnOrder={LEADERBOARD_COLUMNS}
-                  id={["id"]}
-                  customActionRender={(row) => {
-                    const student = row as unknown as CampusLeaderboardItem;
-                    if (student.alumni) return null;
-                    return (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                        title="Nominate as Campus Mentor"
-                        aria-label={`Nominate ${student.name} as Campus Mentor`}
-                        onClick={() => setNominateStudent(student)}
-                      >
-                        <ShieldPlus className="h-4 w-4" />
-                      </Button>
-                    );
-                  }}
-                  customCellRender={(column, row) => {
-                    const student = row as unknown as CampusLeaderboardItem;
-                    switch (column) {
-                      case "rank":
-                        return (
-                          <div
-                            className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-xs font-black shadow-sm transition-all duration-300 ${
-                              student.rank === 1
-                                ? "bg-chart-4/15 text-chart-4 ring-2 ring-chart-4/25"
-                                : student.rank === 2
-                                  ? "bg-muted text-muted-foreground ring-2 ring-border"
-                                  : student.rank === 3
-                                    ? "bg-warning/15 text-warning ring-2 ring-warning/25"
-                                    : "bg-background text-muted-foreground border border-border/50"
-                            }`}
-                          >
-                            #{student.rank}
-                          </div>
-                        );
-                      case "name":
-                        return (
-                          <div className="flex flex-col">
-                            <Link
-                              href={`/profile/${student.muid}`}
-                              className="inline-flex w-fit items-center gap-1"
-                            >
-                              <span className="text-sm font-semibold tracking-tight transition-colors group-hover:text-primary">
-                                {student.name}
-                              </span>
-                              <ExternalLink className="h-3 w-3" />
-                            </Link>
-                          </div>
-                        );
-                      case "karma":
-                        return (
-                          <span className="text-lg font-black tracking-tighter text-success">
-                            {student.karma.toLocaleString()}
-                          </span>
-                        );
-                      case "level":
-                        return (
-                          <Badge
-                            className={`h-6 px-2.5 font-bold uppercase tracking-wider text-[10px] shadow-sm border-transparent ${
-                              student.level?.includes("7")
-                                ? "bg-brand-purple text-on-brand hover:bg-brand-purple/90"
-                                : student.level?.includes("6")
-                                  ? "bg-brand-blue text-on-brand hover:bg-brand-blue/90"
-                                  : student.level?.includes("5")
-                                    ? "bg-primary text-primary-foreground hover:bg-primary/90 font-black"
-                                    : student.level?.includes("4")
-                                      ? "border-chart-3/20 bg-chart-3/10 text-chart-3 hover:bg-chart-3/20 font-black"
-                                      : "bg-muted text-muted-foreground hover:bg-muted/90 font-black"
-                            }`}
-                          >
-                            {student.level}
-                          </Badge>
-                        );
-                      case "cluster":
-                        return (
-                          <span className="max-w-[200px] truncate text-xs text-muted-foreground block">
-                            {student.cluster}
-                          </span>
-                        );
-                      case "alumni":
-                        return (
-                          <Switch
-                            checked={student.alumni}
-                            disabled={isChangingType}
-                            onCheckedChange={() => setPendingStudent(student)}
-                            aria-label={`Toggle alumni status for ${student.name}`}
-                          />
-                        );
-                      case "graduationYear":
-                        return (
-                          <span className="text-xs text-muted-foreground">
-                            {student.alumni
-                              ? student.graduationYear || "-"
-                              : "-"}
-                          </span>
-                        );
-                      default:
-                        return null;
+                  onIconClick={() => {}}
+                  action={true}
+                />
+                <div>
+                  <Pagination
+                    currentPage={leaderboardPage}
+                    totalPages={totalPages}
+                    onPageChange={(page) => {
+                      setLeaderboardPage(page);
+                      setLeaderboardFilters((prev) => ({ ...prev, page }));
+                    }}
+                    perPage={PAGE_SIZE}
+                    totalCount={
+                      leaderboardPagination?.count ?? leaderboard.length
                     }
-                  }}
-                >
-                  <THead
-                    columnOrder={LEADERBOARD_COLUMNS}
-                    onIconClick={() => {}}
-                    action={true}
                   />
-                  <div>
-                    <Pagination
-                      currentPage={leaderboardPage}
-                      totalPages={totalPages}
-                      handleNextClick={() => {
-                        const next = Math.min(leaderboardPage + 1, totalPages);
-                        setLeaderboardPage(next);
-                        setLeaderboardFilters((prev) => ({
-                          ...prev,
-                          page: next,
-                        }));
-                      }}
-                      handlePreviousClick={() => {
-                        const prev = Math.max(leaderboardPage - 1, 1);
-                        setLeaderboardPage(prev);
-                        setLeaderboardFilters((p) => ({ ...p, page: prev }));
-                      }}
-                      perPage={PAGE_SIZE}
-                      totalCount={
-                        leaderboardPagination?.count ?? leaderboard.length
-                      }
-                    />
-                  </div>
-                </Table>
-              </div>
+                </div>
+              </Table>
             )}
           </section>
 
@@ -1393,10 +1374,7 @@ export function CampusManageDashboard() {
               {/* Main Column */}
               <div className="min-w-0 flex-1">
                 <Tabs defaultValue="analytics" className="w-full">
-                  <TabsList
-                    className="scrollbar-none mb-6 flex w-full justify-start overflow-x-auto"
-                    data-tour-id="page:campus-manage:tabs"
-                  >
+                  <TabsList className="scrollbar-none mb-6 flex w-full justify-start overflow-x-auto">
                     {[
                       { value: "analytics", label: "Analytics" },
                       { value: "events", label: "Events" },
@@ -1417,7 +1395,7 @@ export function CampusManageDashboard() {
                       >
                         <span>{tab.label}</span>
                         {typeof tab.badge === "number" && tab.badge > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning/15 px-1.5 text-[10px] font-bold text-warning group-data-[state=active]/tab:bg-on-brand/20 group-data-[state=active]/tab:text-on-brand">
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning/15 px-1.5 text-xs font-bold text-warning group-data-[state=active]/tab:bg-on-brand/20 group-data-[state=active]/tab:text-on-brand">
                             {tab.badge}
                           </span>
                         )}
@@ -1431,7 +1409,7 @@ export function CampusManageDashboard() {
                       {/* Card 1: Karma by Cluster */}
                       <Card className="min-w-0 overflow-hidden border-border/60 shadow-sm transition-shadow hover:shadow-md">
                         <CardHeader className="pb-2">
-                          <CardTitle className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/70">
+                          <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground/70">
                             Karma by Cluster
                           </CardTitle>
                           <p className="text-xs text-muted-foreground">
@@ -1493,7 +1471,7 @@ export function CampusManageDashboard() {
                                         const data = payload[0].payload;
                                         return (
                                           <div className="rounded-xl border border-border bg-popover px-3 py-2 text-popover-foreground shadow-lg">
-                                            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                                            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                                               {data.cluster}
                                             </p>
                                             <div className="space-y-1">
@@ -1610,7 +1588,7 @@ export function CampusManageDashboard() {
                       {/* Card 2: Events by Tag */}
                       <Card className="min-w-0 border-border/60 shadow-sm transition-shadow hover:shadow-md">
                         <CardHeader className="pb-2">
-                          <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                          <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground/60">
                             Events by Tag
                           </CardTitle>
                         </CardHeader>
@@ -1659,7 +1637,7 @@ export function CampusManageDashboard() {
                                       0,
                                     )}
                                   </span>
-                                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                                  <span className="text-xs font-black uppercase tracking-widest text-muted-foreground/60">
                                     Events
                                   </span>
                                 </div>
@@ -1691,7 +1669,7 @@ export function CampusManageDashboard() {
                                           {entry.tag}
                                         </span>
                                       </div>
-                                      <span className="ml-4 text-[10px] font-bold text-muted-foreground transition-colors group-hover/item:text-primary/70">
+                                      <span className="ml-4 text-xs font-bold text-muted-foreground transition-colors group-hover/item:text-primary/70">
                                         {percentage}% of total
                                       </span>
                                     </div>
@@ -1783,7 +1761,7 @@ export function CampusManageDashboard() {
                                       key={`${event.id}-${tag || "unnamed"}`}
                                       variant="secondary"
                                       className={cn(
-                                        "h-5 shrink-0 px-2 text-[9px] font-bold uppercase tracking-wider",
+                                        "h-5 shrink-0 px-2 text-xs font-bold uppercase tracking-wider",
                                         chipColor(tag),
                                       )}
                                     >
@@ -1793,7 +1771,7 @@ export function CampusManageDashboard() {
                                 ) : (
                                   <Badge
                                     variant="secondary"
-                                    className="h-5 shrink-0 px-2 text-[9px] font-bold uppercase tracking-wider"
+                                    className="h-5 shrink-0 px-2 text-xs font-bold uppercase tracking-wider"
                                   >
                                     No tags
                                   </Badge>
@@ -1806,10 +1784,10 @@ export function CampusManageDashboard() {
                                     <MapPin className="h-4 w-4 text-muted-foreground" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] font-bold capitalize leading-none">
+                                    <p className="truncate text-xs font-bold capitalize leading-none">
                                       {event.venueCity || "Kochi"}
                                     </p>
-                                    <p className="mt-1 text-[9px] uppercase tracking-tighter text-muted-foreground/60 font-bold">
+                                    <p className="mt-1 text-xs uppercase tracking-tighter text-muted-foreground/60 font-bold">
                                       {event.venueType || "Location"}
                                     </p>
                                   </div>
@@ -1819,10 +1797,10 @@ export function CampusManageDashboard() {
                                     <Users className="h-4 w-4 text-muted-foreground" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] font-bold capitalize leading-none">
+                                    <p className="truncate text-xs font-bold capitalize leading-none">
                                       {event.scope || "-"}
                                     </p>
-                                    <p className="mt-1 text-[9px] uppercase tracking-tighter text-muted-foreground/60 font-bold">
+                                    <p className="mt-1 text-xs uppercase tracking-tighter text-muted-foreground/60 font-bold">
                                       Scope
                                     </p>
                                   </div>
@@ -1832,10 +1810,10 @@ export function CampusManageDashboard() {
                                     <Briefcase className="h-4 w-4 text-muted-foreground" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] font-bold capitalize leading-none">
+                                    <p className="truncate text-xs font-bold capitalize leading-none">
                                       {event.organiserType || "-"}
                                     </p>
-                                    <p className="mt-1 text-[9px] uppercase tracking-tighter text-muted-foreground/60 font-bold">
+                                    <p className="mt-1 text-xs uppercase tracking-tighter text-muted-foreground/60 font-bold">
                                       Organizer
                                     </p>
                                   </div>
@@ -1845,10 +1823,10 @@ export function CampusManageDashboard() {
                                     <Trophy className="h-4 w-4 text-muted-foreground" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] font-bold capitalize leading-none">
+                                    <p className="truncate text-xs font-bold capitalize leading-none">
                                       {event.type || "Event"}
                                     </p>
-                                    <p className="mt-1 text-[9px] uppercase tracking-tighter text-muted-foreground/60 font-bold">
+                                    <p className="mt-1 text-xs uppercase tracking-tighter text-muted-foreground/60 font-bold">
                                       Category
                                     </p>
                                   </div>
@@ -1947,7 +1925,7 @@ export function CampusManageDashboard() {
                         <CardContent>
                           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(220px,0.7fr)_minmax(160px,220px)_auto_auto] lg:items-end">
                             <div className="min-w-0">
-                              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                                 Search User
                               </p>
                               <MuidSearchInput
@@ -1967,7 +1945,7 @@ export function CampusManageDashboard() {
                                 keepOpen
                                 selectedUser={selectedExecomUser}
                                 onClear={() => setSelectedExecomUser(null)}
-                                placeholder="Search by name or MUID"
+                                placeholder="Search by name or muid"
                                 disabled={isAssigningExecomRole}
                                 searchOptions={{
                                   endpoint: endpoints.campusManage.execomSearch,
@@ -1976,7 +1954,7 @@ export function CampusManageDashboard() {
                               />
                             </div>
                             <div>
-                              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                                 Role
                               </p>
                               <Combobox
@@ -2115,13 +2093,13 @@ export function CampusManageDashboard() {
                                   {member.name}
                                 </p>
                                 <div className="flex flex-col gap-1">
-                                  <p className="truncate font-mono text-[9px] font-semibold text-muted-foreground/60">
+                                  <p className="truncate text-xs font-semibold text-muted-foreground/60">
                                     {member.muid}
                                   </p>
                                   <div className="mt-0.5 flex flex-wrap gap-1">
                                     <Badge
                                       variant="secondary"
-                                      className="px-2 py-0 text-[9px] font-black uppercase tracking-widest"
+                                      className="px-2 py-0 text-xs font-black uppercase tracking-widest"
                                     >
                                       {getRoleLabel(member.role)}
                                     </Badge>
@@ -2202,7 +2180,7 @@ export function CampusManageDashboard() {
                                     <CardTitle className="truncate text-sm font-bold leading-tight text-foreground">
                                       {chapter.name}
                                     </CardTitle>
-                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
                                       {chapter.membersCount}{" "}
                                       {chapter.membersCount === 1
                                         ? "Student"
@@ -2260,7 +2238,7 @@ export function CampusManageDashboard() {
                               )}
                               {chapter.execomMembers.length > 0 && (
                                 <div className="mt-auto pt-3 border-t border-border/30">
-                                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                  <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                                     Execom
                                   </p>
                                   <div className="flex flex-wrap gap-1">
@@ -2268,7 +2246,7 @@ export function CampusManageDashboard() {
                                       <Badge
                                         key={name}
                                         variant="outline"
-                                        className="text-[10px] font-medium"
+                                        className="text-xs font-medium"
                                       >
                                         {name}
                                       </Badge>
@@ -2314,7 +2292,7 @@ export function CampusManageDashboard() {
               <div className="w-full xl:w-[320px] 2xl:w-[340px] xl:shrink-0">
                 <Card className="h-full border-border/60 shadow-sm transition-shadow hover:shadow-md/20">
                   <CardHeader className="pb-4">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                    <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">
                       Social Presence
                     </CardTitle>
                   </CardHeader>
@@ -2373,7 +2351,7 @@ export function CampusManageDashboard() {
                                         : `Username or full URL`
                                     }
                                     className={cn(
-                                      "h-8 min-w-0 text-[11px] font-medium",
+                                      "h-8 min-w-0 text-xs font-medium",
                                       socialUrlError &&
                                         "border-destructive focus-visible:ring-destructive/30",
                                     )}
@@ -2458,8 +2436,11 @@ export function CampusManageDashboard() {
                                   </div>
                                 </div>
                                 {socialUrlError && (
-                                  <p className="flex items-center gap-1 text-[10px] font-semibold text-destructive animate-in fade-in slide-in-from-top-1">
-                                    <span aria-hidden="true">⚠</span>
+                                  <p className="flex items-center gap-1 text-xs font-semibold text-destructive animate-in fade-in slide-in-from-top-1">
+                                    <TriangleAlert
+                                      className="size-3.5 shrink-0"
+                                      aria-hidden
+                                    />
                                     {socialUrlError}
                                   </p>
                                 )}
@@ -2468,14 +2449,14 @@ export function CampusManageDashboard() {
                               /* View mode: platform label + display handle + edit/delete */
                               <>
                                 <div className="flex min-w-0 flex-1 flex-col">
-                                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                                  <span className="text-xs font-black uppercase tracking-widest text-muted-foreground/60">
                                     {platform.label}
                                   </span>
                                   <a
                                     href={linkData?.url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="block truncate text-[11px] font-semibold text-foreground/80 transition-colors hover:text-primary hover:underline"
+                                    className="block truncate text-xs font-semibold text-foreground/80 transition-colors hover:text-primary hover:underline"
                                     title={linkData?.url}
                                   >
                                     {displayLabel}
@@ -2538,10 +2519,10 @@ export function CampusManageDashboard() {
                           <div className="mb-4 rounded-full bg-muted/50 p-4 ring-8 ring-muted/20">
                             <PlusCircle className="h-7 w-7 text-muted-foreground/30" />
                           </div>
-                          <h4 className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">
+                          <h4 className="text-xs font-black uppercase tracking-widest text-muted-foreground/60">
                             Connect Social Presence
                           </h4>
-                          <p className="mt-1 text-[10px] font-medium text-muted-foreground/40">
+                          <p className="mt-1 text-xs font-medium text-muted-foreground/40">
                             Display your official links to the community
                           </p>
                         </div>
@@ -2586,7 +2567,7 @@ export function CampusManageDashboard() {
                         <Button
                           variant="plain"
                           size="sm"
-                          className="h-7 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 hover:text-foreground"
+                          className="h-7 text-xs font-black uppercase tracking-widest text-muted-foreground/60 hover:text-foreground"
                           onClick={() => setIsAddingNewSocial(false)}
                         >
                           Cancel
@@ -2595,7 +2576,7 @@ export function CampusManageDashboard() {
                     ) : (
                       <Button
                         variant="outline"
-                        className="mt-2 h-10 w-full gap-2 border-dashed border-border/60 text-[11px] font-black uppercase tracking-widest transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.98]"
+                        className="mt-2 h-10 w-full gap-2 border-dashed border-border/60 text-xs font-black uppercase tracking-widest transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.98]"
                         onClick={() => setIsAddingNewSocial(true)}
                       >
                         <PlusCircle className="h-4 w-4" />
@@ -2616,7 +2597,7 @@ export function CampusManageDashboard() {
         onOpenChange={(open) => {
           if (!open) setNominateStudent(null);
         }}
-        variant="warning"
+        variant="default"
         title={`Nominate ${nominateStudent?.name ?? "this student"} as Campus Mentor?`}
         description="They must be a current (non-alumni) member of your campus. A platform admin gives the final approval."
         confirmLabel="Nominate"
@@ -2635,19 +2616,17 @@ export function CampusManageDashboard() {
           if (!isOpen) setPendingStudent(null);
         }}
         title={
-          pendingStudent?.alumni ? "Mark as active student?" : "Mark as alumni?"
+          pendingStudent?.alumni
+            ? `Mark ${pendingStudent.name} as an active student?`
+            : `Mark ${pendingStudent?.name ?? "this student"} as alumni?`
         }
         description={
           pendingStudent?.alumni
-            ? `This will mark ${pendingStudent?.name ?? "this student"} as an active student of the campus.`
-            : `This will mark ${pendingStudent?.name ?? "this student"} as alumni. They will be excluded from active student views.`
+            ? "They will count as a current student of your campus again."
+            : "They will no longer show in active student lists. You can change this back later."
         }
         confirmLabel={
-          isChangingType
-            ? "Updating..."
-            : pendingStudent?.alumni
-              ? "Yes, mark as active"
-              : "Yes, mark as alumni"
+          pendingStudent?.alumni ? "Mark as active" : "Mark as alumni"
         }
         isPending={isChangingType}
         variant="warning"

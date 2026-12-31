@@ -23,6 +23,7 @@ import { ProblemStatementsViewToggle } from "./problem-statements-view-toggle";
 
 interface ProblemStatementsFiltersProps {
   tab: FeedTab;
+  search: string;
   onSearch: (value: string) => void;
   category: string;
   onCategoryChange: (value: string) => void;
@@ -37,6 +38,7 @@ interface ProblemStatementsFiltersProps {
 /** Search + category / status / sort + layout toggle for the learner feed. */
 export function ProblemStatementsFilters({
   tab,
+  search,
   onSearch,
   category,
   onCategoryChange,
@@ -53,8 +55,9 @@ export function ProblemStatementsFilters({
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
       <SearchBar
+        value={search}
         onSearch={onSearch}
-        placeholder="Search by title, description or company…"
+        placeholder="Search by title, description or company"
         size="sm"
         showButton={false}
         className="lg:max-w-sm"
@@ -62,7 +65,10 @@ export function ProblemStatementsFilters({
 
       <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
         <Select value={category} onValueChange={onCategoryChange}>
-          <SelectTrigger className="w-40" aria-label="Filter by category">
+          <SelectTrigger
+            className="w-40 rounded-full"
+            aria-label="Filter by category"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -76,7 +82,10 @@ export function ProblemStatementsFilters({
         </Select>
 
         <Select value={status} onValueChange={onStatusChange}>
-          <SelectTrigger className="w-36" aria-label="Filter by status">
+          <SelectTrigger
+            className="w-36 rounded-full"
+            aria-label="Filter by status"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -89,7 +98,10 @@ export function ProblemStatementsFilters({
         </Select>
 
         <Select value={sortBy} onValueChange={onSortChange}>
-          <SelectTrigger className="w-auto min-w-40" aria-label="Sort by">
+          <SelectTrigger
+            className="w-auto min-w-40 rounded-full"
+            aria-label="Sort by"
+          >
             <ArrowUpDown />
             <SelectValue />
           </SelectTrigger>
@@ -102,10 +114,13 @@ export function ProblemStatementsFilters({
           </SelectContent>
         </Select>
 
-        <ProblemStatementsViewToggle
-          value={viewMode}
-          onChange={onViewModeChange}
-        />
+        {/* Phones always start on cards, which is what a table becomes there. */}
+        <div className="hidden md:block">
+          <ProblemStatementsViewToggle
+            value={viewMode}
+            onChange={onViewModeChange}
+          />
+        </div>
       </div>
     </div>
   );

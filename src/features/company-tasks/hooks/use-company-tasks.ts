@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getApiResponseError } from "@/hooks/use-get-error";
 import {
@@ -40,6 +45,7 @@ export function useCompanyTasks(params?: FetchCompanyTasksParams) {
   return useQuery({
     queryKey: COMPANY_TASKS_KEYS.list(params),
     queryFn: () => fetchCompanyTasks(params),
+    placeholderData: keepPreviousData,
   });
 }
 

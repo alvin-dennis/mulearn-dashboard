@@ -156,7 +156,6 @@ export function NotificationPopover() {
       <PopoverTrigger asChild>
         <Button
           id="notification-bell-button"
-          data-tour-id="page:dashboard:notifications"
           className="relative shrink-0 rounded-full"
           size="icon"
           variant="ghost"
@@ -172,7 +171,7 @@ export function NotificationPopover() {
         >
           <Bell className="h-[18px] w-[18px] text-muted-foreground" />
           {unreadCount > 0 && (
-            <Badge className="-right-0.5 -top-0.5 absolute h-[18px] min-w-[18px] items-center justify-center border-2 border-background px-1 text-[10px] font-bold shadow-sm">
+            <Badge className="-right-0.5 -top-0.5 absolute h-[18px] min-w-[18px] items-center justify-center border-2 border-background px-1 text-xs font-bold shadow-sm">
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}

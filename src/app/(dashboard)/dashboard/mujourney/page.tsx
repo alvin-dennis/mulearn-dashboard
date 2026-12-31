@@ -14,7 +14,7 @@ const MuJourneyDashboard = dynamic(() =>
 );
 
 export const metadata: Metadata = {
-  title: "MuJourney",
+  title: "µJourney",
   description: "Track your learning journey and progress.",
 };
 

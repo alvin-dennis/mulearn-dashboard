@@ -68,7 +68,8 @@ export function EventDetailView({
     "/images/mulearn-logo-small.jpg";
 
   const innerContent = (
-    <div className="mx-auto w-full space-y-5 pb-24 lg:pb-6 lc-fade-in overflow-x-hidden">
+    // clip, not hidden: a hidden overflow would trap the sticky sidebar.
+    <div className="w-full space-y-5 overflow-x-clip pb-20 lc-fade-in md:pb-0">
       <EventHeroBanner
         event={event}
         organizerName={organizerName}
@@ -79,7 +80,7 @@ export function EventDetailView({
 
       <div
         className={cn(
-          "grid gap-5 w-full max-w-full overflow-x-hidden",
+          "grid w-full max-w-full gap-5 overflow-x-clip",
           layout === "full" && "lg:grid-cols-[minmax(0,1fr)_360px]",
         )}
       >
@@ -93,7 +94,7 @@ export function EventDetailView({
 
         {/* Sticky Sidebar */}
         {layout === "full" && (
-          <aside className="min-w-0 w-full max-w-full space-y-4 overflow-x-hidden lg:sticky lg:top-6 lg:self-start">
+          <aside className="min-w-0 w-full max-w-full space-y-4 overflow-x-clip lg:sticky lg:top-23 lg:self-start">
             <EventRegistrationCard
               event={event}
               showInterestButton={showInterestButton}
@@ -111,14 +112,6 @@ export function EventDetailView({
       {layout === "full" && <EventMobileBar event={event} />}
     </div>
   );
-
-  if (layout === "full") {
-    return (
-      <div className="w-full max-w-full overflow-x-hidden px-0 py-2 lg:p-4 min-h-[calc(100vh-6rem)]">
-        {innerContent}
-      </div>
-    );
-  }
 
   return innerContent;
 }

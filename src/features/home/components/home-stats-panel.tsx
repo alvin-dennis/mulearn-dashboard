@@ -1,105 +1,52 @@
-import { Flame } from "lucide-react";
-
-function DeltaBadge({
-  value,
-  isPositiveGood = true,
-}: {
-  value: number;
-  isPositiveGood?: boolean;
-}) {
-  const isGood = isPositiveGood ? value > 0 : value < 0;
-  const label = value > 0 ? `+${value}` : `${value}`;
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${isGood ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive"}`}
-    >
-      {label}
-    </span>
-  );
-}
-
 export type HomeStatsPanelProps = {
   karma?: number;
-  karmaDelta?: number;
+  weeklyKarma?: number;
   rank?: number | null;
-  rankDelta?: number;
   activeCircles?: number;
-  circlesDelta?: number;
   streakDays?: number;
 };
 
+/** The learner's numbers as one strip along the bottom of the blue board. */
 export function HomeStatsPanel({
-  karma = 0,
-  karmaDelta = 0,
+  karma,
+  weeklyKarma,
   rank = null,
-  rankDelta = 0,
-  activeCircles = 0,
-  circlesDelta = 0,
-  streakDays = 0,
+  activeCircles,
+  streakDays,
 }: HomeStatsPanelProps) {
-  const rows = [
+  const stats = [
     {
       label: "Total Karma",
-      value: (
-        <span>
-          <span className="text-xl font-bold text-foreground">
-            {karma.toLocaleString()}
-          </span>
-          <span className="ml-1 text-xs text-muted-foreground">Karma</span>
-        </span>
-      ),
-      badge: karmaDelta !== 0 ? <DeltaBadge value={karmaDelta} /> : null,
+      value: karma?.toLocaleString() ?? "—",
+      note:
+        weeklyKarma !== undefined &&
+        `${weeklyKarma >= 0 ? "+" : ""}${weeklyKarma.toLocaleString()} this week`,
     },
-    {
-      label: "Rank",
-      value: (
-        <span className="text-xl font-bold text-foreground">
-          {rank != null ? `#${rank}` : "—"}
-        </span>
-      ),
-      badge:
-        rankDelta !== 0 ? (
-          <DeltaBadge value={rankDelta} isPositiveGood={false} />
-        ) : null,
-    },
-    {
-      label: "Active Circles",
-      value: (
-        <span className="text-xl font-bold text-foreground">
-          {activeCircles}
-        </span>
-      ),
-      badge: circlesDelta !== 0 ? <DeltaBadge value={circlesDelta} /> : null,
-    },
-    {
-      label: "Streak",
-      value: (
-        <span className="flex items-center gap-1">
-          <Flame className="size-4 text-warning" />
-          <span className="flex items-baseline gap-1">
-            <span className="text-xl font-bold text-foreground">
-              {streakDays}
-            </span>
-            <span className="text-xs text-muted-foreground">days</span>
-          </span>
-        </span>
-      ),
-    },
+    { label: "Rank", value: rank != null ? `#${rank.toLocaleString()}` : "—" },
+    { label: "Active Circles", value: activeCircles ?? "—" },
+    { label: "Streak", value: `${streakDays ?? "—"} days` },
   ];
+
   return (
-    <div className="divide-y divide-border">
-      {rows.map(({ label, value, badge }) => (
+    <dl className="grid grid-cols-2 gap-y-4 md:grid-cols-4">
+      {stats.map(({ label, value, note }) => (
         <div
           key={label}
-          className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0"
+          className="flex min-w-0 flex-col border-on-brand/25 even:border-l even:pl-4 md:border-l md:pl-5 md:first:border-l-0 md:first:pl-0"
         >
-          <span className="text-sm text-muted-foreground">{label}</span>
-          <div className="flex items-center gap-2">
-            {value}
-            {badge}
-          </div>
+          <dt className="order-2 text-sm">{label}</dt>
+          <dd className="order-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-display text-xl font-bold sm:text-2xl">
+              {value}
+            </span>
+            {note && (
+              <span className="rounded-full bg-on-brand/20 px-2 py-0.5 text-xs font-semibold whitespace-nowrap">
+                {note}
+              </span>
+            )}
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

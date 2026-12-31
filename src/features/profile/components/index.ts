@@ -20,6 +20,8 @@ export { KarmaDistribution } from "./karma-distribution";
 export { KarmaHistory } from "./karma-history";
 export { MuVoyage } from "./mu-voyage";
 export { ProfileHeader } from "./profile-header";
+export { ProfileIdentity } from "./profile-identity";
+export { ProfileLayout } from "./profile-layout";
 export { ProfileSettings } from "./profile-settings";
 export { ProfileSidebar } from "./profile-sidebar";
 export { ProfileStats } from "./profile-stats";

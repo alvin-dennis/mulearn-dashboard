@@ -26,11 +26,13 @@ export function ProjectLinksEditor({ value, onChange }: Props) {
         // biome-ignore lint/suspicious/noArrayIndexKey: link rows have no stable id before they're saved
         <div key={i} className="grid grid-cols-[1fr_2fr_auto] gap-2">
           <Input
+            aria-label={`Link ${i + 1} label`}
             placeholder="Label (e.g. GitHub)"
             value={row.label}
             onChange={(e) => update(i, { label: e.target.value })}
           />
           <Input
+            aria-label={`Link ${i + 1} URL`}
             placeholder="https://…"
             value={row.url}
             onChange={(e) => update(i, { url: e.target.value })}
@@ -39,6 +41,7 @@ export function ProjectLinksEditor({ value, onChange }: Props) {
             type="button"
             size="icon"
             variant="ghost"
+            aria-label={`Remove link ${row.label || i + 1}`}
             onClick={() => remove(i)}
           >
             <X className="h-4 w-4" />

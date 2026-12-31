@@ -220,7 +220,7 @@ export function ProblemStatementParticipation({
       <ConfirmDialog
         open={showLeave}
         onOpenChange={setShowLeave}
-        title="Leave this problem statement?"
+        title={`Leave "${statement.title}"?`}
         description="It will be removed from your Participating list, along with any solution link you submitted. You can rejoin while submissions are open."
         variant="destructive"
         confirmLabel="Leave"

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
+import { formatShortDate } from "@/lib/datetime";
 import { usePublicOpportunities } from "../hooks/use-opportunities";
 
 export function PublicOpportunitiesList({
@@ -93,7 +94,7 @@ export function PublicOpportunitiesList({
                 <div className="flex items-center justify-between pt-2">
                   <div className="text-xs text-muted-foreground">
                     {opp.ends_at
-                      ? `Deadline: ${new Date(opp.ends_at).toLocaleDateString()}`
+                      ? `Deadline: ${formatShortDate(opp.ends_at)}`
                       : "No deadline"}
                   </div>
                   {opp.application_url && (

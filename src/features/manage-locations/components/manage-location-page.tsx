@@ -12,6 +12,7 @@ import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -111,7 +112,6 @@ function LocationContent() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("");
   const [open, setOpen] = useState(false);
-  const [openDelete, setOpenDelete] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     id: string;
     label: string;
@@ -342,20 +342,12 @@ function LocationContent() {
     );
     const label = (row as LocationRow & { label?: string })?.label ?? id;
     setDeleteTarget({ id, label });
-    setOpenDelete(true);
   };
 
   const handleConfirmDelete = () => {
     if (!deleteTarget) return;
     currentDelete.mutate(deleteTarget.id, {
-      onSuccess: () => {
-        setOpenDelete(false);
-        setDeleteTarget(null);
-      },
-      onError: () => {
-        setOpenDelete(false);
-        setDeleteTarget(null);
-      },
+      onSettled: () => setDeleteTarget(null),
     });
   };
 
@@ -404,8 +396,8 @@ function LocationContent() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <MapIcon className="size-5 text-primary" />
-            <CardTitle className="text-2xl font-bold">
-              Location Management
+            <CardTitle asChild className="text-2xl font-bold">
+              <h1>Manage locations</h1>
             </CardTitle>
           </div>
           <Button
@@ -432,9 +424,11 @@ function LocationContent() {
                 setActiveTab(tab);
                 setPage(1);
                 setSearch("");
+                // Each tab has its own columns, so an old sort may not exist.
+                setSortBy("");
               }}
               className="capitalize shrink-0"
-              aria-label={`${tab} tab`}
+              aria-pressed={activeTab === tab}
             >
               {tab}
             </Button>
@@ -446,16 +440,8 @@ function LocationContent() {
             setSearch(val);
             setPage(1);
           }}
-          onPerPageNumber={(val) => {
-            setPerPage(val);
-            setPage(1);
-          }}
-          CSV=""
-          perPage={perPage}
-          perPageOptions={[10, 25, 50]}
-          searchPlaceholder={`Search ${activeTab}...`}
-          searchSize="md"
-          searchPosition="left"
+          searchValue={search}
+          searchPlaceholder={`Search ${activeTab}`}
         />
 
         <ReusableTable
@@ -463,7 +449,11 @@ function LocationContent() {
           isLoading={currentQuery.isLoading}
           error={currentQuery.error}
           onRetry={() => currentQuery.refetch()}
-          emptyMessage={`No ${activeTab} found.`}
+          emptyMessage={
+            search
+              ? `No ${activeTab} match your search.`
+              : `No ${activeTab} yet.`
+          }
           page={page}
           perPage={perPage}
           columnOrder={columnConfig}
@@ -474,18 +464,23 @@ function LocationContent() {
           <THead
             columnOrder={columnConfig}
             onIconClick={(column) => {
-              setSortBy(column);
+              setSortBy((prev) => (prev === column ? `-${column}` : column));
               setPage(1);
             }}
             action
+            sort={sortBy}
           />
           <Pagination
             currentPage={page}
             totalPages={totalPages}
             perPage={perPage}
             totalCount={totalCount}
-            handlePreviousClick={() => setPage((p) => Math.max(p - 1, 1))}
-            handleNextClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+            onPageChange={setPage}
+            onPerPageChange={(val) => {
+              setPerPage(val);
+              setPage(1);
+            }}
+            perPageOptions={[10, 25, 50]}
           />
           <Blank />
         </ReusableTable>
@@ -705,46 +700,17 @@ function LocationContent() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={openDelete}
+      <ConfirmDialog
+        open={deleteTarget !== null}
         onOpenChange={(val) => {
-          setOpenDelete(val);
           if (!val) setDeleteTarget(null);
         }}
-      >
-        <DialogContent className="w-[95vw] max-w-sm rounded-lg">
-          <DialogHeader>
-            <DialogTitle>Delete {SINGULAR[activeTab]}</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Are you sure you want to delete{" "}
-            <span className="font-semibold text-foreground">
-              {deleteTarget?.label}
-            </span>
-            ? This action cannot be undone.
-          </p>
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setOpenDelete(false);
-                setDeleteTarget(null);
-              }}
-              aria-label="Cancel delete"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={currentDelete.isPending}
-              onClick={handleConfirmDelete}
-              aria-label="Confirm delete"
-            >
-              {currentDelete.isPending ? "Deleting..." : "Delete"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+        variant="destructive"
+        title={`Delete ${deleteTarget?.label ?? "this place"}?`}
+        description={`This ${SINGULAR[activeTab].toLowerCase()} will be deleted for good. This can't be undone.`}
+        isPending={currentDelete.isPending}
+        onConfirm={handleConfirmDelete}
+      />
     </Card>
   );
 }

@@ -276,7 +276,7 @@ export function ApplicantsSection({ jobId }: ApplicantsSectionProps) {
               }`}
             >
               {label}
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold leading-none">
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold leading-none">
                 {count}
               </span>
             </Button>

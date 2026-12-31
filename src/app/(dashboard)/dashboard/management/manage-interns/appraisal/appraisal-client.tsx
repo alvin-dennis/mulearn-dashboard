@@ -13,10 +13,13 @@ export function AppraisalPageClient() {
   return (
     <div className="w-full space-y-4">
       <div>
-        <h2 className="flex items-center gap-3 text-2xl font-bold text-foreground">
-          <ClipboardCheck className="h-8 w-8 text-brand-blue" />
+        <h1 className="flex items-center gap-3 text-2xl font-bold text-foreground">
+          <ClipboardCheck
+            className="h-8 w-8 text-brand-blue"
+            aria-hidden="true"
+          />
           Intern Appraisal
-        </h2>
+        </h1>
         <p className="mt-1 text-muted-foreground">
           Decide the karma for tasks the Leads have verified.
         </p>

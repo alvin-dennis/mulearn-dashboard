@@ -3,14 +3,6 @@
 import { Clock, Edit2, HelpCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -20,6 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import {
   useEditMonthlyReview,
@@ -41,6 +41,7 @@ import type {
 } from "../types";
 import {
   formatDateOnly,
+  formatDateWithTime,
   formatReviewMonth,
   formatTaskStatus,
   isTimesheetEditable,
@@ -71,22 +72,13 @@ export type UnifiedActivity = {
 /** Maps a monthly review onto the shared activity row. */
 export function monthlyReviewToActivity(
   review: TMonthlyReview,
-  dateFormat: Intl.DateTimeFormatOptions = {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  },
 ): UnifiedActivity {
   return {
     id: review.id,
     type: "monthly_review",
     title: `Monthly Review - ${formatReviewMonth(review)}`,
     description: review.monthly_review || "",
-    dateStr: new Date(review.created_at).toLocaleDateString(
-      undefined,
-      dateFormat,
-    ),
+    dateStr: formatDateWithTime(review.created_at),
     rawDate: new Date(review.created_at),
     status: review.status,
     karma: null,
@@ -95,21 +87,13 @@ export function monthlyReviewToActivity(
 }
 
 /** Maps a timesheet onto the shared activity row used by logs and dialogs. */
-export function timesheetToActivity(
-  ts: TTimesheet,
-  dateFormat: Intl.DateTimeFormatOptions = {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  },
-): UnifiedActivity {
+export function timesheetToActivity(ts: TTimesheet): UnifiedActivity {
   return {
     id: ts.id,
     type: "timesheet",
-    title: `Daily Timesheet · ${new Date(`${ts.entry_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`,
+    title: `Daily Timesheet · ${formatDateOnly(ts.entry_date)}`,
     description: ts.description || "",
-    dateStr: new Date(ts.created_at).toLocaleDateString(undefined, dateFormat),
+    dateStr: formatDateWithTime(ts.created_at),
     rawDate: new Date(ts.created_at),
     status: "SUBMITTED",
     karma: null,
@@ -311,28 +295,28 @@ export function ActivityDetailDialog({
     editTimesheetMutation.isPending || editMonthlyReviewMutation.isPending;
 
   return (
-    <Dialog open={!!selectedItem} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-full max-w-[calc(100%-2rem)] sm:max-w-xl border-border/40 bg-card/95 backdrop-blur-2xl shadow-2xl">
+    <Sheet open={!!selectedItem} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className="max-w-full gap-0 sm:max-w-xl">
         {selectedItem && (
           <>
-            <DialogHeader className="pr-8 pb-4 border-b border-border/20">
-              <DialogTitle className="text-xl font-semibold text-foreground break-all flex items-center gap-2">
+            <SheetHeader className="border-b pr-14">
+              <SheetTitle className="text-xl font-semibold text-foreground break-words">
                 {selectedItem.type === "timesheet"
                   ? "Daily Timesheet"
                   : selectedMonthlyReview
                     ? `Monthly Review · ${formatReviewMonth(selectedMonthlyReview)}`
                     : "Completed Task"}
-              </DialogTitle>
-              <DialogDescription className="text-xs font-medium text-muted-foreground mt-1 flex items-center gap-1.5">
+              </SheetTitle>
+              <SheetDescription className="text-xs font-medium text-muted-foreground mt-1 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
                 {selectedItem.type === "completed_task"
                   ? "Completed on"
                   : "Submitted on"}{" "}
                 {selectedItem.dateStr}
-              </DialogDescription>
-            </DialogHeader>
+              </SheetDescription>
+            </SheetHeader>
 
-            <div className="max-h-[50vh] overflow-y-auto pr-1 space-y-4 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto space-y-4 p-4">
               {/* Status and Points/Karma Banner */}
               <div className="flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl border border-border/40 bg-background/40">
                 <div className="space-y-0.5">
@@ -372,9 +356,7 @@ export function ActivityDetailDialog({
                     {selectedMonthlyReview?.reviewed_at && (
                       <p className="text-xs text-muted-foreground">
                         Reviewed{" "}
-                        {new Date(
-                          selectedMonthlyReview.reviewed_at,
-                        ).toLocaleString()}
+                        {formatDateWithTime(selectedMonthlyReview.reviewed_at)}
                       </p>
                     )}
                   </div>
@@ -755,7 +737,7 @@ export function ActivityDetailDialog({
               )}
             </div>
 
-            <DialogFooter className="border-t border-border/20 pt-4 flex items-center justify-end gap-2">
+            <SheetFooter className="flex-row justify-end border-t">
               {canEdit &&
                 (!isEditMode ? (
                   <Button
@@ -796,10 +778,10 @@ export function ActivityDetailDialog({
                   Close
                 </Button>
               )}
-            </DialogFooter>
+            </SheetFooter>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

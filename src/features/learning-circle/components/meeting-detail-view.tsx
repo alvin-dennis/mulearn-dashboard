@@ -12,9 +12,7 @@
 import { addMinutes, format, formatDistanceToNow, isFuture } from "date-fns";
 import {
   AlertCircle,
-  ArrowLeft,
   Calendar,
-  Check,
   CheckCircle2,
   Clock,
   Download,
@@ -29,7 +27,6 @@ import {
   UserRound,
   Users,
   Video,
-  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -37,6 +34,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { endpoints } from "@/api/endpoints";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,6 +45,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useUserInfo } from "@/features/auth";
 import { useCsvDownload } from "@/hooks/use-csv-download";
+import { formatShortDate } from "@/lib/datetime";
 import {
   useCircleDetail,
   useCircleMeetings,
@@ -372,14 +371,9 @@ export function MeetingDetailView({
 
   return (
     <div className="space-y-6">
-      {/* Back link */}
-      <Link
-        href={`/dashboard/learning-circle/${circleId}`}
-        className="group inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-[13px] font-semibold text-muted-foreground shadow-[0_1px_3px] shadow-overlay/6 transition-all hover:shadow-md hover:shadow-overlay/10 hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-        Back to Circle
-      </Link>
+      <BackLink href={`/dashboard/learning-circle/${circleId}`}>
+        {circle?.title ?? "circle"}
+      </BackLink>
 
       {/* Non-member notice — someone who opened a shared meeting link but is not a
           circle member cannot RSVP/join. Point them to the circle to join first. */}
@@ -405,7 +399,7 @@ export function MeetingDetailView({
       )}
 
       {/* ─── Hero Header / Info Grid Card ─── */}
-      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col">
+      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 border border-border flex flex-col">
         <div className="flex items-center justify-between gap-3 pb-4 border-b border-border mb-6">
           <span className="min-w-0 text-[15px] font-bold text-foreground flex items-center gap-2">
             <span className="truncate">Meeting — {meeting.ig}</span>
@@ -423,7 +417,7 @@ export function MeetingDetailView({
                 : status === STATUS_CONFIG.live
                   ? "bg-success/10 text-success"
                   : status === STATUS_CONFIG.recurring
-                    ? "bg-brand-purple/10 text-brand-purple"
+                    ? "bg-muted text-foreground"
                     : "bg-primary/10 text-primary"
             }`}
           >
@@ -475,35 +469,23 @@ export function MeetingDetailView({
                   rsvpMeeting.mutate(meetingId);
                 }}
                 disabled={isRsvpLoading}
-                className="text-xs font-bold uppercase tracking-wide"
               >
                 {isRsvpLoading ? <Spinner className="h-3.5 w-3.5" /> : "RSVP"}
               </Button>
             )}
             {canRemoveRsvp && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => {
                   if (isRsvpLoading) return;
                   removeRsvpMeeting.mutate(meetingId);
                 }}
                 disabled={isRsvpLoading}
-                className="text-xs font-bold text-success bg-success/15 border border-success/30 hover:bg-destructive/15 hover:text-destructive hover:border-destructive/30 transition-all uppercase tracking-wide px-3 py-1.5 rounded-full flex items-center gap-1.5 group/rsvp cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Click to remove RSVP"
               >
-                {isRsvpLoading ? (
-                  <Spinner className="h-3.5 w-3.5" />
-                ) : (
-                  <>
-                    <Check className="h-3.5 w-3.5 group-hover/rsvp:hidden text-success" />
-                    <X className="h-3.5 w-3.5 hidden group-hover/rsvp:inline text-destructive" />
-                    <span className="group-hover/rsvp:hidden">RSVP'd</span>
-                    <span className="hidden group-hover/rsvp:inline">
-                      Remove RSVP
-                    </span>
-                  </>
-                )}
-              </button>
+                {isRsvpLoading && <Spinner className="h-3.5 w-3.5" />}
+                Remove RSVP
+              </Button>
             )}
             {canJoin && (
               <Button
@@ -546,7 +528,7 @@ export function MeetingDetailView({
               <span className="text-[13px] font-medium">Date</span>
             </div>
             <span className="text-[15px] font-semibold text-foreground">
-              {format(meetTime, "MMM d, yyyy")}
+              {formatShortDate(meetTime.toISOString())}
             </span>
           </div>
 
@@ -580,7 +562,8 @@ export function MeetingDetailView({
                   size="icon"
                   onClick={() => setShowLinkQr(true)}
                   className="ml-1 h-6 w-6 text-muted-foreground hover:text-primary"
-                  title="Show Link QR"
+                  title="Show link QR code"
+                  aria-label="Show link QR code"
                 >
                   <QrCode className="h-3.5 w-3.5" />
                 </Button>
@@ -662,7 +645,7 @@ export function MeetingDetailView({
                   Meeting Code
                 </p>
                 <div className="flex items-center gap-3">
-                  <p className="font-mono text-[16px] font-bold tracking-widest text-warning">
+                  <p className="text-[16px] font-bold tabular-nums tracking-widest text-warning">
                     {meeting.meet_code}
                   </p>
                   <Button
@@ -670,7 +653,7 @@ export function MeetingDetailView({
                     variant="plain"
                     size="sm"
                     onClick={() => setShowJoinQr(true)}
-                    className="flex items-center gap-1 bg-warning/10 px-2 py-1 text-[11px] font-semibold text-warning hover:bg-warning/20 hover:text-warning"
+                    className="flex items-center gap-1 bg-warning/10 px-2 py-1 text-xs font-semibold text-warning hover:bg-warning/20 hover:text-warning"
                   >
                     <QrCode className="h-3.5 w-3.5" />
                     Share QR
@@ -683,7 +666,7 @@ export function MeetingDetailView({
       </div>
 
       {/* ─── Attendees ─── */}
-      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 lg:p-8 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col">
+      <div className="w-full rounded-2xl bg-card p-4 sm:p-6 border border-border flex flex-col">
         <div className="mb-6 flex items-center justify-between gap-3 flex-wrap">
           <h3 className="text-[16px] font-bold text-foreground flex items-center gap-2 flex-wrap">
             Attendees{" "}
@@ -753,7 +736,7 @@ export function MeetingDetailView({
                       </span>
                     )}
                     {!attendee.is_joined && (
-                      <span className="rounded-full bg-warning/10 px-2 py-1 text-[10px] font-bold text-warning">
+                      <span className="rounded-full bg-warning/10 px-2 py-1 text-xs font-bold text-warning">
                         RSVP'd
                       </span>
                     )}

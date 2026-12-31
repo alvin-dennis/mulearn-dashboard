@@ -80,38 +80,34 @@ export function CompanySponsorshipPageClient() {
 
   return (
     <div className="space-y-8">
-      <div data-tour-id="page:company-sponsorship:header">
-        <PageHeader
-          title="Interest Group Sponsorships"
-          description="Sponsor specialized domain interest groups to build talent pipelines and support student learners."
-          action={
-            <Button
-              className="shrink-0"
-              onClick={() => setIsProposalOpen(true)}
-              disabled={!selectedIgId}
-            >
-              <HandCoins />
-              Sponsor this Interest Group
-            </Button>
-          }
-        />
-      </div>
+      <PageHeader
+        title="Interest Group Sponsorships"
+        description="Sponsor specialized domain interest groups to build talent pipelines and support student learners."
+        action={
+          <Button
+            className="shrink-0"
+            onClick={() => setIsProposalOpen(true)}
+            disabled={!selectedIgId}
+          >
+            <HandCoins />
+            Sponsor this Interest Group
+          </Button>
+        }
+      />
 
       <ConfirmDialog
         open={isProposalOpen}
         onOpenChange={setIsProposalOpen}
         variant="default"
-        title="Sponsor Interest Group"
-        description={`Submit a sponsorship request for ${
-          currentIg?.name ?? "the selected interest group"
-        }? This will notify platform admins for review.`}
+        title={`Sponsor ${currentIg?.name ?? "this interest group"}?`}
+        description="Your request goes to the µLearn admins for approval."
         confirmLabel="Submit request"
         isPending={submitProposalMutation.isPending}
         onConfirm={handleSubmitProposal}
       />
 
       {/* Interest Group picker */}
-      <Card data-tour-id="page:company-sponsorship:picker">
+      <Card>
         <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
             <CardTitle>Select Domain Interest Group</CardTitle>
@@ -161,10 +157,7 @@ export function CompanySponsorshipPageClient() {
           </AlertDescription>
         </Alert>
       ) : (
-        <div
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          data-tour-id="page:company-sponsorship:metrics"
-        >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             title="Total Members"
             value={(metrics?.membership?.total_members ?? 0).toLocaleString()}

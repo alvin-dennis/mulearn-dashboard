@@ -41,6 +41,7 @@ import {
 } from "../hooks/use-manage-interns";
 import type { TBulkImportResponse } from "../types";
 import { getISTDateString } from "../utils/intern-helpers";
+import { InternDateInput } from "./intern-date-input";
 import { useManageTeamOptions } from "./team-filter-select";
 
 interface OnboardDialogProps {
@@ -216,7 +217,7 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             {mode === "single"
-              ? "Search for a user by MUID, pick their team and set the tenure."
+              ? "Search for a user by muid, pick their team and set the tenure."
               : "Upload an Excel spreadsheet (muid, team, lead, join_date, end_date) to onboard multiple interns at once."}
           </DialogDescription>
         </DialogHeader>
@@ -301,7 +302,7 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
                   <div className="relative">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                     <Input
-                      placeholder="Search intern by name or MUID..."
+                      placeholder="Search intern by name or muid..."
                       value={searchQuery}
                       onChange={(e) => handleSearch(e.target.value)}
                       onFocus={() => setPopoverOpen(true)}
@@ -349,7 +350,7 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
                                     <p className="truncate text-sm font-bold text-foreground">
                                       {user.full_name}
                                     </p>
-                                    <p className="text-xs text-muted-foreground font-mono">
+                                    <p className="text-xs text-muted-foreground">
                                       @{user.muid}
                                     </p>
                                   </div>
@@ -404,12 +405,10 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
                   >
                     Join Date <span className="text-destructive">*</span>
                   </Label>
-                  <Input
+                  <InternDateInput
                     id="onboard-join-date"
-                    type="date"
                     value={joinDate}
-                    onChange={(e) => setJoinDate(e.target.value)}
-                    className="h-10 rounded-xl"
+                    onChange={setJoinDate}
                   />
                 </div>
                 <div className="space-y-2">
@@ -419,12 +418,10 @@ export function OnboardDialog({ open, onOpenChange }: OnboardDialogProps) {
                   >
                     End Date <span className="text-destructive">*</span>
                   </Label>
-                  <Input
+                  <InternDateInput
                     id="onboard-end-date"
-                    type="date"
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="h-10 rounded-xl"
+                    onChange={setEndDate}
                   />
                 </div>
               </div>

@@ -27,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StateDisplay } from "@/components/ui/state-display";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatShortDate } from "@/lib/datetime";
@@ -184,7 +183,9 @@ function RosterTable({
   totalItems,
   onPageChange,
   onDeactivate,
+  sort,
   onSort,
+  emptyMessage,
 }: {
   items: MentorRosterItem[] | undefined;
   isLoading: boolean;
@@ -195,7 +196,9 @@ function RosterTable({
   totalItems: number;
   onPageChange: (page: number) => void;
   onDeactivate: (m: MentorRosterItem) => void;
+  sort: string;
   onSort: (column: string) => void;
+  emptyMessage: string;
 }) {
   const rows: Data[] = (items ?? []).map((m) => ({
     id: m.id,
@@ -247,16 +250,6 @@ function RosterTable({
     );
   };
 
-  if (!isLoading && !error && (!items || items.length === 0)) {
-    return (
-      <StateDisplay
-        variant="no-results"
-        title="No mentors found"
-        description="No active mentors match the current filters."
-      />
-    );
-  }
-
   return (
     <DataTableErrorBoundary>
       <Table
@@ -264,6 +257,7 @@ function RosterTable({
         isLoading={isLoading}
         error={error}
         onRetry={onRetry}
+        emptyMessage={emptyMessage}
         page={page}
         perPage={PER_PAGE}
         columnOrder={ROSTER_COLUMNS}
@@ -275,6 +269,7 @@ function RosterTable({
           columnOrder={ROSTER_COLUMNS}
           onIconClick={onSort}
           action={true}
+          sort={sort}
         />
         <div className="p-4">
           <Pagination
@@ -283,8 +278,7 @@ function RosterTable({
             perPage={PER_PAGE}
             totalCount={totalItems}
             currentPageCount={items?.length}
-            handlePreviousClick={() => onPageChange(Math.max(1, page - 1))}
-            handleNextClick={() => onPageChange(page + 1)}
+            onPageChange={onPageChange}
           />
         </div>
       </Table>
@@ -363,6 +357,12 @@ export function MentorRosterTab() {
           totalItems={data?.totalItems ?? 0}
           onPageChange={setPage}
           onDeactivate={setDeactivateFor}
+          emptyMessage={
+            lowRating
+              ? "No mentors have a low rating."
+              : "No active mentors yet."
+          }
+          sort={sort}
           onSort={(column) => {
             setPage(1);
             setSort((prev) => nextSortState(prev, column));

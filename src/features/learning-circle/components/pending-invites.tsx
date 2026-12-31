@@ -1,9 +1,11 @@
 "use client";
 
-import { Check, ChevronLeft, Mail, X } from "lucide-react";
+import { ChevronLeft, Mail } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { formatShortDate } from "@/lib/datetime";
 import {
   useActiveInvites,
   useRespondToInvite,
@@ -25,26 +27,19 @@ export function PendingInvites() {
   };
 
   const filteredInvites = activeInvites;
+  const isResponding =
+    respondToInvite.isPending || respondToInviteByLink.isPending;
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[300px] items-center justify-center">
-        <div className="relative">
-          <div className="absolute inset-0 rounded-full bg-primary/10 animate-ping" />
-          <Spinner className="relative h-6 w-6 text-primary" />
-        </div>
+      <div className="flex min-h-72 items-center justify-center">
+        <Spinner className="size-6 text-brand-blue" />
       </div>
     );
   }
 
   return (
-    <div
-      className="space-y-6"
-      style={{
-        fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
-        fontFeatureSettings: "'cv02', 'cv03', 'cv04'",
-      }}
-    >
+    <div className="space-y-6">
       {/* Header */}
       <div>
         <Link
@@ -95,83 +90,60 @@ export function PendingInvites() {
               }
             }
 
+            const circleName = String(
+              invite.circle_name ||
+                invite.circle_title ||
+                invite.circle ||
+                invite.title ||
+                "Learning circle",
+            );
+            const details = [
+              inviterName && `Invited by ${inviterName}`,
+              invite.created_at && formatShortDate(invite.created_at),
+            ].filter(Boolean);
+
             return (
-              <div
+              <article
                 key={String(inviteKey)}
-                className="flex items-center justify-between rounded-xl bg-card px-4 py-3.5
-                  border border-border
-                  shadow-[0_1px_3px] shadow-overlay/4
-                  transition-all duration-200 hover:shadow-[0_4px_12px] hover:shadow-overlay/6
-                  lc-slide-up"
-                style={{ animationDelay: `${index * 40}ms` }}
+                className="flex flex-col rounded-2xl border border-border bg-card p-4"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 shrink-0">
-                    <Mail className="h-4 w-4 text-primary" />
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
+                    <Mail className="size-5" />
                   </div>
-                  <div>
-                    <p className="text-[14px] font-semibold text-foreground">
-                      Learning Circle
-                      {invite.circle_name ||
-                      invite.circle_title ||
-                      invite.circle ||
-                      invite.title
-                        ? ` - ${invite.circle_name || invite.circle_title || invite.circle || invite.title}`
-                        : ""}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
-                      {inviterName && (
-                        <span>
-                          Invited by{" "}
-                          <span className="font-semibold text-foreground">
-                            {inviterName}
-                          </span>
-                        </span>
-                      )}
-                      {inviterName && invite.created_at && <span>•</span>}
-                      {invite.created_at && (
-                        <span>
-                          {new Date(invite.created_at).toLocaleDateString()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  <h2 className="min-w-0 text-base font-semibold text-foreground wrap-anywhere">
+                    {circleName}
+                  </h2>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-destructive
-                      transition-all duration-150 hover:bg-destructive/10 active:scale-95
-                      disabled:opacity-40"
+                {details.length > 0 && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    {details.join(" · ")}
+                  </p>
+                )}
+                <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Reject invite to ${circleName}`}
                     onClick={() =>
                       handleRespond(String(targetId), isLink, false)
                     }
-                    disabled={
-                      respondToInvite.isPending ||
-                      respondToInviteByLink.isPending
-                    }
-                    title="Reject"
+                    disabled={isResponding}
                   >
-                    <X className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-success
-                      transition-all duration-150 hover:bg-success/10 active:scale-95
-                      disabled:opacity-40"
+                    Reject
+                  </Button>
+                  <Button
+                    size="sm"
+                    aria-label={`Accept invite to ${circleName}`}
                     onClick={() =>
                       handleRespond(String(targetId), isLink, true)
                     }
-                    disabled={
-                      respondToInvite.isPending ||
-                      respondToInviteByLink.isPending
-                    }
-                    title="Accept"
+                    disabled={isResponding}
                   >
-                    <Check className="h-4 w-4" />
-                  </button>
+                    Accept
+                  </Button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

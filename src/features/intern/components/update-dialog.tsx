@@ -12,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -29,6 +28,7 @@ import {
   formatTeam,
   getISTDateString,
 } from "../utils/intern-helpers";
+import { InternDateInput } from "./intern-date-input";
 
 type TEditableStatus = NonNullable<TUpdateInternPayload["status"]>;
 
@@ -202,13 +202,13 @@ export function UpdateDialog({
               >
                 Planned end date
               </Label>
-              <Input
+              <InternDateInput
                 id="update-intern-end"
-                type="date"
                 min={minEnd}
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="h-10"
+                // An end date can be moved but not removed.
+                clearable={!intern.end_date}
+                onChange={setEndDate}
               />
               {!isAdmin && (
                 <p className="text-xs text-muted-foreground">

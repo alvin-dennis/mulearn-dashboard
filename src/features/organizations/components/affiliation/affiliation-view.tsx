@@ -140,8 +140,11 @@ function AffiliationContent() {
                 <Handshake className="size-3.5" />
                 Management
               </div>
-              <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Organization Affiliations
+              <CardTitle
+                asChild
+                className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+              >
+                <h1>Organization Affiliations</h1>
               </CardTitle>
               <p className="text-sm text-muted-foreground">
                 Manage university and organization affiliations for colleges.
@@ -163,18 +166,7 @@ function AffiliationContent() {
         <CardContent className="space-y-6 bg-transparent p-0 pt-6">
           <TableTop
             onSearchText={handleSearch}
-            onPerPageNumber={handlePerPage}
-            perPage={perPage}
-            perPageOptions={[5, 10, 20, 50, 100]}
-            CSV=""
-            onCsvDownload={undefined}
-            isCsvDownloading={false}
             searchPlaceholder="Search affiliations…"
-            searchSize="md"
-            searchPosition="right"
-            searchWrapperClassName="md:max-w-[680px]"
-            searchFieldWrapperClassName="lg:max-w-[380px]"
-            searchInputClassName="h-10 text-sm"
           />
 
           <div className="w-full">
@@ -184,32 +176,34 @@ function AffiliationContent() {
                 isLoading={isLoading}
                 error={error}
                 onRetry={() => refetch()}
-                emptyMessage="No affiliations found."
+                emptyMessage={
+                  search
+                    ? "No affiliations match your search."
+                    : "No affiliations have been added yet."
+                }
                 page={currentPage}
                 perPage={perPage}
                 columnOrder={columnOrder}
                 id={["id"]}
                 onEditClick={handleEditRow}
                 onDeleteClick={handleDeleteRow}
-                modalDeleteHeading="Delete Affiliation"
-                modalDeleteContent="Are you sure you want to delete this affiliation? Organizations linked to it may be affected."
+                modalDeleteHeading="Delete this affiliation?"
+                modalDeleteContent="Organizations linked to it may lose their affiliation. This can't be undone."
                 modalTypeContent="error"
               >
                 <THead
                   columnOrder={columnOrder}
                   onIconClick={handleSort}
                   action
+                  sort={sortBy}
                 />
                 {!isLoading && (
                   <Pagination
                     currentPage={currentPage}
                     totalPages={totalPages}
-                    handleNextClick={() =>
-                      setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-                    }
-                    handlePreviousClick={() =>
-                      setCurrentPage((p) => Math.max(p - 1, 1))
-                    }
+                    onPageChange={setCurrentPage}
+                    onPerPageChange={handlePerPage}
+                    perPageOptions={[5, 10, 20, 50, 100]}
                     perPage={perPage}
                     totalCount={totalCount}
                   />

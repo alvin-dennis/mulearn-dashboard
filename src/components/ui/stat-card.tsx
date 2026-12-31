@@ -73,7 +73,7 @@ export function StatCard({
                 {trend && (
                   <span
                     className={cn(
-                      "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold",
+                      "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-bold",
                       trend.direction === "up"
                         ? "bg-success/12 text-success"
                         : "bg-destructive/12 text-destructive",

@@ -3,13 +3,14 @@
  *
  * 📍 src/features/profile/components/profile-tabs.tsx
  *
- * Tab navigation for profile sections.
+ * Tab navigation for profile sections, wrapping the open section. The tab bar
+ * is as wide as the section below it.
  */
 
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type ProfileTab =
   | "basic-details"
@@ -22,39 +23,46 @@ export type ProfileTab =
 interface ProfileTabsProps {
   activeTab: ProfileTab;
   onTabChange: (tab: ProfileTab) => void;
+  /** The open section. It stretches to end level with the sidebar. */
+  children: ReactNode;
 }
 
 const tabs: { id: ProfileTab; label: string }[] = [
   { id: "basic-details", label: "Basic Details" },
   { id: "karma-history", label: "Karma History" },
-  { id: "mu-voyage", label: "Mu Voyage" },
+  { id: "mu-voyage", label: "µJourney" },
   { id: "achievements", label: "Achievements" },
   { id: "badges", label: "Badges" },
   { id: "projects", label: "Projects" },
 ];
 
-export function ProfileTabs({ activeTab, onTabChange }: ProfileTabsProps) {
+export function ProfileTabs({
+  activeTab,
+  onTabChange,
+  children,
+}: ProfileTabsProps) {
   return (
-    <div className="relative">
-      <div className="flex gap-1 overflow-x-auto rounded-full bg-muted p-1">
-        {tabs.map((tab) => (
-          <Button
-            key={tab.id}
-            type="button"
-            variant="secondary"
-            onClick={() => onTabChange(tab.id)}
-            className={cn(
-              "relative whitespace-nowrap px-4 py-2 text-sm font-medium transition-all",
-              activeTab === tab.id
-                ? "border-transparent bg-brand-blue text-on-brand shadow hover:bg-brand-blue"
-                : "text-foreground/70 hover:bg-card/50 hover:text-foreground",
-            )}
-            aria-label={tab.label}
-          >
-            {tab.label}
-          </Button>
-        ))}
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => onTabChange(value as ProfileTab)}
+      className="flex-1 gap-4"
+    >
+      <div className="w-full overflow-x-auto rounded-full">
+        <TabsList className="w-full min-w-max max-w-none">
+          {tabs.map((tab) => (
+            // Narrower on phones, so the cut-off fourth tab shows there's more.
+            <TabsTrigger key={tab.id} value={tab.id} className="px-3 sm:px-4">
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
       </div>
-    </div>
+      <TabsContent
+        value={activeTab}
+        className="flex w-full min-w-0 flex-col [&>*:last-child]:flex-1"
+      >
+        {children}
+      </TabsContent>
+    </Tabs>
   );
 }

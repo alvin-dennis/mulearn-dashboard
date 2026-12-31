@@ -3,15 +3,17 @@
  *
  * 📍 src/features/learning-circle/components/meeting-card.tsx
  *
- * Bold card with colored status header, strong visual hierarchy,
- * decorative accents, and vivid action buttons.
+ * Plain card with a status bar, a title link that covers it, and RSVP.
  */
 
 "use client";
 
-import { format, isFuture } from "date-fns";
-import { Check, CheckCircle2, Loader2, X } from "lucide-react";
+import { isFuture } from "date-fns";
+import { Check, CheckCircle2, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { formatShortDate } from "@/lib/datetime";
 import type { Meeting } from "../schemas";
 
 interface MeetingCardProps {
@@ -44,7 +46,7 @@ export function MeetingCard({
   else if (meeting.is_rsvp) pillColor = "bg-warning";
 
   return (
-    <div className="group relative w-full rounded-2xl bg-card p-5 shadow-[0_2px_12px] shadow-overlay/2 border border-border flex flex-col gap-3.5 transition-all hover:border-primary/30 hover:shadow-sm hover:shadow-overlay/10">
+    <div className="relative flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition-colors focus-within:border-brand-blue hover:border-brand-blue/50">
       {/* ─── Status Pill ─── */}
       <div className="flex items-center justify-between">
         <div className={`h-1.5 w-10 rounded-full ${pillColor}`} />
@@ -61,30 +63,30 @@ export function MeetingCard({
         <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" />
         <Link
           href={`/dashboard/learning-circle/${meeting.circle_id}/meeting/${meeting.id}`}
-          className="text-[14px] font-semibold text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2 before:absolute before:inset-0"
+          className="text-sm font-semibold leading-snug text-foreground outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
         >
           {meeting.title}
         </Link>
       </div>
 
       {/* ─── Footer (Avatar + Date + RSVP Actions) ─── */}
-      <div className="flex items-center justify-between mt-1">
-        <div className="flex items-center gap-2.5">
-          <div className="relative flex h-6 w-6 items-center justify-center rounded-full bg-brand-purple/10 text-[10px] font-bold text-brand-purple overflow-hidden shrink-0">
-            {meeting.meet_place?.charAt(0) || "M"}
-          </div>
-          <span className="text-[12px] font-semibold text-muted-foreground">
-            {format(meetTime, "dd MMM - yyyy")}
-          </span>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">
+          {[formatShortDate(meeting.meet_time), meeting.meet_place]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
 
         {/* RSVP / Change RSVP Actions */}
         {!isExpired &&
           !meeting.is_joined &&
           (meeting.is_rsvp ? (
             canRemove ? (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
+                className="z-10"
                 onClick={() =>
                   onRemoveRsvp
                     ? onRemoveRsvp(meeting.id)
@@ -93,39 +95,29 @@ export function MeetingCard({
                       : onRsvp?.(meeting.id)
                 }
                 disabled={isRsvpLoading}
-                className="relative z-10 text-[11px] font-bold text-success bg-success/15 border border-success/30 hover:bg-destructive/15 hover:text-destructive hover:border-destructive/30 transition-all uppercase tracking-wide px-2.5 py-1 rounded-full flex items-center gap-1 group/rsvp cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Click to remove RSVP"
+                aria-label={`Remove RSVP for ${meeting.title}`}
               >
-                {isRsvpLoading ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <>
-                    <Check className="h-3 w-3 group-hover/rsvp:hidden text-success" />
-                    <X className="h-3 w-3 hidden group-hover/rsvp:inline text-destructive" />
-                  </>
-                )}
-                <span className="group-hover/rsvp:hidden">RSVP'd</span>
-                <span className="hidden group-hover/rsvp:inline">
-                  Remove RSVP
-                </span>
-              </button>
+                {isRsvpLoading && <Loader2 className="animate-spin" />}
+                Remove RSVP
+              </Button>
             ) : (
-              <span className="relative z-10 text-[11px] font-bold text-success bg-success/15 border border-success/30 px-2.5 py-1 rounded-full flex items-center gap-1">
-                <Check className="h-3 w-3 text-success" />
-                <span>RSVP'd</span>
-              </span>
+              <Badge variant="success">
+                <Check />
+                RSVP'd
+              </Badge>
             )
           ) : onRsvp ? (
-            <button
+            <Button
               type="button"
+              size="sm"
+              className="z-10"
               onClick={() => onRsvp(meeting.id)}
               disabled={isRsvpLoading}
-              className="relative z-10 text-[11px] font-bold text-foreground bg-muted hover:bg-primary hover:text-primary-foreground border border-border hover:border-primary transition-all uppercase tracking-wide px-2.5 py-1 rounded-full flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              title="RSVP to meeting"
+              aria-label={`RSVP to ${meeting.title}`}
             >
-              {isRsvpLoading && <Loader2 className="h-3 w-3 animate-spin" />}
-              <span>RSVP</span>
-            </button>
+              {isRsvpLoading && <Loader2 className="animate-spin" />}
+              RSVP
+            </Button>
           ) : null)}
       </div>
     </div>

@@ -29,12 +29,12 @@ export function JobDeleteDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Delete Job"
-      description={`Are you sure you want to delete "${jobTitle}"? This action cannot be undone. All associated eligibility rules will also be removed.`}
+      title={`Delete ${jobTitle}?`}
+      description="The job and its eligibility rules are removed. This can't be undone."
       onConfirm={onConfirm}
       isPending={isDeleting}
       variant="destructive"
-      confirmLabel="Delete Job"
+      confirmLabel="Delete job"
     />
   );
 }

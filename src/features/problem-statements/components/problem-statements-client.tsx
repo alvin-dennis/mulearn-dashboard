@@ -2,10 +2,10 @@
 
 import { Settings2 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { StateDisplay } from "@/components/ui/state-display";
+import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUserInfo } from "@/features/auth";
 import { authStore } from "@/lib/auth";
@@ -37,6 +37,8 @@ import { ProblemStatementsTable } from "./problem-statements-table";
 
 const PER_PAGE = 12;
 
+const subscribeToNothing = () => () => {};
+
 /** Open statements first; stable otherwise (keeps the server's sort order). */
 function openFirst(list: ProblemStatement[]) {
   return [...list].sort((a, b) => Number(b.is_open) - Number(a.is_open));
@@ -56,8 +58,12 @@ export function ProblemStatementsClient() {
     useState<ProblemStatement | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  const isAuthenticated =
-    typeof window !== "undefined" ? authStore.isAuthenticated() : false;
+  // Reads as signed out on the server, so the first render matches its HTML.
+  const isAuthenticated = useSyncExternalStore(
+    subscribeToNothing,
+    () => authStore.isAuthenticated(),
+    () => false,
+  );
   const { data: userInfo } = useUserInfo();
   const userRoles = (userInfo?.roles as string[]) ?? [];
   // Mirrors the route guard on /dashboard/manage-problem-statements.
@@ -186,24 +192,51 @@ export function ProblemStatementsClient() {
             "New problem statements from industry partners will appear here.",
         };
 
+  const handleClearFilters = () => {
+    setSearch("");
+    setCategory("all");
+    setBrowseStatus("all");
+    setParticipationStatus("all");
+    resetPage();
+  };
+
+  const emptyAction = hasFilters ? (
+    <Button variant="outline" size="sm" onClick={handleClearFilters}>
+      Clear filters
+    </Button>
+  ) : isParticipating ? (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => {
+        setTab("browse");
+        resetPage();
+      }}
+    >
+      Browse problem statements
+    </Button>
+  ) : undefined;
+
   return (
     <div className="space-y-6">
-      <div data-tour-id="page:problem-statements:header">
-        <PageHeader
-          title="Problem Statements"
-          description="Real-world problems from industry partners. Pick one, build a solution, and submit it."
-          action={
-            canManage ? (
-              <Button variant="outline" asChild>
-                <Link href="/dashboard/manage-problem-statements">
-                  <Settings2 />
-                  Manage statements
-                </Link>
-              </Button>
-            ) : null
-          }
-        />
-      </div>
+      <PageHeader
+        title={
+          <>
+            Problem <span className="text-brand-blue">statements</span>
+          </>
+        }
+        description="Real-world problems from industry partners. Pick one, build a solution, and submit it."
+        action={
+          canManage ? (
+            <Button variant="outline" asChild>
+              <Link href="/dashboard/manage-problem-statements">
+                <Settings2 />
+                Manage statements
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
 
       {isAuthenticated && (
         <Tabs
@@ -213,7 +246,7 @@ export function ProblemStatementsClient() {
             resetPage();
           }}
         >
-          <TabsList data-tour-id="page:problem-statements:tabs">
+          <TabsList>
             {FEED_TABS.map((t) => (
               <TabsTrigger key={t.value} value={t.value}>
                 {t.label}
@@ -223,64 +256,57 @@ export function ProblemStatementsClient() {
         </Tabs>
       )}
 
-      <div data-tour-id="page:problem-statements:filters">
-        <ProblemStatementsFilters
-          tab={isParticipating ? "participating" : "browse"}
-          onSearch={handleSearch}
-          category={category}
-          onCategoryChange={(v) => {
-            setCategory(v);
-            resetPage();
-          }}
-          status={isParticipating ? participationStatus : browseStatus}
-          onStatusChange={(v) => {
-            if (isParticipating) {
-              setParticipationStatus(v as ParticipationStatusFilter);
-            } else {
-              setBrowseStatus(v as BrowseStatusFilter);
-            }
-            resetPage();
-          }}
-          sortBy={sortBy}
-          onSortChange={(v) => {
-            setSortBy(v);
-            resetPage();
-          }}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-        />
-      </div>
+      <ProblemStatementsFilters
+        tab={isParticipating ? "participating" : "browse"}
+        search={search}
+        onSearch={handleSearch}
+        category={category}
+        onCategoryChange={(v) => {
+          setCategory(v);
+          resetPage();
+        }}
+        status={isParticipating ? participationStatus : browseStatus}
+        onStatusChange={(v) => {
+          if (isParticipating) {
+            setParticipationStatus(v as ParticipationStatusFilter);
+          } else {
+            setBrowseStatus(v as BrowseStatusFilter);
+          }
+          resetPage();
+        }}
+        sortBy={sortBy}
+        onSortChange={(v) => {
+          setSortBy(v);
+          resetPage();
+        }}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+      />
 
-      <div data-tour-id="page:problem-statements:results">
-        {activeQuery.isError ? (
-          <StateDisplay
-            variant="load-error"
-            title="Couldn't load problem statements"
-            description="Check your connection and try again."
-            action={
-              <Button variant="outline" onClick={() => activeQuery.refetch()}>
-                Try again
-              </Button>
-            }
-          />
-        ) : activeQuery.isLoading ? (
-          <ProblemStatementsListSkeleton viewMode={viewMode} />
-        ) : viewMode === "board" ? (
-          <ProblemStatementsGrid
-            statements={statements}
-            onView={handleView}
-            emptyTitle={empty.title}
-            emptyDescription={empty.description}
-          />
-        ) : (
-          <ProblemStatementsTable
-            statements={statements}
-            onView={handleView}
-            emptyTitle={empty.title}
-            emptyDescription={empty.description}
-          />
-        )}
-      </div>
+      {activeQuery.isError ? (
+        <QueryErrorState
+          title="Couldn't load problem statements"
+          error={activeQuery.error}
+          onRetry={() => activeQuery.refetch()}
+        />
+      ) : activeQuery.isLoading ? (
+        <ProblemStatementsListSkeleton viewMode={viewMode} />
+      ) : viewMode === "board" ? (
+        <ProblemStatementsGrid
+          statements={statements}
+          onView={handleView}
+          emptyTitle={empty.title}
+          emptyDescription={empty.description}
+          emptyAction={emptyAction}
+        />
+      ) : (
+        <ProblemStatementsTable
+          statements={statements}
+          onView={handleView}
+          emptyTitle={empty.title}
+          emptyDescription={empty.description}
+        />
+      )}
 
       {!activeQuery.isLoading && !activeQuery.isError && (
         <ProblemStatementsPagination

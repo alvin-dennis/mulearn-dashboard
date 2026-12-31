@@ -7,11 +7,9 @@
  * After creation, creates rules (if any) then redirects to detail page.
  */
 
-import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
-import { Button } from "@/components/ui/button";
-
+import { BackLink } from "@/components/ui/back-link";
 import {
   CompanyStatusGuard,
   JobStepper,
@@ -47,28 +45,18 @@ export function CreateJobPageClient() {
 
   return (
     <CompanyStatusGuard>
-      <div className="space-y-6 px-1 py-1 sm:px-2">
+      <div className="space-y-6">
         {/* Page title */}
-        <div
-          className="flex items-start gap-3 sm:items-center"
-          data-tour-id="page:company-jobs-create:header"
-        >
-          <Button
-            variant="plain"
-            size="sm"
-            onClick={handleCancel}
-            className="mt-0.5 shrink-0 gap-1.5 text-muted-foreground sm:mt-0"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Create Job
-            </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Post a new job listing in 4 easy steps
-            </p>
-          </div>
+        <div className="min-w-0">
+          <BackLink href="/dashboard/company/jobs" className="mb-2">
+            Jobs
+          </BackLink>
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            Create Job
+          </h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Post a new job listing in 4 easy steps
+          </p>
         </div>
 
         {/* Stepper */}

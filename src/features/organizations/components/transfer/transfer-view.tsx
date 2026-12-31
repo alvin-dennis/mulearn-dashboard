@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -42,8 +43,11 @@ export default function TransferView() {
     <Card className="border-0 bg-transparent shadow-none rounded-none max-w-4xl mx-auto">
       <CardHeader className="px-0 pt-0 pb-6">
         <div className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-foreground sm:text-3xl">
-            Organization Transfer & Merge
+          <CardTitle
+            asChild
+            className="text-2xl font-bold text-foreground sm:text-3xl"
+          >
+            <h1>Organization Transfer & Merge</h1>
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             Move user links from one organization to another, or perform a full
@@ -83,7 +87,7 @@ function SimpleTransferForm() {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<TransferOrgFormValues>({
     resolver: zodResolver(TransferOrgFormSchema),
     defaultValues: {
@@ -92,11 +96,16 @@ function SimpleTransferForm() {
     },
   });
 
-  const onSubmit = async (data: TransferOrgFormValues) => {
+  const [pendingTransfer, setPendingTransfer] =
+    useState<TransferOrgFormValues | null>(null);
+
+  const confirmTransfer = async () => {
+    if (!pendingTransfer) return;
     try {
-      await transferMutation.mutateAsync(data);
+      await transferMutation.mutateAsync(pendingTransfer);
       toast.success("Organizations transferred successfully");
       reset();
+      setPendingTransfer(null);
     } catch {
       // Handled by mutation hook's onError toast
     }
@@ -109,8 +118,8 @@ function SimpleTransferForm() {
           Transfer Organization Link
         </CardTitle>
         <CardDescription>
-          Transfers all UserOrganizationLink records from the source
-          organization to the destination organization.
+          Moves everyone linked to the source organization to the destination
+          organization.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -119,14 +128,16 @@ function SimpleTransferForm() {
           <div className="space-y-1">
             <p className="font-semibold">Destructive Operation</p>
             <p className="text-muted-foreground text-destructive/90">
-              The source organization (From Code) will be **permanently
-              deleted** once the links are transferred. This action cannot be
-              undone.
+              The source organization (From code) is permanently deleted once
+              its people are moved. This can&apos;t be undone.
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form
+          onSubmit={handleSubmit((values) => setPendingTransfer(values))}
+          className="space-y-4"
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="from-id">Source Organization Code (From)</Label>
@@ -158,12 +169,29 @@ function SimpleTransferForm() {
           </div>
 
           <div className="flex justify-end pt-2">
-            <Button type="submit" variant="destructive" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={transferMutation.isPending}
+            >
               <ArrowRightLeft className="size-4" />
-              {isSubmitting ? "Transferring..." : "Transfer & Delete Source"}
+              {transferMutation.isPending
+                ? "Transferring..."
+                : "Transfer & Delete Source"}
             </Button>
           </div>
         </form>
+
+        <ConfirmDialog
+          open={pendingTransfer !== null}
+          onOpenChange={(open) => !open && setPendingTransfer(null)}
+          variant="destructive"
+          title={`Delete ${pendingTransfer?.from_id} after the transfer?`}
+          description={`Everyone in ${pendingTransfer?.from_id} moves to ${pendingTransfer?.to_id}, then ${pendingTransfer?.from_id} is deleted. This can't be undone.`}
+          confirmLabel="Transfer and delete"
+          isPending={transferMutation.isPending}
+          onConfirm={confirmTransfer}
+        />
       </CardContent>
     </Card>
   );
@@ -238,8 +266,8 @@ function FullMergeFlow() {
             Merge Preview Impact Summary
           </CardTitle>
           <CardDescription>
-            Previewing merging **{previewData.source_org}** into the destination
-            organization. Review affected records below.
+            This is what changes when {previewData.source_org} is merged into
+            the destination organization.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -262,10 +290,10 @@ function FullMergeFlow() {
                 <TableBody>
                   {summary.map((item) => (
                     <TableRow key={item.field_name}>
-                      <TableCell className="font-medium font-mono text-xs">
+                      <TableCell className="font-medium text-xs">
                         {item.model}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell className="text-xs">
                         {item.field_name}
                       </TableCell>
                       <TableCell className="font-semibold">

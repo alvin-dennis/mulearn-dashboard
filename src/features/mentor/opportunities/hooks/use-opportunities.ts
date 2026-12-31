@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getApiResponseError } from "@/hooks/use-get-error";
 import type { OpportunityListParams } from "../api/opportunities.api";
@@ -33,10 +38,15 @@ const no403Retry = (failureCount: number, error: unknown) => {
   return failureCount < 2;
 };
 
-export function useOpportunities(params: OpportunityListParams = {}) {
+export function useOpportunities(
+  params: OpportunityListParams = {},
+  enabled = true,
+) {
   return useQuery({
     queryKey: opportunityKeys.list(params as Record<string, unknown>),
     queryFn: () => fetchOpportunities(params),
+    enabled,
+    placeholderData: keepPreviousData,
     retry: no403Retry,
   });
 }

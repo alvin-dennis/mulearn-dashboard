@@ -74,7 +74,7 @@ export function EventCollaboratorsSection({
                   className="object-cover"
                   fallback={
                     <div className="flex size-full items-center justify-center bg-primary">
-                      <span className="text-[10px] font-black text-primary-foreground">
+                      <span className="text-xs font-bold text-primary-foreground">
                         {initials}
                       </span>
                     </div>

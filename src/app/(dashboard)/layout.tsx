@@ -14,7 +14,6 @@ import { AppTopbar } from "@/components/dashboard/app-topbar";
 import { DashboardOverlays } from "@/components/dashboard/dashboard-overlays";
 import { DashboardSidebarProvider } from "@/components/dashboard/sidebar-provider";
 import { DashboardContent } from "@/components/layout/dashboard-content";
-import { getTourState } from "@/features/tour";
 import { getLatestChangelogEntry, shouldShowWhatsNew } from "@/lib/whats-new";
 import { OnboardingGuard } from "./onboarding-guard";
 import {
@@ -30,32 +29,37 @@ interface DashboardLayoutProps {
 export default async function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
-  const [entry, state, tourState] = await Promise.all([
+  const [entry, state] = await Promise.all([
     getLatestChangelogEntry(),
     getWhatsNewState(),
-    getTourState(),
   ]);
   const shouldShow = shouldShowWhatsNew(entry, state);
 
   return (
     <OnboardingGuard>
-      {/* Catches ?unauthorized=true from middleware RBAC redirects */}
-      <Suspense fallback={null}>
-        <UnauthorizedHandler />
-      </Suspense>
       <DashboardSidebarProvider>
-        <main className="min-h-screen bg-muted/40">
+        <div className="min-h-screen bg-background">
+          <a
+            href="#content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:rounded-full focus:bg-brand-blue focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-on-brand"
+          >
+            Skip to content
+          </a>
           <AppTopbar />
           <AppSidebar />
-          <DashboardContent>{children}</DashboardContent>
+          <DashboardContent>
+            {/* Shows "no access" for ?unauthorized=true redirects */}
+            <Suspense fallback={null}>
+              <UnauthorizedHandler>{children}</UnauthorizedHandler>
+            </Suspense>
+          </DashboardContent>
           <DashboardOverlays
             entry={entry}
             whatsNewOpen={shouldShow}
             onWhatsNewSeen={markWhatsNewSeen}
             onWhatsNewDismiss={dismissWhatsNew}
-            tourInitialState={tourState}
           />
-        </main>
+        </div>
       </DashboardSidebarProvider>
     </OnboardingGuard>
   );

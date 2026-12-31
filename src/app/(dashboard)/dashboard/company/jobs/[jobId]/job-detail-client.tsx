@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  isNotFoundError,
+  QueryErrorState,
+} from "@/components/ui/query-error-state";
+import {
   CompanyStatusGuard,
   JobDetailSkeleton,
   JobDetailView,
@@ -24,7 +28,7 @@ interface JobDetailPageClientProps {
 export function JobDetailPageClient({ jobId }: JobDetailPageClientProps) {
   const router = useRouter();
 
-  const { data: job, isLoading, isError, error } = useJobDetail(jobId);
+  const { data: job, isLoading, isError, error, refetch } = useJobDetail(jobId);
   const deleteJobMutation = useDeleteJob();
   const createRuleMutation = useCreateJobRule(jobId);
   const deleteRuleMutation = useDeleteJobRule(jobId);
@@ -76,19 +80,26 @@ export function JobDetailPageClient({ jobId }: JobDetailPageClientProps) {
 
   return (
     <CompanyStatusGuard>
-      <div className="p-1">
+      <div>
         {/* Loading */}
         {isLoading && <JobDetailSkeleton />}
 
         {/* Error */}
-        {isError && !isLoading && (
+        {isError && !isLoading && !isNotFoundError(error) && (
+          <QueryErrorState
+            title="We couldn't load this job"
+            error={error}
+            onRetry={() => refetch()}
+          />
+        )}
+        {isError && !isLoading && isNotFoundError(error) && (
           <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
             <div className="rounded-full bg-destructive/10 p-4">
               <AlertTriangle className="h-8 w-8 text-destructive" />
             </div>
-            <h2 className="text-lg font-semibold text-foreground">
+            <h1 className="text-lg font-semibold text-foreground">
               Job not found
-            </h2>
+            </h1>
             <p className="max-w-md text-center text-sm text-muted-foreground">
               {process.env.NODE_ENV === "development" && error instanceof Error
                 ? error.message
@@ -104,7 +115,6 @@ export function JobDetailPageClient({ jobId }: JobDetailPageClientProps) {
         {!isLoading && !isError && job && (
           <JobDetailView
             job={job}
-            onBack={handleBack}
             onEdit={handleEdit}
             onDelete={handleDelete}
             onAddRule={handleAddRule}

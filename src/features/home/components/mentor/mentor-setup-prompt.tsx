@@ -14,9 +14,9 @@ export function MentorSetupPrompt() {
       <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10">
         <UserCheck className="size-7 text-primary" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-foreground">
+      <h1 className="mb-2 text-xl font-bold text-foreground">
         No mentor access yet
-      </h2>
+      </h1>
       <p className="mb-6 max-w-sm text-sm text-muted-foreground">
         You don&apos;t hold any active mentor scope. Apply to become a mentor,
         or contact an admin, your campus, or your company to be assigned.

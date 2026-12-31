@@ -6,7 +6,6 @@ import { apiClient } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { chipColor } from "@/lib/chip-colors";
 
 const SkillSchema = z.object({
   id: z.string(),
@@ -125,13 +124,15 @@ export function ProjectSkillPicker({ value, onChange }: Props) {
         {selectedSkills.map((skill) => (
           <Badge
             key={skill.id}
-            className={`gap-1 pl-2.5 pr-1 py-0.5 text-xs ${chipColor(skill.name)}`}
+            variant="secondary"
+            className="gap-1 py-0.5 pr-1 pl-2.5 text-xs"
           >
             {skill.name}
             <Button
               variant="ghost"
               size="icon"
               className="ml-0.5 h-4 w-4 rounded-full p-0"
+              aria-label={`Remove ${skill.name}`}
               onClick={(e) => {
                 e.stopPropagation();
                 removeSkill(skill.id);

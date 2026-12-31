@@ -206,7 +206,7 @@ function SingleTab({ role }: { role: Role }) {
             if (query.length >= 2) setOpen(true);
           }}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
-          placeholder="Search by name or MUID…"
+          placeholder="Search by name or muid…"
           className="pl-11 h-11 bg-background/50 border-border/50 font-medium rounded-xl focus-visible:ring-brand-blue transition-all duration-200"
         />
       </div>
@@ -242,9 +242,7 @@ function SingleTab({ role }: { role: Role }) {
                   <p className="truncate text-sm font-medium">
                     {user.full_name || "—"}
                   </p>
-                  <p className="font-mono text-xs text-muted-foreground">
-                    {user.muid}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{user.muid}</p>
                 </div>
               </button>
             ))}
@@ -263,9 +261,7 @@ function SingleTab({ role }: { role: Role }) {
             <p className="truncate text-sm font-medium">
               {selectedUser.full_name || "—"}
             </p>
-            <p className="font-mono text-xs text-muted-foreground">
-              {selectedUser.muid}
-            </p>
+            <p className="text-xs text-muted-foreground">{selectedUser.muid}</p>
           </div>
           <Check className="size-4 shrink-0 text-success" />
         </div>
@@ -523,7 +519,7 @@ function BulkAddTab({ role }: { role: Role }) {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name or MUID…"
+          placeholder="Search by name or muid…"
           className="pl-11 h-11 bg-background/50 border-border/50 font-medium rounded-xl focus-visible:ring-brand-blue transition-all duration-200"
         />
       </div>

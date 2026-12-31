@@ -53,7 +53,7 @@ export function EventCoOwnersSection({ coOwners }: EventCoOwnersSectionProps) {
                   <p className="text-xs text-muted-foreground">@{muid}</p>
                 ) : null}
               </div>
-              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary">
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                 Co-Owner
               </span>
             </div>

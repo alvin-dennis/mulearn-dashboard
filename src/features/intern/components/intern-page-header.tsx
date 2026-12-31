@@ -12,7 +12,6 @@ interface InternPageHeaderProps {
   /** Right-hand slot (status, count, actions). */
   children?: React.ReactNode;
   className?: string;
-  "data-tour-id"?: string;
 }
 
 /** Shared title block for the intern sub-pages, so they all read the same. */
@@ -24,11 +23,9 @@ export function InternPageHeader({
   eyebrow,
   children,
   className,
-  "data-tour-id": tourId,
 }: InternPageHeaderProps) {
   return (
     <header
-      data-tour-id={tourId}
       className={cn(
         "flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-center sm:justify-between",
         className,

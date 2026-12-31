@@ -57,7 +57,7 @@ export function ImpactProjectTeamPicker({
                 <p className="truncate text-sm font-medium text-foreground">
                   {member.name}
                 </p>
-                <p className="truncate font-mono text-xs text-muted-foreground">
+                <p className="truncate text-xs text-muted-foreground">
                   {member.muid}
                 </p>
               </div>

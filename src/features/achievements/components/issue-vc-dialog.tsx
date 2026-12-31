@@ -73,7 +73,7 @@ export function IssueVCDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="rounded-lg border bg-muted/40 p-4">
-            <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground mb-0.5">
+            <p className="text-xs uppercase font-bold tracking-wider text-muted-foreground mb-0.5">
               Achievement
             </p>
             <p className="font-semibold text-sm">{achievementName}</p>

@@ -1,69 +1,18 @@
 import { Building2, Users } from "lucide-react";
-import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import type { Category, CategorySelectorProps } from "@/features/leaderboard";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const categories: { value: Category; label: string; icon: ReactNode }[] = [
-  {
-    value: "students",
-    label: "Students",
-    icon: <Users className="w-4 h-4" />,
-  },
-  {
-    value: "campus",
-    label: "Campus",
-    icon: <Building2 className="w-4 h-4" />,
-  },
-];
-
-export function CategorySelector({
-  selected,
-  onChange,
-}: CategorySelectorProps) {
+/** The board's tabs. Must be inside `Tabs`, which holds the selection. */
+export function CategorySelector() {
   return (
-    <>
-      {/* Mobile: dropdown */}
-      <div className="w-full md:hidden flex justify-center">
-        <Select value={selected} onValueChange={(v) => onChange(v as Category)}>
-          <SelectTrigger className="w-48 rounded-full border-border">
-            <SelectValue placeholder="Select category" />
-          </SelectTrigger>
-          <SelectContent>
-            {categories.map((category) => (
-              <SelectItem key={category.value} value={category.value}>
-                {category.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Desktop: pill segment group */}
-      <div className="hidden md:inline-flex items-center gap-1 rounded-full p-1">
-        {categories.map((category) => {
-          const isSelected = selected === category.value;
-          return (
-            <Button
-              key={category.value}
-              type="button"
-              variant={isSelected ? "default" : "outline"}
-              onClick={() => onChange(category.value)}
-              aria-pressed={isSelected}
-              className="font-semibold"
-            >
-              {category.icon}
-              <span>{category.label}</span>
-            </Button>
-          );
-        })}
-      </div>
-    </>
+    <TabsList aria-label="Leaderboard">
+      <TabsTrigger value="students">
+        <Users aria-hidden="true" />
+        Students
+      </TabsTrigger>
+      <TabsTrigger value="campus">
+        <Building2 aria-hidden="true" />
+        Campus
+      </TabsTrigger>
+    </TabsList>
   );
 }

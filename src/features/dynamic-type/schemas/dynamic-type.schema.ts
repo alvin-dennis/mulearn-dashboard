@@ -180,7 +180,7 @@ export type CreateDynamicRoleRequest = z.infer<
 
 export const CreateDynamicUserRequestSchema = z.object({
   type: z.string().min(1, "Type is required"),
-  user: z.string().min(1, "User (MUID or email) is required"),
+  user: z.string().min(1, "User (muid or email) is required"),
 });
 export type CreateDynamicUserRequest = z.infer<
   typeof CreateDynamicUserRequestSchema
@@ -194,7 +194,7 @@ export type UpdateDynamicRoleRequest = z.infer<
 >;
 
 export const UpdateDynamicUserRequestSchema = z.object({
-  new_user: z.string().min(1, "User (MUID or email) is required"),
+  new_user: z.string().min(1, "User (muid or email) is required"),
 });
 export type UpdateDynamicUserRequest = z.infer<
   typeof UpdateDynamicUserRequestSchema

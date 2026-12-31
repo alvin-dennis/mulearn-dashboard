@@ -60,11 +60,11 @@ export default function CollegeLevelsPage() {
         org: item.org,
         level: item.level,
         member_count: item.number_of_members.member_count,
-        member_gain: item.number_of_members.no_of_members_increased,
+        no_of_members_increased: item.number_of_members.no_of_members_increased,
         lc_count: item.no_of_lc.lc_count,
-        lc_gain: item.no_of_lc.no_of_lc_increased,
-        total_karma: karma ? karma.total_karma_gained : "-",
-        karma_gain: karma
+        no_of_lc_increased: item.no_of_lc.no_of_lc_increased,
+        total_karma_gained: karma ? karma.total_karma_gained : "-",
+        total_karma_increased: karma
           ? `${karma.total_karma_increased} (${Math.round(
               karma.increased_percentage,
             )}%)`
@@ -85,8 +85,8 @@ export default function CollegeLevelsPage() {
   return (
     <Card className="border-0 bg-transparent shadow-none rounded-none">
       <CardHeader>
-        <CardTitle className="text-2xl font-bold">
-          Community: College Levels
+        <CardTitle asChild className="text-2xl font-bold">
+          <h1>College levels</h1>
         </CardTitle>
       </CardHeader>
 
@@ -96,16 +96,7 @@ export default function CollegeLevelsPage() {
             setCurrentPage(1);
             setSearch(val);
           }}
-          onPerPageNumber={(val) => {
-            setCurrentPage(1);
-            setPerPage(val);
-          }}
-          perPage={perPage}
-          perPageOptions={[10, 20, 50]}
-          CSV=""
-          searchPlaceholder="Search college..."
-          searchSize="md"
-          searchPosition="right"
+          searchPlaceholder="Search colleges"
         />
 
         <Table
@@ -124,18 +115,18 @@ export default function CollegeLevelsPage() {
             columnOrder={columns}
             onIconClick={handleSortChange}
             action={false}
+            sort={sort}
           />
 
           {!isLoading && (
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
-              handleNextClick={() =>
-                setCurrentPage((p) => Math.min(p + 1, totalPages || 1))
-              }
-              handlePreviousClick={() =>
-                setCurrentPage((p) => Math.max(p - 1, 1))
-              }
+              onPageChange={setCurrentPage}
+              onPerPageChange={(val) => {
+                setCurrentPage(1);
+                setPerPage(val);
+              }}
               perPage={perPage}
               totalCount={totalCount}
             />
