@@ -7,6 +7,7 @@
  * another feature in this folder.
  */
 
+export { CardPager, useCardPages } from "./components/card-pager";
 export { ChartCard } from "./components/chart-card";
 export { KarmaBadge } from "./components/karma-badge";
 export { LevelBadge } from "./components/level-badge";

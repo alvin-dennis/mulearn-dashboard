@@ -11,7 +11,7 @@ import { QueryErrorState } from "@/components/ui/query-error-state";
 import { Spinner } from "@/components/ui/spinner";
 import { InternPageHeader, useMyTeamMembers } from "@/features/intern";
 
-const PER_PAGE = 20;
+const PER_PAGE = 10;
 
 export function MyTeamPageClient() {
   const [search, setSearch] = useState("");

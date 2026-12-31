@@ -23,7 +23,7 @@ import { TaskTypeDialog } from "./task-type-dialog";
 
 export default function TaskTypeView() {
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(10);
   const [searchInput, setSearchInput] = useState("");
   const [sort, setSort] = useState("");
 

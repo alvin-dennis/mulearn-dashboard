@@ -12,6 +12,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { BarList } from "@/components/ui/bar-list";
 import { Button } from "@/components/ui/button";
 import { StateDisplay } from "@/components/ui/state-display";
 import type { UserProfile } from "../schemas";
@@ -57,7 +58,6 @@ export function KarmaDistribution({
       .sort((a, b) => b.value - a.value);
   }, [profile.karma_distribution]);
 
-  const max = rows[0]?.value ?? 1;
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const visibleRows = showAll ? rows : rows.slice(0, COLLAPSED_ROWS);
 
@@ -90,33 +90,15 @@ export function KarmaDistribution({
           }
         />
       ) : (
-        <ul className="space-y-2.5">
-          {visibleRows.map((row) => (
-            <li
-              key={row.id}
-              className="grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)_5.5rem] items-center gap-3 text-sm sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_6rem]"
-            >
-              <span className="text-muted-foreground wrap-anywhere">
-                {row.name}
-              </span>
-              <span
-                aria-hidden="true"
-                className="h-2.5 overflow-hidden rounded-full bg-muted"
-              >
-                <span
-                  className="block h-full min-w-1 rounded-full bg-brand-blue"
-                  style={{ width: `${(row.value / max) * 100}%` }}
-                />
-              </span>
-              <span className="text-right font-semibold tabular-nums text-foreground">
-                {row.value.toLocaleString()}{" "}
-                <span className="font-normal text-muted-foreground">
-                  {Math.round((row.value / total) * 100)}%
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <BarList
+          label="Karma Distribution"
+          items={visibleRows.map((row) => ({
+            key: row.id,
+            label: row.name,
+            value: row.value,
+            detail: `${Math.round((row.value / total) * 100)}%`,
+          }))}
+        />
       )}
 
       {rows.length > COLLAPSED_ROWS && (

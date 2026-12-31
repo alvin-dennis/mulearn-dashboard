@@ -6,21 +6,7 @@ export {
   fetchShortUrls,
   updateShortUrl,
 } from "./api";
-export {
-  AnalyticsView,
-  BrowserBreakdown,
-  CityBreakdown,
-  ClicksChart,
-  CountryBreakdown,
-  DeviceBreakdown,
-  GeoMap,
-  IpBreakdown,
-  PlatformBreakdown,
-  RegionBreakdown,
-  SourceBreakdown,
-  TimelineChart,
-  UrlShortenerFormModal,
-} from "./components";
+export { AnalyticsView, UrlShortenerFormModal } from "./components";
 export {
   useCreateShortUrl,
   useDeleteShortUrl,

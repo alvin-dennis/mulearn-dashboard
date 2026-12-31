@@ -45,7 +45,8 @@ export const InterestGroupSchema = z
     category: z.string().optional(),
     created_at: z.string().optional(),
     updated_at: z.string().optional(),
-    member_count: z.number().optional(),
+    /** Active members only; the server leaves out people who left. */
+    members: z.number().nullable().optional(),
   })
   .transform((ig) => ({
     ...ig,

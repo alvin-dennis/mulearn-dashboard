@@ -44,7 +44,7 @@ import {
 } from "../../lib/collaboration-payload";
 import type { CompanyCollaboration } from "../../types";
 
-const PAGE_SIZES = [4, 10, 20];
+const PAGE_SIZES = [10, 20, 50];
 const DESCRIPTION =
   "text-sm whitespace-pre-line text-muted-foreground wrap-anywhere";
 

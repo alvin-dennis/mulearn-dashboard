@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { BarList } from "@/components/ui/bar-list";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -157,20 +158,39 @@ function SectionHeader({
   );
 }
 
-function MeterBar({
-  percent,
-  className,
-}: {
-  percent: number;
-  className?: string;
-}) {
+/** How close the average rating is to full marks. A meter, not a chart. */
+function RatingMeter({ percent }: { percent: number }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
       <div
-        className={`h-full rounded-full transition-all duration-500 ${className ?? "bg-primary"}`}
+        className="h-full rounded-full bg-warning"
         style={{ width: `${percent}%` }}
       />
     </div>
+  );
+}
+
+/** Bars for the stages of a funnel, each as a share of its "Total" stage. */
+function FunnelBars({
+  label,
+  stages,
+  total,
+}: {
+  label: string;
+  stages: [string, unknown][];
+  total: number;
+}) {
+  return (
+    <BarList
+      label={label}
+      max={total}
+      items={stages.map(([stage, count]) => ({
+        key: stage,
+        label: <span className="capitalize">{stage.replace(/_/g, " ")}</span>,
+        value: Number(count),
+        detail: `${Math.round((Number(count) / total) * 100)}%`,
+      }))}
+    />
   );
 }
 
@@ -457,22 +477,12 @@ function GigAnalyticsView() {
               Track candidates moving across your recruitment pipelines
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {Object.entries(funnel).map(([stage, count]) => {
-              const maxCount = funnel.Total || 1;
-              const percentage = Math.round((Number(count) / maxCount) * 100);
-              return (
-                <div key={stage} className="space-y-1">
-                  <div className="flex justify-between text-xs font-medium">
-                    <span className="capitalize">{stage}</span>
-                    <span className="text-muted-foreground">
-                      {count} ({percentage}%)
-                    </span>
-                  </div>
-                  <MeterBar percent={percentage} />
-                </div>
-              );
-            })}
+          <CardContent>
+            <FunnelBars
+              label="Application Funnel Breakdown"
+              stages={Object.entries(funnel)}
+              total={Number(funnel.Total) || 1}
+            />
           </CardContent>
         </Card>
 
@@ -743,31 +753,11 @@ function TasksAnalyticsView() {
                 No approval data available.
               </p>
             ) : (
-              orderedFunnel.map(([stage, count]) => {
-                const total = (funnel.Total as number) || 1;
-                const pct = Math.round((Number(count) / total) * 100);
-                const colorMap: Record<string, string> = {
-                  approved: "bg-success",
-                  pending: "bg-warning",
-                  rejected: "bg-destructive",
-                  changes_requested: "bg-brand-purple",
-                  Total: "bg-primary",
-                };
-                const barColor = colorMap[stage] ?? "bg-primary";
-                return (
-                  <div key={stage} className="space-y-1">
-                    <div className="flex justify-between text-xs font-medium">
-                      <span className="capitalize">
-                        {stage.replace(/_/g, " ")}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {count} ({pct}%)
-                      </span>
-                    </div>
-                    <MeterBar percent={pct} className={barColor} />
-                  </div>
-                );
-              })
+              <FunnelBars
+                label="Approval Funnel"
+                stages={orderedFunnel}
+                total={Number(funnel.Total) || 1}
+              />
             )}
           </CardContent>
         </Card>
@@ -790,7 +780,7 @@ function TasksAnalyticsView() {
               </span>
             </p>
             <div className="space-y-1">
-              <MeterBar percent={ratingPct} className="bg-warning" />
+              <RatingMeter percent={ratingPct} />
               {satisfaction && (
                 <p className="text-center text-xs text-muted-foreground">
                   Based on {satisfaction.rating_count} rating
@@ -916,8 +906,6 @@ function CampusRankCard({
   title: string;
   rows: { name: string; value: number; label: string }[];
 }) {
-  const max = Math.max(...rows.map((r) => r.value), 1);
-
   return (
     <Card>
       <CardHeader>
@@ -929,24 +917,14 @@ function CampusRankCard({
             No campus has any yet. The top campuses are listed here.
           </p>
         ) : (
-          <div className="space-y-3">
-            {rows.map((row) => {
-              const pct = (row.value / max) * 100;
-              return (
-                <div key={`${row.name}-${row.value}`} className="space-y-1">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-medium text-foreground truncate max-w-[60%]">
-                      {row.name || "Unknown Campus"}
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {row.value.toLocaleString()}
-                    </span>
-                  </div>
-                  <MeterBar percent={pct} />
-                </div>
-              );
-            })}
-          </div>
+          <BarList
+            label={title}
+            items={rows.map((row) => ({
+              key: `${row.name}-${row.value}`,
+              label: row.name || "Unknown Campus",
+              value: row.value,
+            }))}
+          />
         )}
       </CardContent>
     </Card>
@@ -1283,18 +1261,16 @@ function TalentPoolInsightsView() {
                   Ecosystem candidate levels mapping
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {analytics.level_distribution.map((ld) => (
-                  <div key={ld.level_id} className="space-y-1">
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span>{ld.level_name}</span>
-                      <span className="text-muted-foreground">
-                        {ld.count} candidates ({ld.percentage}%)
-                      </span>
-                    </div>
-                    <MeterBar percent={ld.percentage} />
-                  </div>
-                ))}
+              <CardContent>
+                <BarList
+                  label="Candidates at each level"
+                  items={analytics.level_distribution.map((ld) => ({
+                    key: String(ld.level_id),
+                    label: ld.level_name,
+                    value: ld.count,
+                    detail: `${ld.percentage}% of candidates`,
+                  }))}
+                />
               </CardContent>
             </Card>
 

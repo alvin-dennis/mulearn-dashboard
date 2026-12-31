@@ -21,7 +21,7 @@ import type {
 import type { KarmaCategory, LeaderboardEntry, TimeFrame } from "../types";
 import { leaderboardKeys } from "./query-keys";
 
-export const LEADERBOARD_PER_PAGE = 20;
+export const LEADERBOARD_PER_PAGE = 10;
 
 export function transformStudentLeaderboardEntries(
   data: StudentLeaderboardEntry[],

@@ -134,7 +134,7 @@ export function AuditLogsTable() {
 
   // Pagination and search states for global issued logs
   const [page, setPage] = React.useState(1);
-  const [perPage, setPerPage] = React.useState(20);
+  const [perPage, setPerPage] = React.useState(10);
   const [globalSearch, setGlobalSearch] = React.useState("");
   const [sortBy, setSortBy] = React.useState<string | undefined>(undefined);
   const [sortOrder, setSortOrder] = React.useState<"asc" | "desc">("desc");

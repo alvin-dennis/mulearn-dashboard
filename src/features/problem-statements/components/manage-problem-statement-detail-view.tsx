@@ -96,7 +96,7 @@ import {
 } from "./problem-statement-status-badge";
 import { ProblemStatementsPagination } from "./problem-statements-pagination";
 
-const ROSTER_PER_PAGE = 20;
+const ROSTER_PER_PAGE = 10;
 const LIST_HREF = "/dashboard/manage-problem-statements";
 
 type RosterFilter = "all" | InteractionStatus;

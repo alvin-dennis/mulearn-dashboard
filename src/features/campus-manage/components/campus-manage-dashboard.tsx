@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Activity,
-  CalendarRange,
-  type LucideIcon,
-  Trophy,
-  UserRound,
-  Users,
-} from "lucide-react";
+import { CalendarRange, type LucideIcon, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";

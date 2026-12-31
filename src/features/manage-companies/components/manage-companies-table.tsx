@@ -214,7 +214,7 @@ export function buildColumnOrder(
 export default function ManageCompaniesTable() {
   // ── Table state ──────────────────────────────────────────────
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(10);
   const [sort, setSort] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusTab>("pending");

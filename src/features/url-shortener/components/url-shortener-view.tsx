@@ -1,191 +1,275 @@
 "use client";
 
-import { Link2, Plus } from "lucide-react";
+import { ChartColumn, Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Blank } from "@/components/dashboard/table/Blank";
 import Pagination from "@/components/dashboard/table/pagination";
-import Table from "@/components/dashboard/table/Table";
+import { RowActionButton } from "@/components/dashboard/table/row-action-button";
+import Table, { type Data } from "@/components/dashboard/table/Table";
 import TableTop from "@/components/dashboard/table/TableTop";
 import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { PageHeader } from "@/components/ui/page-header";
+import { StateDisplay } from "@/components/ui/state-display";
+import { useListState } from "@/features/shared";
+import { formatShortDate } from "@/lib/datetime";
+import { useDeleteShortUrl, useShortUrlsList } from "../hooks/use-short-urls";
 import {
-  useDeleteShortUrl,
-  useShortUrlsList,
-} from "@/features/url-shortener/hooks/use-short-urls";
-import type { ShortUrlItem } from "@/features/url-shortener/schemas/shortener.schema";
+  copyShortLink,
+  SHORT_LINK_HOST,
+  trimProtocol,
+} from "../lib/short-link";
+import type { ShortUrlItem } from "../schemas/shortener.schema";
 import { UrlShortenerFormModal } from "./url-shortener-form-modal";
 
+// The API can only sort by title and creation date.
 const COLUMNS = [
-  { column: "title", Label: "Title", isSortable: true },
-  { column: "short_url", Label: "Short URL", isSortable: true },
-  { column: "long_url", Label: "Long URL", isSortable: false },
-  { column: "created_by", Label: "Created By", isSortable: true },
-  { column: "updated_by", Label: "Updated By", isSortable: true },
-  { column: "created_at", Label: "Created On", isSortable: true },
-  { column: "updated_at", Label: "Updated On", isSortable: true },
-] as const;
+  { column: "title", Label: "Link", isSortable: true },
+  { column: "long_url", Label: "Goes to", isSortable: false },
+  { column: "created_at", Label: "Created", isSortable: true },
+  { column: "updated_at", Label: "Updated", isSortable: false },
+];
+
+const SORTS = [
+  { label: "Oldest first", value: "created_at" },
+  { label: "Title", value: "title" },
+];
+const NEWEST_FIRST = "-created_at";
+
+/** The API answers with an error when there isn't a single link yet. */
+const isNoLinksError = (error: unknown) =>
+  error instanceof Error && /no url related data/i.test(error.message);
+
+function WhoAndWhen({
+  name,
+  date,
+}: {
+  name?: string | null;
+  date?: string | null;
+}) {
+  return (
+    <span className="block">
+      <span className="block font-semibold text-foreground wrap-anywhere">
+        {name || "-"}
+      </span>
+      <span className="block text-xs text-muted-foreground">
+        {formatShortDate(date)}
+      </span>
+    </span>
+  );
+}
 
 export default function UrlShortenerView() {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
-  const [sort, setSort] = useState("");
-  const [search, setSearch] = useState("");
-
-  const [formOpen, setFormOpen] = useState(false);
-  const [editItem, setEditItem] = useState<ShortUrlItem | null>(null);
   const router = useRouter();
-  const deleteMutation = useDeleteShortUrl();
+  const list = useListState(NEWEST_FIRST);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editing, setEditing] = useState<ShortUrlItem | null>(null);
+  const [deleting, setDeleting] = useState<ShortUrlItem | null>(null);
+  const deleteShortUrl = useDeleteShortUrl();
 
   const { data, isLoading, error, refetch } = useShortUrlsList({
-    pageIndex: currentPage,
-    perPage,
-    search,
-    sortBy: sort,
+    pageIndex: list.page,
+    perPage: list.perPage,
+    search: list.search,
+    sortBy: list.sort,
   });
 
-  const rows = (data?.data ?? []) as ShortUrlItem[];
-  const totalPages = data?.pagination.totalPages ?? 0;
-  const totalCount = data?.pagination.total ?? data?.pagination.count;
+  const links = data?.data ?? [];
+  const isEmpty =
+    isNoLinksError(error) ||
+    (Boolean(data) && links.length === 0 && !list.search && list.page === 1);
 
-  const handleSearch = (value: string) => {
-    setCurrentPage(1);
-    setSearch(value);
+  const openForm = (link: ShortUrlItem | null) => {
+    setEditing(link);
+    setIsFormOpen(true);
   };
 
-  const handlePerPageNumber = (value: number) => {
-    setCurrentPage(1);
-    setPerPage(value);
-  };
-
-  const handleSortChange = (column: string) => {
-    setCurrentPage(1);
-    setSort((prev) => (prev === column ? `-${column}` : column));
-  };
-
-  const handleDeleteRow = async (value: string | undefined) => {
-    if (!value) return;
-    try {
-      await deleteMutation.mutateAsync(value);
-      toast.success("Short URL deleted");
-    } catch {
-      // Error toast handled by useDeleteShortUrl's onError.
-    }
-  };
-
-  const handleEditClick = (id: string | number | boolean) => {
-    const found = rows.find((r) => r.id === String(id));
-    if (found) {
-      setEditItem(found);
-      setFormOpen(true);
-    }
-  };
-
-  const handleAnalyticsClick = (id: string | number | boolean) => {
-    router.push(`/dashboard/url-shortener/${id}/analytics`);
-  };
-
-  const handleCopyClick = (shorturl: string) => {
-    const fullUrl = `https://mulearn.org/r/${shorturl}`;
-    navigator.clipboard.writeText(fullUrl);
-    toast.success("Short URL copied");
-  };
-
-  const handleFormClose = (open: boolean) => {
-    setFormOpen(open);
-    if (!open) setEditItem(null);
-  };
+  const createButton = (
+    <Button className="self-start" onClick={() => openForm(null)}>
+      <Plus className="size-4" aria-hidden="true" />
+      Create New URL
+    </Button>
+  );
 
   return (
-    <>
-      <Card className="overflow-visible border-0 bg-transparent shadow-none rounded-none">
-        <CardHeader className="px-0 py-0 sm:px-0 sm:py-0">
-          <div className="flex items-end justify-between gap-4">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[0.06] px-3 py-1 text-xs font-semibold text-primary">
-                <Link2 className="size-3.5" />
-                URL Management
-              </div>
-              <CardTitle
-                asChild
-                className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-              >
-                <h1>URL Shortener</h1>
-              </CardTitle>
-            </div>
-            <Button
-              className="shrink-0 gap-1.5"
-              onClick={() => {
-                setEditItem(null);
-                setFormOpen(true);
-              }}
-            >
-              <Plus className="size-3.5" />
-              Create New URL
-            </Button>
-          </div>
-        </CardHeader>
+    <div className="space-y-5">
+      <PageHeader
+        title={
+          <>
+            Short <span className="text-brand-blue">Links</span>
+          </>
+        }
+        description="Short, readable links for posters and posts"
+        action={isEmpty ? undefined : createButton}
+      />
 
-        <CardContent className="space-y-6 bg-transparent p-0">
+      {isEmpty ? (
+        <StateDisplay
+          variant="no-results"
+          title="No short links yet"
+          description="Make a link people can type from a poster."
+          action={createButton}
+        />
+      ) : (
+        <div>
           <TableTop
-            onSearchText={handleSearch}
-            searchPlaceholder="Search URLs..."
+            onSearchText={list.setSearch}
+            searchPlaceholder="Search title, short or long URL"
+            filters={
+              <FilterSelect
+                label="Sort by"
+                value={
+                  list.sort === NEWEST_FIRST ? "" : list.sort.replace(/^-/, "")
+                }
+                onChange={list.setSort}
+                options={SORTS}
+                allLabel="Newest first"
+              />
+            }
           />
           <Table
-            rows={rows}
+            rows={links as Data[]}
             isLoading={isLoading}
             error={error}
             onRetry={() => refetch()}
-            emptyMessage={
-              search ? "No short URLs match your search." : "No short URLs yet."
-            }
-            page={currentPage}
-            perPage={perPage}
-            columnOrder={[...COLUMNS]}
+            emptyMessage="No short links match your search."
+            page={list.page}
+            perPage={list.perPage}
+            columnOrder={COLUMNS}
             id={["id"]}
-            onEditClick={handleEditClick}
-            analytics={handleAnalyticsClick}
-            onCopyClick={(id) => {
-              const url = rows.find((r) => r.id === String(id));
-              if (url) {
-                handleCopyClick(url.short_url || "");
+            slNoCellClassName="hidden"
+            customCellRender={(column, row) => {
+              const link = row as unknown as ShortUrlItem;
+              switch (column) {
+                case "title":
+                  return (
+                    <span className="block">
+                      <Link
+                        href={`/dashboard/url-shortener/${link.id}/analytics`}
+                        prefetch={false}
+                        title={link.title ?? undefined}
+                        className="line-clamp-2 font-semibold text-foreground wrap-anywhere hover:text-brand-blue"
+                      >
+                        {link.title || "Untitled"}
+                      </Link>
+                      <span className="block text-xs text-muted-foreground wrap-anywhere">
+                        {SHORT_LINK_HOST}
+                        {link.short_url}
+                      </span>
+                    </span>
+                  );
+                case "long_url":
+                  return link.long_url ? (
+                    <a
+                      href={link.long_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={link.long_url}
+                      className="line-clamp-2 max-w-72 wrap-anywhere hover:text-brand-blue hover:underline"
+                    >
+                      {trimProtocol(link.long_url)}
+                    </a>
+                  ) : null;
+                case "created_at":
+                  return (
+                    <WhoAndWhen name={link.created_by} date={link.created_at} />
+                  );
+                case "updated_at":
+                  return (
+                    <WhoAndWhen name={link.updated_by} date={link.updated_at} />
+                  );
+                default:
+                  return null;
               }
             }}
-            onDeleteClick={handleDeleteRow}
-            modalDeleteHeading="Delete this short URL?"
-            modalTypeContent="error"
-            modalDeleteContent="The link stops working everywhere it's been shared. This can't be undone."
+            customActionRender={(row) => {
+              const link = row as unknown as ShortUrlItem;
+              const name = link.title || "link";
+              return (
+                <>
+                  <RowActionButton
+                    icon={Copy}
+                    label={`Copy ${name}`}
+                    onClick={() => copyShortLink(link.short_url ?? "")}
+                  />
+                  <RowActionButton
+                    icon={ChartColumn}
+                    label={`Analytics for ${name}`}
+                    onClick={() =>
+                      router.push(
+                        `/dashboard/url-shortener/${link.id}/analytics`,
+                      )
+                    }
+                  />
+                  <RowActionButton
+                    icon={Pencil}
+                    label={`Edit ${name}`}
+                    onClick={() => openForm(link)}
+                  />
+                  <RowActionButton
+                    icon={Trash2}
+                    tone="destructive"
+                    label={`Delete ${name}`}
+                    onClick={() => setDeleting(link)}
+                  />
+                </>
+              );
+            }}
           >
             <THead
-              columnOrder={[...COLUMNS]}
-              onIconClick={handleSortChange}
+              columnOrder={COLUMNS}
+              onIconClick={list.toggleSort}
               action
-              sort={sort}
+              slNoClassName="hidden"
+              sort={list.sort}
             />
-            <div>
-              {!isLoading && (
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={setCurrentPage}
-                  onPerPageChange={handlePerPageNumber}
-                  perPageOptions={[5, 10, 20, 50, 100]}
-                  perPage={perPage}
-                  totalCount={totalCount}
-                />
-              )}
-            </div>
+            <Pagination
+              currentPage={list.page}
+              totalPages={data?.pagination.totalPages ?? 0}
+              onPageChange={list.setPage}
+              onPerPageChange={list.setPerPage}
+              perPage={list.perPage}
+              totalCount={data?.pagination.total ?? data?.pagination.count}
+            />
             <Blank />
           </Table>
-        </CardContent>
-      </Card>
+        </div>
+      )}
+
       <UrlShortenerFormModal
-        open={formOpen}
-        onOpenChange={handleFormClose}
-        item={editItem}
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          setIsFormOpen(open);
+          if (!open) setEditing(null);
+        }}
+        item={editing}
       />
-    </>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null);
+        }}
+        variant="destructive"
+        title={`Delete ${SHORT_LINK_HOST}${deleting?.short_url ?? ""}?`}
+        description="Printed QR codes and posts will stop working."
+        isPending={deleteShortUrl.isPending}
+        onConfirm={() => {
+          if (!deleting) return;
+          // The hook shows the error itself.
+          deleteShortUrl.mutate(deleting.id, {
+            onSuccess: () => {
+              toast.success("Short link deleted");
+              setDeleting(null);
+            },
+          });
+        }}
+      />
+    </div>
   );
 }

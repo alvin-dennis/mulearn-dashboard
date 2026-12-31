@@ -15,7 +15,7 @@ type SocialsMap = {
   hackerrank?: string | null;
 };
 
-function buildSocialLinks(
+export function buildSocialLinks(
   socials?: SocialsMap | null,
 ): { href: string; label: string; icon: React.ReactNode }[] {
   if (!socials) return [];

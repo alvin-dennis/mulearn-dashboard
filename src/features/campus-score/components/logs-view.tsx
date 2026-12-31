@@ -38,7 +38,7 @@ import { FilterSelect } from "./filter-select";
 import { REVIEW_BASE, ReviewHeader } from "./review-nav";
 import { CvpStatusBadge, StatusBadge } from "./status-badge";
 
-const PER_PAGE = 20;
+const PER_PAGE = 10;
 const NO_FILTERS = {
   entity_name: "",
   action_type: "",

@@ -14,7 +14,7 @@ import { usePendingJobs } from "../hooks/use-pending-jobs";
 import type { Job } from "../types";
 import { JobReviewDialog, type JobReviewKind } from "./job-review-dialog";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
 interface PendingJobApprovalsProps {
   onViewJob: (jobId: string) => void;

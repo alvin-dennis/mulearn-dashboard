@@ -144,7 +144,7 @@ describe("ActivityLogCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() =>
       expect(mocks.getActivityLog).toHaveBeenLastCalledWith(
-        expect.objectContaining({ pageIndex: 2, perPage: 20 }),
+        expect.objectContaining({ pageIndex: 2, perPage: 10 }),
       ),
     );
     const prev = screen.getByRole("button", { name: "Prev" });

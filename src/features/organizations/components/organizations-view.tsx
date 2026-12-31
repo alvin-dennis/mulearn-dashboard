@@ -184,7 +184,7 @@ export default function OrganizationsPage() {
 function OrganizationsContent() {
   const [activeTab, setActiveTab] = useState<OrgType>("College");
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(10);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("");
 

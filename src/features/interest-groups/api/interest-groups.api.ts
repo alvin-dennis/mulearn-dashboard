@@ -109,8 +109,8 @@ export function sortInterestGroupsByMembers(
   groups: InterestGroup[],
 ): InterestGroup[] {
   return [...groups].sort((a, b) => {
-    const countA = a.member_count || 0;
-    const countB = b.member_count || 0;
+    const countA = a.members || 0;
+    const countB = b.members || 0;
     return countB - countA;
   });
 }

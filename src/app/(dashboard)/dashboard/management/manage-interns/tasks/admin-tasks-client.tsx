@@ -90,7 +90,7 @@ function getComplexityChanges(
 export function AdminTasksPageClient() {
   const [searchText, setSearchText] = useState("");
   const [page, setPage] = useState(1);
-  const perPage = 15;
+  const perPage = 10;
   const [teamFilter, setTeamFilter] = useState("ALL");
   const [includeFormer, setIncludeFormer] = useState(false);
   const [sortBy, setSortBy] = useState<string | undefined>(undefined);

@@ -1,5 +1,6 @@
 import { Lock, Users } from "lucide-react";
 import Link from "next/link";
+import { BarList } from "@/components/ui/bar-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { QueryErrorState } from "@/components/ui/query-error-state";
@@ -15,14 +16,6 @@ type Props = {
   isVerified?: boolean;
 };
 
-const LEVEL_COLORS = [
-  "var(--muted-foreground)",
-  "var(--chart-2)",
-  "var(--chart-1)",
-  "var(--chart-4)",
-  "var(--success)",
-];
-
 export function TalentPoolCard({
   talentPool,
   isLoading,
@@ -32,7 +25,6 @@ export function TalentPoolCard({
 }: Props) {
   const topIgs = talentPool?.top_interest_groups.slice(0, 4) ?? [];
   const totalLearners = talentPool?.total_learners ?? 0;
-  const maxCount = topIgs[0]?.learner_count ?? 1;
 
   return (
     <Card
@@ -99,31 +91,14 @@ export function TalentPoolCard({
                 }
               />
             ) : (
-              <div className="space-y-3">
-                {topIgs.map((ig, idx) => {
-                  const pct = Math.round((ig.learner_count / maxCount) * 100);
-                  return (
-                    <div key={ig.ig_id} className="flex items-center gap-3">
-                      <span className="w-32 shrink-0 truncate text-xs font-medium text-foreground">
-                        {ig.name}
-                      </span>
-                      <div className="flex-1 overflow-hidden rounded-full bg-muted h-2">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${pct}%`,
-                            backgroundColor:
-                              LEVEL_COLORS[idx % LEVEL_COLORS.length],
-                          }}
-                        />
-                      </div>
-                      <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">
-                        {ig.learner_count.toLocaleString()}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              <BarList
+                label="Learners in the top interest groups"
+                items={topIgs.map((ig) => ({
+                  key: String(ig.ig_id),
+                  label: ig.name,
+                  value: ig.learner_count,
+                }))}
+              />
             )}
           </>
         )}

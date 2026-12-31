@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { BarList } from "@/components/ui/bar-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
 import type {
   ActiveIgChapter,
   CampusLead,

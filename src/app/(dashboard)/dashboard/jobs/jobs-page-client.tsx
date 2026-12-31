@@ -42,8 +42,8 @@ const APP_SORT_OPTIONS = [
   { value: "appliedAt", label: "Oldest First" },
 ] as const;
 
-const JOBS_PER_PAGE = 21;
-const APPLICATIONS_PER_PAGE = 30;
+const JOBS_PER_PAGE = 10;
+const APPLICATIONS_PER_PAGE = 10;
 
 /** Wide enough to show a job beside the list. */
 const WIDE_QUERY = "(min-width: 1024px)";

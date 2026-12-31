@@ -11,7 +11,7 @@ import { useCollegeLevelsList } from "@/features/college-levels/hooks";
 
 export default function CollegeLevelsPage() {
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(10);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("");
 

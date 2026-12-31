@@ -40,7 +40,7 @@ export default function TasksView() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"active" | "inactive">("active");
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(10);
   const [searchInput, setSearchInput] = useState("");
   const [sort, setSort] = useState("");
 

@@ -72,7 +72,7 @@ export default function AffiliationView() {
 
 function AffiliationContent() {
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(10);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("");
 

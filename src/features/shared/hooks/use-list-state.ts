@@ -8,7 +8,7 @@ export const RANK_SORT = "-karma";
 /** Page, size, search and sort of one server-paged list. */
 export function useListState(defaultSort = "") {
   const [page, setPage] = useState(1);
-  const [perPage, setPerPageRaw] = useState(20);
+  const [perPage, setPerPageRaw] = useState(10);
   const [search, setSearchRaw] = useState("");
   /** "column" for ascending, "-column" for descending, "" for the API's order. */
   const [sort, setSortRaw] = useState(defaultSort);

@@ -3,56 +3,74 @@
  *
  * 📍 src/features/manage-ig/components/ig-card.tsx
  *
- * Beautiful card component for displaying interest groups with gradient backgrounds.
+ * Looks like the card learners see, but leads with Edit.
  */
 
 "use client";
 
-import { ArrowRight, Users } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { IGIcon } from "@/features/interest-groups";
+import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
 import type { InterestGroup } from "@/features/interest-groups/schemas";
+import { cn } from "@/lib/utils";
 
-type InterestGroupCardProps = {
-  group: InterestGroup;
-};
+export function InterestGroupCard({ group }: { group: InterestGroup }) {
+  const cluster = getClusterStyle(group.category);
+  const category = cluster?.label ?? group.category;
+  const facts = [
+    group.code,
+    group.members != null &&
+      `${group.members.toLocaleString()} active ${group.members === 1 ? "member" : "members"}`,
+  ].filter(Boolean);
 
-export function InterestGroupCard({ group }: InterestGroupCardProps) {
   return (
-    <Link
-      href={`/dashboard/edit-ig/${group.id}`}
-      className="group relative flex flex-col justify-between overflow-hidden rounded-xl border bg-card p-4 sm:p-6 shadow-sm transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20"
-    >
-      <div className="space-y-4">
-        <div className="flex items-start justify-between">
-          <Badge>
-            <p className="text-xs font-semibold uppercase tracking-wider">
-              {group.category || "Interest Group"}
-            </p>
+    <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <IGIcon
+          src={group.icon_image}
+          size={40}
+          className={cn("rounded-xl border-0", cluster?.chipClass)}
+        />
+        {category && (
+          <Badge
+            variant="secondary"
+            className={cn("uppercase tracking-wide", cluster?.chipClass)}
+          >
+            {category}
           </Badge>
-          {group.code && (
-            <Badge variant={"outline"}>
-              <p className="text-xs font-medium">{group.code}</p>
-            </Badge>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <h3 className="font-semibold tracking-tight">{group.name}</h3>
-
-          {group.member_count !== undefined && (
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Users className="h-4 w-4" />
-              <span>{group.member_count.toLocaleString()} members</span>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      <div className="mt-4 flex items-center text-xs font-medium text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-        <span>View Group</span>
-        <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-1" />
+      <h2 className="mt-3 text-base font-semibold leading-snug text-foreground wrap-anywhere">
+        {group.name}
+      </h2>
+      {facts.length > 0 && (
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {facts.join(" · ")}
+        </p>
+      )}
+
+      <div className="mt-auto pt-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+          <Button asChild variant="link" size="sm">
+            <Link href={`/dashboard/interest-groups/${group.id}`}>
+              View page<span className="sr-only"> of {group.name}</span>
+            </Link>
+          </Button>
+          <Button asChild size="sm">
+            <Link href={`/dashboard/edit-ig/${group.id}`}>
+              Edit<span className="sr-only"> {group.name}</span>
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/dashboard/ig-tasks?ig_id=${group.id}`}>
+              Manage tasks<span className="sr-only"> of {group.name}</span>
+            </Link>
+          </Button>
+        </div>
       </div>
-    </Link>
+    </article>
   );
 }

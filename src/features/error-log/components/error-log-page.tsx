@@ -74,7 +74,7 @@ export function ErrorLogPage() {
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(25);
+  const [perPage, setPerPage] = useState(10);
   const [clearTarget, setClearTarget] = useState<
     (typeof LOG_TYPES)[number] | null
   >(null);

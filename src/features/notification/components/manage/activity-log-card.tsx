@@ -33,7 +33,7 @@ import { ACTIVITY_ACTIONS } from "../../schemas";
 import { ActivityLogDetailSheet } from "./activity-log-detail-sheet";
 import { audienceText, roleLabel } from "./activity-log-format";
 
-const PER_PAGE = 20;
+const PER_PAGE = 10;
 const ALL_ACTIONS = "all";
 
 export function ActivityLogCard() {

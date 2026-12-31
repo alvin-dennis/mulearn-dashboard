@@ -132,7 +132,7 @@ export function useCollegeCsvDownload() {
 
 export function useTableState<TSortField extends string>(
   defaultSort: SortState<TSortField>,
-  defaultPerPage = 20,
+  defaultPerPage = 10,
 ) {
   const [pageIndex, setPageIndex] = useState(1);
   const [perPage] = useState(defaultPerPage);

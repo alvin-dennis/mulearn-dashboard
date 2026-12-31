@@ -28,7 +28,7 @@ import { AppraisalFlags } from "./appraisal-flags";
 import { AppraiseDialog } from "./appraise-dialog";
 import { PeriodFilter, type TPeriod } from "./period-filter";
 
-const PER_PAGE = 20;
+const PER_PAGE = 10;
 const BULK_MAX = 100;
 const SORTABLE: Record<string, string> = {
   title: "title",

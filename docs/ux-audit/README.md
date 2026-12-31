@@ -176,11 +176,11 @@
 |---|---|---|---|---|
 | Zonal dashboard (done) | `/dashboard/zonal` | 5 | code, drawn with sample data | 0 / 1 / 13 |
 | District dashboard (done) | `/dashboard/district` | 5 | code, drawn with sample data | 0 / 1 / 10 |
-| [Interest groups I lead](regions/edit-ig-list.md) | `/dashboard/edit-ig` | 4 | code, drawn with sample data | 0 / 1 / 8 |
-| [Edit interest group](regions/edit-ig-detail.md) | `/dashboard/edit-ig/[id]` | 5 | code, drawn with sample data | 0 / 2 / 12 |
-| [Interest group tasks](regions/ig-tasks.md) | `/dashboard/ig-tasks` | 6 | code, drawn with sample data | 0 / 0 / 3 |
-| [Short links](regions/url-shortener.md) | `/dashboard/url-shortener` | 5 | code, drawn with sample data | 0 / 1 / 12 |
-| [Link analytics](regions/url-analytics.md) | `/dashboard/url-shortener/[id]/analytics` | 5 | code, drawn with sample data | 0 / 1 / 10 |
+| Interest groups I lead (done) | `/dashboard/edit-ig` | 4 | code, drawn with sample data | 0 / 1 / 8 |
+| Edit interest group (done) | `/dashboard/edit-ig/[id]` | 5 | code, drawn with sample data | 0 / 2 / 12 |
+| Interest group tasks (done) | `/dashboard/ig-tasks` | 6 | code, drawn with sample data | 0 / 0 / 3 |
+| Short links (done) | `/dashboard/url-shortener` | 5 | code, drawn with sample data | 0 / 1 / 12 |
+| Link analytics (done) | `/dashboard/url-shortener/[id]/analytics` | 5 | code, drawn with sample data | 0 / 1 / 10 |
 
 ## Mentor
 

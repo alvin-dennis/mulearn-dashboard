@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Hash, Loader2, MessageSquareWarning } from "lucide-react";
+import { AlertCircle, Hash, MessageSquareWarning } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Controller, type Resolver, useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -26,6 +26,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { extractApiFieldErrors } from "../../api/ig-tasks.api";
 import {
   useCreateIgTask,
@@ -345,9 +346,15 @@ export function IgTaskFormDialog({
           )}
 
           {isEdit && (detailLoading || refsLoading) ? (
-            <div className="flex items-center justify-center py-8 text-sm text-muted-foreground gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading task details…
+            <div className="grid gap-4 sm:grid-cols-2" aria-busy="true">
+              {Array.from({ length: 6 }).map((_, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: stable skeleton list
+                <div key={i} className="space-y-1.5">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-10 w-full rounded-full" />
+                </div>
+              ))}
+              <Skeleton className="h-40 w-full rounded-2xl sm:col-span-2" />
             </div>
           ) : (
             <div className="space-y-4">
@@ -616,7 +623,6 @@ export function IgTaskFormDialog({
               isPending || noIgs || (isEdit && (detailLoading || refsLoading))
             }
           >
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isPending
               ? isEdit
                 ? "Resubmitting…"

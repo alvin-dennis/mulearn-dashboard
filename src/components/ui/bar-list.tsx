@@ -4,10 +4,12 @@
  * 📍 src/components/ui/bar-list.tsx
  *
  * A bar chart as a list: a label, its bar and its value on one row. Every
- * value is printed, so nothing depends on hovering.
+ * value is printed, so nothing depends on hovering. Bars take the chip colours
+ * in turn: the chip's tint is the track and its text colour is the bar.
  */
 
 import type { ReactNode } from "react";
+import { chipColor } from "@/lib/chip-colors";
 import { cn } from "@/lib/utils";
 
 export interface BarListItem {
@@ -16,21 +18,24 @@ export interface BarListItem {
   value: number;
   /** Small text under the label, e.g. "12 members". */
   detail?: ReactNode;
-  /** Background class of the bar. Brand blue unless set. */
-  colour?: string;
 }
 
 interface BarListProps {
   /** Names the chart for screen readers. */
   label: string;
   items: BarListItem[];
+  /** The value of a full bar. The largest item unless set. */
+  max?: number;
 }
 
-export function BarList({ label, items }: BarListProps) {
-  const max = Math.max(...items.map((item) => item.value), 0);
+export function BarList({
+  label,
+  items,
+  max = Math.max(...items.map((item) => item.value), 0),
+}: BarListProps) {
   return (
     <ul aria-label={label} className="space-y-3">
-      {items.map(({ key, label: name, value, detail, colour }) => (
+      {items.map(({ key, label: name, value, detail }, index) => (
         <li
           key={key}
           className="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-3 text-sm sm:grid-cols-[minmax(0,9rem)_1fr_auto]"
@@ -45,13 +50,10 @@ export function BarList({ label, items }: BarListProps) {
           </span>
           <span
             aria-hidden="true"
-            className="h-3 overflow-hidden rounded-full bg-muted"
+            className={cn("h-3 overflow-hidden rounded-full", chipColor(index))}
           >
             <span
-              className={cn(
-                "block h-full rounded-full",
-                colour ?? "bg-brand-blue",
-              )}
+              className="block h-full rounded-full bg-current"
               style={{ width: `${max > 0 ? (value / max) * 100 : 0}%` }}
             />
           </span>

@@ -29,7 +29,7 @@ import {
 export function useKarmaVoucherLogic() {
   // ─── Local State ──────────────────────────────────────────────────────────
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(10);
   const [sort, setSort] = useState("");
   const [search, setSearch] = useState("");
   const [openImport, setOpenImport] = useState(false);

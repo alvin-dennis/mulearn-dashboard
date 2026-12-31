@@ -15,24 +15,22 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FilterSelect } from "@/components/ui/filter-select";
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { getClusterStyle } from "@/features/interest-groups/lib/cluster";
+import { KarmaBadge } from "@/features/shared";
+import { chipColor } from "@/lib/chip-colors";
 import { formatShortDate } from "@/lib/datetime";
+import { cn } from "@/lib/utils";
 import {
   useDeleteIgTask,
+  useIgTaskReferences,
   useIgTasks,
   useLeadInterestGroups,
 } from "../../hooks/use-ig-tasks";
@@ -47,8 +45,7 @@ import { IgTaskFormDialog } from "./ig-task-form-dialog";
 
 // Sortable keys strictly match GET /api/v1/dashboard/ig/tasks/ backend support.
 const COLUMN_ORDER = [
-  { column: "title", Label: "Title", isSortable: true },
-  { column: "hashtag", Label: "Hashtag", isSortable: true },
+  { column: "title", Label: "Task", isSortable: true },
   { column: "ig", Label: "Interest Group", isSortable: true },
   { column: "type", Label: "Type", isSortable: true },
   { column: "karma", Label: "Karma", isSortable: true },
@@ -56,14 +53,19 @@ const COLUMN_ORDER = [
   { column: "updated_at", Label: "Updated", isSortable: true },
 ];
 
-type TabStatus = "all" | TaskApprovalStatus;
+type StatusFilter = "all" | TaskApprovalStatus;
+
+const STATUS_OPTIONS = (
+  ["pending", "changes_requested", "approved", "rejected"] as const
+).map((value) => ({ value, label: TASK_APPROVAL_STATUS_LABELS[value] }));
 
 export function IgTasksView() {
   const searchParams = useSearchParams();
   const initialIgId = searchParams.get("ig_id") ?? "all";
 
-  const [statusTab, setStatusTab] = useState<TabStatus>("all");
+  const [statusTab, setStatusTab] = useState<StatusFilter>("all");
   const [igFilter, setIgFilter] = useState<string>(initialIgId);
+  const [typeFilter, setTypeFilter] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -81,10 +83,13 @@ export function IgTasksView() {
   });
   const leadIgs = leadIgsData?.data ?? [];
   const hasNoLeadIgs = !igsLoading && leadIgs.length === 0;
+  const { data: references } = useIgTaskReferences();
+  const taskTypes = references?.types ?? [];
 
   const { data, isLoading, isPlaceholderData, error, refetch } = useIgTasks({
     approval_status: statusTab === "all" ? undefined : statusTab,
     ig_id: igFilter === "all" ? undefined : igFilter,
+    type_id: typeFilter || undefined,
     pageIndex: page,
     perPage,
     search: search.trim() || undefined,
@@ -134,12 +139,20 @@ export function IgTasksView() {
     <TooltipProvider delayDuration={200}>
       <div className="space-y-6">
         <PageHeader
-          title="IG Tasks"
-          description="Create, revise, and track verification status for tasks in your Interest Groups."
+          title={
+            <>
+              IG <span className="text-brand-blue">Tasks</span>
+            </>
+          }
+          description="Tasks for the groups you lead"
           action={
-            <Button onClick={() => setCreateOpen(true)} disabled={hasNoLeadIgs}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Task
+            <Button
+              className="self-start"
+              onClick={() => setCreateOpen(true)}
+              disabled={hasNoLeadIgs}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              New Task
             </Button>
           }
         />
@@ -147,65 +160,64 @@ export function IgTasksView() {
         {hasNoLeadIgs && (
           <Alert>
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>No assigned Interest Groups</AlertTitle>
+            <AlertTitle>You don&apos;t lead a group yet</AlertTitle>
             <AlertDescription>
-              You don&apos;t currently hold an active IG Lead role for any
-              Interest Group. Contact an administrator if you should have
-              access.
+              To add tasks, ask an admin to give you the IG Lead role for your
+              interest group.
             </AlertDescription>
           </Alert>
         )}
 
-        <Tabs
-          value={statusTab}
-          onValueChange={(val) => {
-            setStatusTab(val as TabStatus);
-            setPage(1);
-          }}
-        >
-          <TabsList className="scrollbar-none justify-start overflow-x-auto border border-border/60">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="changes_requested">
-              Changes requested
-            </TabsTrigger>
-            <TabsTrigger value="approved">Approved</TabsTrigger>
-            <TabsTrigger value="rejected">Rejected</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        <div className="space-y-4">
+        <div>
           <TableTop
             onSearchText={(text) => {
               setSearch(text);
               setPage(1);
             }}
-            searchPlaceholder="Search by title, hashtag, IG or status…"
+            searchPlaceholder="Search by title or hashtag"
             filters={
-              leadIgs.length > 1 && (
-                <Select
-                  value={igFilter}
-                  onValueChange={(val) => {
-                    setIgFilter(val);
+              <>
+                {leadIgs.length > 1 && (
+                  <FilterSelect
+                    label="Group"
+                    value={igFilter === "all" ? "" : igFilter}
+                    onChange={(value) => {
+                      setIgFilter(value || "all");
+                      setPage(1);
+                    }}
+                    options={leadIgs.map((ig) => ({
+                      value: ig.id,
+                      label: `${ig.name} (${ig.code})`,
+                    }))}
+                    allLabel="All my interest groups"
+                  />
+                )}
+                {taskTypes.length > 0 && (
+                  <FilterSelect
+                    label="Type"
+                    value={typeFilter}
+                    onChange={(value) => {
+                      setTypeFilter(value);
+                      setPage(1);
+                    }}
+                    options={taskTypes.map((type) => ({
+                      value: type.id,
+                      label: type.title || type.name || type.id,
+                    }))}
+                    allLabel="All types"
+                  />
+                )}
+                <FilterSelect
+                  label="Status"
+                  value={statusTab === "all" ? "" : statusTab}
+                  onChange={(value) => {
+                    setStatusTab((value || "all") as StatusFilter);
                     setPage(1);
                   }}
-                >
-                  <SelectTrigger
-                    aria-label="Interest group"
-                    className="w-full rounded-full sm:w-[210px]"
-                  >
-                    <SelectValue placeholder="All my interest groups" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All my interest groups</SelectItem>
-                    {leadIgs.map((ig) => (
-                      <SelectItem key={ig.id} value={ig.id}>
-                        {ig.name} ({ig.code})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )
+                  options={STATUS_OPTIONS}
+                  allLabel="All statuses"
+                />
+              </>
             }
           />
 
@@ -215,7 +227,10 @@ export function IgTasksView() {
             error={error}
             onRetry={() => refetch()}
             emptyMessage={
-              search.trim() || statusTab !== "all" || igFilter !== "all"
+              search.trim() ||
+              typeFilter ||
+              statusTab !== "all" ||
+              igFilter !== "all"
                 ? "No tasks match your filters."
                 : "No IG tasks yet."
             }
@@ -223,15 +238,49 @@ export function IgTasksView() {
             perPage={perPage}
             columnOrder={COLUMN_ORDER}
             id={["id"]}
+            slNoCellClassName="hidden"
             customCellRender={(column, row) => {
               const item = tasks.find((t) => t.id === String(row.id));
               if (!item) return null;
+              if (column === "title") {
+                return (
+                  <span className="block">
+                    <span className="block font-semibold text-foreground wrap-anywhere">
+                      {item.title}
+                    </span>
+                    <span className="block text-xs text-muted-foreground wrap-anywhere">
+                      {item.hashtag}
+                    </span>
+                  </span>
+                );
+              }
+              if (column === "ig" && item.ig) {
+                const category = leadIgs.find(
+                  ({ id }) => id === item.ig_id,
+                )?.category;
+                return (
+                  <Badge
+                    className={
+                      getClusterStyle(category ?? "")?.chipClass ??
+                      chipColor(item.ig)
+                    }
+                  >
+                    {item.ig}
+                  </Badge>
+                );
+              }
+              if (column === "karma") {
+                return <KarmaBadge karma={item.karma ?? 0} />;
+              }
               if (column === "approval_status") {
                 return (
                   <div className="flex flex-col gap-1">
                     <Badge
-                      variant="outline"
-                      className={`w-fit border px-2 py-0.5 font-medium ${TASK_APPROVAL_STATUS_STYLES[item.approval_status]}`}
+                      className={cn(
+                        "w-fit",
+                        TASK_APPROVAL_STATUS_STYLES[item.approval_status],
+                        "border-transparent",
+                      )}
                     >
                       {TASK_APPROVAL_STATUS_LABELS[item.approval_status]}
                     </Badge>
@@ -309,6 +358,7 @@ export function IgTasksView() {
               onIconClick={handleSort}
               action={true}
               sort={sort}
+              slNoClassName="hidden"
             />
             <div>
               {!isTableLoading && totalItems > 0 && (
@@ -317,7 +367,6 @@ export function IgTasksView() {
                   totalPages={totalPages}
                   onPageChange={setPage}
                   perPage={perPage}
-                  perPageOptions={[10, 25, 50]}
                   onPerPageChange={(n) => {
                     setPerPage(n);
                     setPage(1);
@@ -384,9 +433,11 @@ export function IgTasksView() {
           onOpenChange={(open) => !open && setDeleteTarget(null)}
           variant="destructive"
           title={
-            deleteTarget ? `Delete ${deleteTarget.title}?` : "Delete this task?"
+            deleteTarget
+              ? `Delete "${deleteTarget.title}"?`
+              : "Delete this task?"
           }
-          description="Learners can no longer use this task. Its review history is kept."
+          description="It disappears for learners. Karma already earned stays."
           confirmLabel="Delete task"
           isPending={isDeleting}
           onConfirm={handleConfirmDelete}

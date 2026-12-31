@@ -1,18 +1,7 @@
 "use client";
 
-import {
-  CheckCircle2,
-  Clock,
-  Edit3,
-  History,
-  MessageSquareText,
-  PlusCircle,
-  RefreshCw,
-  Trash2,
-  User,
-} from "lucide-react";
+import { Check, History, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QueryErrorState } from "@/components/ui/query-error-state";
 import {
@@ -41,37 +30,13 @@ import {
 
 const ACTION_META: Record<
   string,
-  {
-    label: string;
-    className: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }
+  { label: string; icon: React.ComponentType<{ className?: string }> }
 > = {
-  TASK_CREATE: {
-    label: "Created",
-    className: "text-brand-blue bg-brand-blue/10 border-brand-blue/20",
-    icon: PlusCircle,
-  },
-  TASK_UPDATE: {
-    label: "Updated",
-    className: "text-foreground bg-muted border-border",
-    icon: Edit3,
-  },
-  TASK_RESUBMIT: {
-    label: "Resubmitted",
-    className: "text-warning bg-warning/10 border-warning/20",
-    icon: RefreshCw,
-  },
-  TASK_REVIEW: {
-    label: "Reviewed",
-    className: "text-success bg-success/10 border-success/20",
-    icon: CheckCircle2,
-  },
-  TASK_DELETE: {
-    label: "Deleted",
-    className: "text-destructive bg-destructive/10 border-destructive/20",
-    icon: Trash2,
-  },
+  TASK_CREATE: { label: "Created", icon: Plus },
+  TASK_UPDATE: { label: "Updated", icon: Pencil },
+  TASK_RESUBMIT: { label: "Resubmitted", icon: RefreshCw },
+  TASK_REVIEW: { label: "Reviewed", icon: Check },
+  TASK_DELETE: { label: "Deleted", icon: Trash2 },
 };
 
 function formatSnapshotValue(value: unknown): string {
@@ -114,7 +79,6 @@ function formatAuditTimestamp(value: string): string {
 function HistoryTimelineItem({ item }: { item: TaskHistoryItem }) {
   const meta = ACTION_META[item.action_type] ?? {
     label: item.action_type,
-    className: "text-muted-foreground bg-muted border-border",
     icon: History,
   };
   const Icon = meta.icon;
@@ -122,47 +86,36 @@ function HistoryTimelineItem({ item }: { item: TaskHistoryItem }) {
   const formattedDate = formatAuditTimestamp(item.created_at);
 
   return (
-    <li className="relative pl-8 pb-6 last:pb-0">
+    <li className="group relative pb-6 pl-12 last:pb-0">
       <span
-        className="absolute left-[11px] top-6 bottom-0 w-px bg-border last:hidden"
+        className="absolute top-8 bottom-0 left-4 w-0.5 -translate-x-1/2 bg-brand-blue/20 group-last:hidden"
         aria-hidden="true"
       />
-      <span className="absolute left-0 top-1 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-background text-muted-foreground">
-        <Icon className="h-3.5 w-3.5" />
+      <span className="absolute top-0 left-0 flex size-8 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
+        <Icon className="size-4" />
       </span>
 
-      <div className="rounded-lg border border-border bg-card p-3.5 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="outline" className={`border ${meta.className}`}>
-            {meta.label}
-          </Badge>
-          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-            <Clock className="h-3 w-3" />
-            {formattedDate}
-          </span>
+      <div className="space-y-1.5 pt-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <p className="text-sm font-semibold">{meta.label}</p>
+          <span className="text-xs text-muted-foreground">{formattedDate}</span>
         </div>
 
         {item.actor?.full_name && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <User className="h-3.5 w-3.5" />
-            <span className="font-medium text-foreground">
-              {item.actor.full_name}
-            </span>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            {item.actor.full_name}
+          </p>
         )}
 
         {item.remarks && (
-          <div className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/40 p-2.5 text-xs text-foreground">
-            <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <p className="whitespace-pre-wrap">{item.remarks}</p>
-          </div>
+          <blockquote className="text-sm whitespace-pre-wrap text-muted-foreground wrap-anywhere before:content-['“'] after:content-['”']">
+            {item.remarks}
+          </blockquote>
         )}
 
         {changes.length > 0 && (
-          <div className="space-y-1.5 border-t border-border/60 pt-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Changes
-            </p>
+          <div className="space-y-1">
+            <p className="text-xs font-semibold">Changes</p>
             <dl className="space-y-1 text-xs">
               {changes.map(({ key, before, after }) => (
                 <div
@@ -247,25 +200,18 @@ export function TaskHistoryDrawer({
         onOpenChange(next);
       }}
     >
-      <SheetContent className="w-full sm:max-w-lg flex flex-col overflow-hidden bg-background text-foreground border-l border-border">
-        <SheetHeader className="border-b border-border pb-4">
-          <SheetTitle className="flex items-center gap-2 text-lg">
-            <History className="h-5 w-5 text-primary" />
-            Task Audit History
+      <SheetContent className="w-full gap-0 overflow-hidden p-0 text-foreground sm:max-w-lg">
+        <SheetHeader className="shrink-0 border-b border-border py-5 pr-14 pl-6">
+          <SheetTitle className="text-lg wrap-anywhere">
+            Audit history{taskTitle && ": "}
+            {taskTitle && <span>{taskTitle}</span>}
           </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {taskTitle ? (
-              <>
-                <span className="font-medium text-foreground">{taskTitle}</span>
-                {taskHashtag ? ` (${taskHashtag})` : ""}
-              </>
-            ) : (
-              "Chronological history of task edits, resubmissions, reviews, and deletions."
-            )}
+          <SheetDescription>
+            {taskHashtag || "Every edit, resubmission, review and deletion."}
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex items-center justify-between gap-3 py-3 border-b border-border/60">
+        <div className="flex items-center justify-between gap-3 px-6 pt-4">
           <Select
             value={actionType}
             onValueChange={(val) => {
@@ -273,10 +219,10 @@ export function TaskHistoryDrawer({
               setPage(1);
             }}
           >
-            <SelectTrigger className="w-[190px] bg-background border-border">
+            <SelectTrigger className="w-[190px]" aria-label="Filter by action">
               <SelectValue placeholder="Filter by action" />
             </SelectTrigger>
-            <SelectContent className="bg-card text-foreground border border-border">
+            <SelectContent>
               <SelectItem value="all">All Actions</SelectItem>
               {TASK_AUDIT_ACTION_TYPES.map((type) => (
                 <SelectItem key={type} value={type}>
@@ -293,11 +239,17 @@ export function TaskHistoryDrawer({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto py-4 pr-1">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {isLoading ? (
-            <div className="space-y-3">
+            <div className="space-y-6" aria-busy="true">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-24 w-full rounded-lg" />
+                <div key={i} className="flex gap-4">
+                  <Skeleton className="size-8 shrink-0 rounded-full" />
+                  <div className="flex-1 space-y-2 pt-1">
+                    <Skeleton className="h-4 w-1/3 rounded-full" />
+                    <Skeleton className="h-4 w-2/3 rounded-full" />
+                  </div>
+                </div>
               ))}
             </div>
           ) : isError ? (
@@ -310,7 +262,6 @@ export function TaskHistoryDrawer({
             <StateDisplay
               variant="no-results"
               size="sm"
-              className="rounded-lg border border-dashed border-border"
               title="No history entries found"
               description={
                 actionType === "all"
@@ -328,7 +279,7 @@ export function TaskHistoryDrawer({
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-border pt-3">
+          <div className="flex items-center justify-between border-t border-border px-6 py-4">
             <Button
               variant="outline"
               size="sm"
