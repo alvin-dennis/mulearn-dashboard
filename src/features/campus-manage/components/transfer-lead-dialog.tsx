@@ -27,9 +27,14 @@ type FormValues = z.infer<typeof schema>;
 
 interface TransferLeadDialogProps {
   trigger: React.ReactNode;
+  /** Named in the dialog, so it's clear who loses the role. */
+  currentLead: string;
 }
 
-export function TransferLeadDialog({ trigger }: TransferLeadDialogProps) {
+export function TransferLeadDialog({
+  trigger,
+  currentLead,
+}: TransferLeadDialogProps) {
   const [open, setOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingMuid, setPendingMuid] = useState<string | null>(null);
@@ -84,8 +89,8 @@ export function TransferLeadDialog({ trigger }: TransferLeadDialogProps) {
           <DialogHeader>
             <DialogTitle>Transfer Campus Lead</DialogTitle>
             <DialogDescription>
-              Search for the member who will become the new campus lead. This
-              action removes your current campus lead role.
+              Pick the member who becomes the new Campus Lead. {currentLead}{" "}
+              will lose the role.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -105,12 +110,16 @@ export function TransferLeadDialog({ trigger }: TransferLeadDialogProps) {
             <DialogFooter>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={() => setOpen(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="destructive" disabled={isPending}>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={isPending || !selectedUser}
+              >
                 Transfer
               </Button>
             </DialogFooter>

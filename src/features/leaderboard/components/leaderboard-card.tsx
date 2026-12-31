@@ -3,15 +3,24 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { LeaderboardCardProps } from "@/features/leaderboard";
 
 /** Who a row is about: photo, name and muid, or a campus and its code. */
-export function LeaderboardCard({ entry }: LeaderboardCardProps) {
+export function LeaderboardCard({
+  entry,
+  showAvatar = true,
+}: LeaderboardCardProps) {
   const content = (
     <>
-      <Avatar className="size-9">
-        <AvatarImage src={entry.profile_pic} alt="" className="object-cover" />
-        <AvatarFallback className="bg-brand-blue/10 text-xs font-bold text-brand-blue">
-          {entry.name?.charAt(0)?.toUpperCase()}
-        </AvatarFallback>
-      </Avatar>
+      {showAvatar && (
+        <Avatar className="size-9">
+          <AvatarImage
+            src={entry.profile_pic}
+            alt=""
+            className="object-cover"
+          />
+          <AvatarFallback className="bg-brand-blue/10 text-xs font-bold text-brand-blue">
+            {entry.name?.charAt(0)?.toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+      )}
       <span className="min-w-0 text-left">
         <span className="block font-semibold text-foreground wrap-anywhere group-hover:text-brand-blue">
           {entry.name}

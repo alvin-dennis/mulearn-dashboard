@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { LeaderboardEntry, PodiumProps } from "@/features/leaderboard";
+import { KarmaBadge } from "@/features/shared";
 import { cn } from "@/lib/utils";
-import { KarmaBadge } from "./karma-badge";
 
 // First stands in the middle and tallest. The list itself stays in rank order.
 const STEPS = [
@@ -19,11 +19,13 @@ function PodiumStep({
   entry,
   medal,
   height,
+  showAvatar,
+  unit,
 }: {
   entry: LeaderboardEntry;
   medal: string;
   height: string;
-}) {
+} & Pick<PodiumProps, "showAvatar" | "unit">) {
   const className = cn(
     "flex h-full flex-col items-center gap-1.5 rounded-t-2xl bg-card px-2 pt-3 text-center sm:px-4",
     height,
@@ -39,12 +41,18 @@ function PodiumStep({
         <span className="sr-only">Rank </span>
         {entry.rank}
       </span>
-      <Avatar className="size-12 sm:size-14">
-        <AvatarImage src={entry.profile_pic} alt="" className="object-cover" />
-        <AvatarFallback className="bg-brand-blue/10 font-bold text-brand-blue">
-          {entry.name?.charAt(0)?.toUpperCase()}
-        </AvatarFallback>
-      </Avatar>
+      {showAvatar && (
+        <Avatar className="size-12 sm:size-14">
+          <AvatarImage
+            src={entry.profile_pic}
+            alt=""
+            className="object-cover"
+          />
+          <AvatarFallback className="bg-brand-blue/10 font-bold text-brand-blue">
+            {entry.name?.charAt(0)?.toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+      )}
       <span className="line-clamp-3 text-sm leading-tight font-semibold text-foreground wrap-anywhere group-hover:text-brand-blue sm:text-base">
         {entry.name}
       </span>
@@ -53,7 +61,7 @@ function PodiumStep({
           {entry.detail}
         </span>
       )}
-      <KarmaBadge karma={entry.karma} />
+      <KarmaBadge karma={entry.karma} unit={unit} />
     </>
   );
 
@@ -73,7 +81,7 @@ function PodiumStep({
   );
 }
 
-export function Podium({ entries }: PodiumProps) {
+export function Podium({ entries, showAvatar = true, unit }: PodiumProps) {
   const top3 = entries.slice(0, 3);
   if (top3.length === 0) return null;
 
@@ -92,6 +100,8 @@ export function Podium({ entries }: PodiumProps) {
               entry={entry}
               medal={STEPS[index].medal}
               height={STEPS[index].height}
+              showAvatar={showAvatar}
+              unit={unit}
             />
           </li>
         ))}

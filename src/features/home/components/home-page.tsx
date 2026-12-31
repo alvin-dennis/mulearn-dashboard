@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUserInfo } from "@/features/auth/hooks/use-session";
 import { usePermissions } from "@/hooks/use-permissions";
 import { CAMPUS_MANAGEMENT_ROLES, ROLES } from "@/lib/auth";
@@ -10,8 +10,6 @@ import { EnablerHome } from "./enabler-home";
 import { MentorHome } from "./mentor-home";
 import { MuLearnerHome } from "./mulearner-home";
 import { VerificationStatusBanner } from "./verification-status-banner";
-
-type DashboardView = "student" | "campus";
 
 function _RoleComingSoon({ roleName }: { roleName: string }) {
   return (
@@ -43,47 +41,33 @@ function HomeLoadingSkeleton() {
   );
 }
 
-function DualRoleToggle({
-  view,
-  onChange,
-  roles,
-}: {
-  view: DashboardView;
-  onChange: (v: DashboardView) => void;
-  roles: readonly string[];
-}) {
+/** Opens on the campus the person runs. Their own learning is one tab away. */
+function DualRoleHome({ roles }: { roles: readonly string[] }) {
   const isEnabler = roles.some((r) => r.toLowerCase().includes("enabler"));
-  const studentLabel = isEnabler ? "Learner" : "Student";
-  const campusLabel = isEnabler ? "Enabler" : "Campus Lead";
 
   return (
-    <fieldset
-      aria-label="Home view"
-      className="flex w-fit items-center gap-1 rounded-full border bg-muted p-1"
-    >
-      {(["student", "campus"] as const).map((v) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={view === v}
-          onClick={() => onChange(v)}
-          className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-            view === v
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {v === "student" ? studentLabel : campusLabel}
-        </button>
-      ))}
-    </fieldset>
+    <Tabs defaultValue="campus" className="gap-4">
+      <TabsList aria-label="Home view">
+        <TabsTrigger value="campus">
+          {isEnabler ? "Enabler" : "Campus Lead"}
+        </TabsTrigger>
+        <TabsTrigger value="student">
+          {isEnabler ? "Learner" : "Student"}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="campus">
+        <EnablerHome />
+      </TabsContent>
+      <TabsContent value="student">
+        <MuLearnerHome />
+      </TabsContent>
+    </Tabs>
   );
 }
 
 export function HomePage() {
   const { roles, isLoading } = usePermissions();
   const { data: userInfo } = useUserInfo();
-  const [dualView, setDualView] = useState<DashboardView>("student");
 
   if (isLoading) return <HomeLoadingSkeleton />;
 
@@ -105,9 +89,7 @@ export function HomePage() {
   const renderHome = () => {
     if (hasRole(ROLES.MENTOR)) return <MentorHome />;
     if (hasRole(ROLES.COMPANY)) return <CompanyHome />;
-    if (isDualRole) {
-      return dualView === "campus" ? <EnablerHome /> : <MuLearnerHome />;
-    }
+    if (isDualRole) return <DualRoleHome roles={roles} />;
     if (isCampusRole) return <EnablerHome />;
     return <MuLearnerHome />;
   };
@@ -115,9 +97,6 @@ export function HomePage() {
   return (
     <div className="space-y-5">
       <VerificationStatusBanner roles={userInfo?.roles ?? []} />
-      {isDualRole && (
-        <DualRoleToggle view={dualView} onChange={setDualView} roles={roles} />
-      )}
       {renderHome()}
     </div>
   );

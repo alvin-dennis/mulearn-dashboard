@@ -1,8 +1,10 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
+import { ExternalLink, FolderOpen } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useInterestGroupsList } from "@/features/interest-groups";
 import { formatDate, formatDateTime } from "../lib/format";
@@ -119,46 +121,71 @@ function TypeFields({
   }
 }
 
+const FIRST_PEOPLE = 10;
+
+const getInitials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join("");
+
 /** Read-only body of a submission, shared by the Lead and the reviewer. */
 export function SubmissionDetails({
   submission,
+  isReview = false,
 }: {
   submission: Submission | ReviewSubmission;
+  /** Opening the proof is a reviewer's first step, so it stands out more. */
+  isReview?: boolean;
 }) {
   const { drive_url, members, submission_type: type } = submission;
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? members : members.slice(0, FIRST_PEOPLE);
+
   return (
-    <div className="space-y-4">
-      <Card>
+    <div className="min-w-0 space-y-4">
+      <Card className="rounded-2xl py-5 shadow-none">
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
+            <FolderOpen className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <CardTitle>Proof</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground wrap-anywhere">
+              {drive_url || "No Google Drive link yet"}
+            </p>
+          </div>
+          {drive_url && /^https?:\/\//i.test(drive_url) && (
+            <Button asChild variant={isReview ? "default" : "outline"}>
+              <a href={drive_url} target="_blank" rel="noopener noreferrer">
+                Open folder
+                <ExternalLink className="size-4" aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="gap-4 rounded-2xl shadow-none">
         <CardHeader>
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-4 sm:grid-cols-2">
-            <Field label={FIELD_LABELS.description}>
-              {submission.description}
-            </Field>
-            <Field label={FIELD_LABELS.drive_url}>
-              {drive_url && /^https?:\/\//i.test(drive_url) ? (
-                <a
-                  href={drive_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 break-all text-primary hover:underline"
-                >
-                  {drive_url}
-                  <ExternalLink className="size-3 shrink-0" />
-                </a>
-              ) : (
-                drive_url
-              )}
-            </Field>
+            <div className="sm:col-span-2">
+              <Field label={FIELD_LABELS.description}>
+                {submission.description}
+              </Field>
+            </div>
             <TypeFields submission={submission} />
           </dl>
         </CardContent>
       </Card>
 
       {type !== "LC" && (
-        <Card>
+        <Card className="gap-4 rounded-2xl shadow-none">
           <CardHeader>
             <CardTitle>
               {FIELD_LABELS.members} ({members.length})
@@ -168,13 +195,18 @@ export function SubmissionDetails({
             {members.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nobody added.</p>
             ) : (
-              <ul className="max-h-96 divide-y divide-border overflow-y-auto">
-                {members.map((m) => (
+              <ul className="divide-y divide-border">
+                {shown.map((m) => (
                   <li
                     key={m.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    className="flex flex-wrap items-center gap-3 py-2.5"
                   >
-                    <div className="min-w-0">
+                    <Avatar className="size-9">
+                      <AvatarFallback className="bg-brand-blue/10 text-xs font-semibold text-brand-blue">
+                        {getInitials(m.full_name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         {m.full_name}
                       </p>
@@ -195,6 +227,16 @@ export function SubmissionDetails({
                   </li>
                 ))}
               </ul>
+            )}
+            {shown.length < members.length && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => setShowAll(true)}
+              >
+                Show all {members.length} people
+              </Button>
             )}
           </CardContent>
         </Card>

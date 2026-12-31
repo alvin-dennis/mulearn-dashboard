@@ -5,16 +5,18 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
 import { SearchBar } from "@/components/dashboard/table/SearchBar";
-import { nextSortState } from "@/components/dashboard/table/sort-cycle";
-import Table, { type Data } from "@/components/dashboard/table/Table";
-import THead from "@/components/dashboard/table/Thead";
 import { Button } from "@/components/ui/button";
 import { QueryErrorState } from "@/components/ui/query-error-state";
 import { StateDisplay } from "@/components/ui/state-display";
+import {
+  TICKET_GRID_CLASS,
+  TicketCard,
+  TicketGridSkeleton,
+} from "@/components/ui/ticket-card";
 import { useCvpTasks } from "../hooks";
 import { formatDate } from "../lib/format";
 import { CVP_STATUS_LABELS } from "../lib/labels";
-import { CVP_TASK_STATUSES, type CvpTaskStatus } from "../schemas";
+import { CVP_TASK_STATUSES } from "../schemas";
 import { CvpTaskDialog } from "./cvp-task-dialog";
 import { FilterSelect } from "./filter-select";
 import { REVIEW_BASE, ReviewHeader } from "./review-nav";
@@ -22,38 +24,15 @@ import { CvpStatusBadge } from "./status-badge";
 
 const PER_PAGE = 10;
 
-const COLUMNS = [
-  {
-    column: "title",
-    Label: "Title",
-    isSortable: false,
-    // The raw title: Table turns text like "Tree planting 5" into a date.
-    wrap: (_: string, id: string, row: Data) => (
-      <Link
-        href={`${REVIEW_BASE}/cvp-tasks/${id}`}
-        className="font-medium text-foreground hover:underline"
-      >
-        {row.title}
-      </Link>
-    ),
-  },
-  {
-    column: "status",
-    Label: "Status",
-    isSortable: false,
-    wrap: (status: string) => (
-      <CvpStatusBadge status={status as CvpTaskStatus} />
-    ),
-  },
-  { column: "start_date", Label: "Starts", isSortable: true },
-  { column: "end_date", Label: "Ends", isSortable: true },
-  { column: "submission_count", Label: "Submissions", isSortable: false },
-  {
-    column: "approved_campus_count",
-    Label: "Campuses approved",
-    isSortable: false,
-  },
+const SORTS = [
+  { value: "end_date", label: "Ends first" },
+  { value: "-end_date", label: "Ends last" },
+  { value: "start_date", label: "Starts first" },
+  { value: "-start_date", label: "Starts last" },
 ];
+
+const plural = (count: number, one: string, many: string) =>
+  `${count.toLocaleString()} ${count === 1 ? one : many}`;
 
 export function CvpTasksView({ isAdmin }: { isAdmin: boolean }) {
   const [status, setStatus] = useState("");
@@ -76,48 +55,51 @@ export function CvpTasksView({ isAdmin }: { isAdmin: boolean }) {
     setPage(1);
   }, []);
 
-  const rows = (query.data?.data ?? []).map((task) => ({
-    id: task.id,
-    title: task.title,
-    status: task.status,
-    start_date: formatDate(task.start_date),
-    end_date: formatDate(task.end_date),
-    submission_count: task.submission_count,
-    approved_campus_count: task.approved_campus_count,
-  }));
-
-  const newButton = (
-    <Button onClick={() => setCreating(true)}>
-      <Plus className="size-4" /> New task
-    </Button>
-  );
-
   return (
     <div className="space-y-6">
-      <ReviewHeader isAdmin={isAdmin} />
+      <ReviewHeader
+        isAdmin={isAdmin}
+        action={
+          <Button onClick={() => setCreating(true)}>
+            <Plus className="size-4" /> New task
+          </Button>
+        }
+      />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <SearchBar
           onSearch={handleSearch}
+          value={search}
           placeholder="Search by title"
           size="sm"
           showButton={false}
-          className="sm:max-w-xs"
+          className="lg:max-w-xs"
         />
-        <FilterSelect
-          label="Status"
-          allLabel="All statuses"
-          value={status}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
-          options={CVP_TASK_STATUSES.map((value) => ({
-            value,
-            label: CVP_STATUS_LABELS[value],
-          }))}
-        />
-        <div className="sm:ml-auto">{newButton}</div>
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          <FilterSelect
+            label="Status"
+            allLabel="All statuses"
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+            options={CVP_TASK_STATUSES.map((value) => ({
+              value,
+              label: CVP_STATUS_LABELS[value],
+            }))}
+          />
+          <FilterSelect
+            label="Sort"
+            allLabel="Newest first"
+            value={sortBy}
+            onChange={(value) => {
+              setSortBy(value);
+              setPage(1);
+            }}
+            options={SORTS}
+          />
+        </div>
       </div>
 
       {query.isError ? (
@@ -126,28 +108,67 @@ export function CvpTasksView({ isAdmin }: { isAdmin: boolean }) {
           error={query.error}
           onRetry={() => query.refetch()}
         />
-      ) : query.isSuccess && rows.length === 0 && !status && !search ? (
-        <StateDisplay
-          variant="no-tasks"
-          title="No volunteer tasks yet"
-          description="Create one and set it active to open it to every campus."
-        />
-      ) : (
-        <Table
-          rows={rows}
-          isLoading={query.isLoading}
-          page={page}
-          perPage={PER_PAGE}
-          columnOrder={COLUMNS}
-        >
-          <THead
-            columnOrder={COLUMNS}
-            onIconClick={(column) => {
-              setSortBy((current) => nextSortState(current, column));
-              setPage(1);
-            }}
-            action={false}
+      ) : !query.data ? (
+        <TicketGridSkeleton />
+      ) : pagination?.count === 0 ? (
+        status || search ? (
+          <StateDisplay
+            variant="no-results"
+            size="sm"
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setStatus("");
+                  handleSearch("");
+                }}
+              >
+                Clear filters
+              </Button>
+            }
           />
+        ) : (
+          <StateDisplay
+            variant="no-tasks"
+            title="No volunteer tasks yet"
+            description="Create one and set it active to open it to every campus."
+          />
+        )
+      ) : (
+        <div>
+          <ul className={TICKET_GRID_CLASS}>
+            {query.data.data.map((task) => (
+              <li key={task.id}>
+                <TicketCard
+                  // With a time, JS reads the day as local, so it never shifts.
+                  date={`${task.end_date}T00:00`}
+                  caption={`${task.end_date.slice(0, 4)} · ends`}
+                  emptyLabel="No date"
+                  isMuted={task.status !== "ACTIVE"}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="min-w-0 font-display text-lg leading-tight font-bold wrap-anywhere">
+                      <Link
+                        href={`${REVIEW_BASE}/cvp-tasks/${task.id}`}
+                        className="hover:underline"
+                      >
+                        {task.title}
+                      </Link>
+                    </h2>
+                    <CvpStatusBadge status={task.status} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {formatDate(task.start_date)} to {formatDate(task.end_date)}
+                  </p>
+                  <p className="mt-auto text-sm">
+                    {plural(task.submission_count, "submission", "submissions")}{" "}
+                    · {plural(task.approved_campus_count, "campus", "campuses")}{" "}
+                    approved
+                  </p>
+                </TicketCard>
+              </li>
+            ))}
+          </ul>
           {pagination && (
             <Pagination
               currentPage={page}
@@ -155,11 +176,10 @@ export function CvpTasksView({ isAdmin }: { isAdmin: boolean }) {
               perPage={PER_PAGE}
               totalCount={pagination.count}
               disabled={query.isPlaceholderData}
-              handlePreviousClick={() => setPage((p) => p - 1)}
-              handleNextClick={() => setPage((p) => p + 1)}
+              onPageChange={setPage}
             />
           )}
-        </Table>
+        </div>
       )}
 
       {creating && <CvpTaskDialog onClose={() => setCreating(false)} />}

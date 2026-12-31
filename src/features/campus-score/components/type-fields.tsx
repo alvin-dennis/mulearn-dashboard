@@ -154,16 +154,33 @@ export function LcFields({ linked }: LinkedProps) {
         options={igs}
         placeholder="Search interest groups"
       />
+    </>
+  );
+}
+
+export function LcPeopleFields() {
+  return (
+    <>
       <PastDatesFields />
       <SelectField name="details.mode" options={MODES} />
       <TextField name="details.participant_count" type="number" />
-      <MultiSelectField
-        name="details.proof_types"
-        options={PROOF_TYPES}
-        description="What your Drive folder contains."
+      <TextField
+        name="details.batch_department"
+        description="Optional"
+        className="sm:col-span-2"
       />
-      <TextField name="details.batch_department" description="Optional" />
     </>
+  );
+}
+
+export function LcProofFields() {
+  return (
+    <MultiSelectField
+      name="details.proof_types"
+      options={PROOF_TYPES}
+      className="sm:col-span-2"
+      description="What your Drive folder contains."
+    />
   );
 }
 
@@ -173,7 +190,6 @@ export function MumentFields() {
     <>
       <TextField name="details.theme" />
       <TextField name="details.project_count" type="number" />
-      <PastDatesFields endHint="At least 30 days after the start." />
       <MultiSelectField
         name="details.ig_ids"
         options={igs}
@@ -187,6 +203,10 @@ export function MumentFields() {
       />
     </>
   );
+}
+
+export function MumentPeopleFields() {
+  return <PastDatesFields endHint="At least 30 days after the start." />;
 }
 
 export function IpFields() {
@@ -209,6 +229,13 @@ export function IpFields() {
         rows={3}
         className="sm:col-span-2"
       />
+    </>
+  );
+}
+
+export function IpPeopleFields() {
+  return (
+    <>
       <TextField
         name="details.beneficiaries"
         placeholder="e.g. Hostel students"
@@ -243,7 +270,7 @@ export function CvpFields({ linked }: LinkedProps) {
         loading={isLoading}
       />
       {selected && (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3 text-sm sm:col-span-2">
+        <div className="space-y-2 rounded-2xl bg-brand-blue/10 p-4 text-sm sm:col-span-2">
           <p className="whitespace-pre-wrap">{selected.description}</p>
           <p className="whitespace-pre-wrap text-muted-foreground">
             Hand in: {selected.deliverables}

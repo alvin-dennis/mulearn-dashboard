@@ -3,7 +3,7 @@
  *
  * 📍 src/components/ui/stat-panel.tsx
  *
- * Up to four number cards on a pale blue panel. Each has its number on the
+ * Four or seven number cards on a pale blue panel. Each has its number on the
  * left and, if given, a picture of it on the right.
  */
 
@@ -40,7 +40,12 @@ export function StatPanel({ label, stats }: StatPanelProps) {
       className="@container rounded-3xl bg-brand-blue/10 p-2 sm:p-3"
     >
       {/* Sized by this panel, not the screen, since the sidebar varies. */}
-      <dl className="grid grid-cols-2 gap-2 sm:gap-3 @3xl:grid-cols-4">
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-2 @3xl:grid-cols-4",
+          stats.length > 4 ? "@5xl:grid-cols-7" : "sm:gap-3",
+        )}
+      >
         {stats.map((stat) => (
           <div
             key={stat.label}
@@ -55,7 +60,12 @@ export function StatPanel({ label, stats }: StatPanelProps) {
                 stat.visual && "min-h-14",
               )}
             >
-              <span className="min-w-0 font-display text-xl font-bold text-brand-blue wrap-anywhere sm:text-2xl">
+              <span
+                className={cn(
+                  "min-w-0 font-display text-xl font-bold text-brand-blue wrap-anywhere",
+                  stats.length <= 4 && "sm:text-2xl",
+                )}
+              >
                 {stat.value}
               </span>
               {stat.visual}

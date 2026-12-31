@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronLeft, Mail } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateDisplay } from "@/components/ui/state-display";
 import { formatShortDate } from "@/lib/datetime";
 import {
   useActiveInvites,
@@ -32,8 +32,14 @@ export function PendingInvites() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-72 items-center justify-center">
-        <Spinner className="size-6 text-brand-blue" />
+      <div className="space-y-6" aria-busy="true">
+        <Skeleton className="h-8 w-36 rounded-full" />
+        <Skeleton className="h-10 w-56 rounded-full" />
+        <div className="space-y-2.5">
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -59,21 +65,11 @@ export function PendingInvites() {
       </div>
 
       {filteredInvites.length === 0 ? (
-        <div className="lc-fade-in flex flex-col items-center justify-center rounded-2xl bg-muted px-8 py-20 text-center">
-          <Image
-            src="/images/illustrations/no-tasks.svg"
-            alt="No pending invitations"
-            width={1536}
-            height={1024}
-            className="h-auto w-full max-w-80 mb-3.5"
-          />
-          <p className="text-[15px] font-semibold text-foreground">
-            No Pending Invitations
-          </p>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            You don&apos;t have any pending circle invitations.
-          </p>
-        </div>
+        <StateDisplay
+          variant="no-notifications"
+          title="No pending invitations"
+          description="New circle invitations will appear here."
+        />
       ) : (
         <div className="space-y-2.5">
           {filteredInvites.map((invite, index) => {

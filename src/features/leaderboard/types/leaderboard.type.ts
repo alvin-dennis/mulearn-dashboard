@@ -20,10 +20,16 @@ export type LeaderboardData = {
 
 export interface PodiumProps {
   entries: LeaderboardEntry[];
+  /** Off for campuses, which have no photo. */
+  showAvatar?: boolean;
+  /** What `karma` counts on this board. */
+  unit?: "karma" | "score";
 }
 
 export interface LeaderboardCardProps {
   entry: LeaderboardEntry;
+  /** Off for campuses, which have no photo. */
+  showAvatar?: boolean;
 }
 
 export interface GeneralToggleProps<TimeFrame> {

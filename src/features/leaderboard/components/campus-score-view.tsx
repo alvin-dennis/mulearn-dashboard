@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import Pagination from "@/components/dashboard/table/pagination";
 import { SearchBar } from "@/components/dashboard/table/SearchBar";
 import Table, { type Data } from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -13,11 +13,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import { useCampusScoreBoard } from "../hooks/use-campus-score";
 import { LEADERBOARD_PER_PAGE } from "../hooks/use-leaderboard";
 import { isNoDataForPeriod } from "../lib/campus-score-period";
+import type { CampusScoreEntry } from "../schemas";
+import type { LeaderboardEntry } from "../types";
+import { KarmaBadge } from "@/features/shared";
+import { LeaderboardCard } from "./leaderboard-card";
 import { LeaderboardControls } from "./leaderboard-controls";
+import { Podium } from "./podium";
 
 const ALL = "ALL";
 // shortcut: the API doesn't say when its records start, so offer three years;
@@ -50,6 +56,16 @@ const TABLE_COLUMNS = [
 const FILTER_CLASS = "rounded-full px-4 data-[size=default]:h-10";
 const NOOP = () => {};
 
+/** A score row in the shape the shared podium and campus cell take. */
+const toEntry = (row: CampusScoreEntry): LeaderboardEntry => ({
+  id: row.id,
+  rank: row.rank,
+  name: row.title,
+  detail: row.code ?? undefined,
+  karma: row.total_score,
+  link: `/dashboard/campus/${row.id}`,
+});
+
 export function CampusScoreView() {
   const [year, setYear] = useState(ALL);
   const [month, setMonth] = useState(ALL);
@@ -68,6 +84,8 @@ export function CampusScoreView() {
   const entries = noData ? [] : (query.data?.data ?? []);
   const pagination = query.data?.pagination;
   const error = noData ? null : query.error;
+  const showPodium =
+    !error && !search && pageIndex === 1 && entries.length >= 3;
 
   const handleSearch = useCallback((value: string) => {
     setSearch(value);
@@ -85,22 +103,10 @@ export function CampusScoreView() {
       );
     }
     if (column === "title") {
-      return (
-        <Link
-          href={`/dashboard/campus/${entry.id}`}
-          prefetch={false}
-          className="font-medium text-foreground hover:text-brand-blue hover:underline"
-        >
-          {entry.title}
-        </Link>
-      );
+      return <LeaderboardCard entry={toEntry(entry)} showAvatar={false} />;
     }
     if (column === "total_score") {
-      return (
-        <span className="font-bold text-foreground tabular-nums">
-          {entry.total_score.toLocaleString()}
-        </span>
-      );
+      return <KarmaBadge karma={entry.total_score} unit="score" />;
     }
     const score = SCORE_COLUMNS.find(({ key }) => key === column);
     if (!score) return null;
@@ -116,6 +122,7 @@ export function CampusScoreView() {
         <>
           <SearchBar
             onSearch={handleSearch}
+            value={search}
             placeholder="Search by college name or code"
             size="md"
             showButton={false}
@@ -171,11 +178,28 @@ export function CampusScoreView() {
         Score = student karma ÷ 1000 × 0.60 + points for approved campus work.
       </p>
 
+      {query.isLoading && <Skeleton className="h-56 w-full rounded-3xl" />}
+      {/* The table still lists the top three: only it shows their breakdown. */}
+      {showPodium && (
+        <Podium
+          entries={entries.map(toEntry)}
+          showAvatar={false}
+          unit="score"
+        />
+      )}
+
       {!query.isLoading && !error && entries.length === 0 ? (
         <StateDisplay
           variant="no-results"
           title={
             search && !noData ? "No college found" : "No scores for this period"
+          }
+          action={
+            search && (
+              <Button variant="outline" onClick={() => handleSearch("")}>
+                Clear search
+              </Button>
+            )
           }
         />
       ) : (

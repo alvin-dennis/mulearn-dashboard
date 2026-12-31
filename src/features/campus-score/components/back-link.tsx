@@ -12,7 +12,7 @@ export function BackLink({
     <Link
       href={href}
       // Same look as the shared BackLink, which always starts with "Back to".
-      className="inline-flex min-h-8 w-fit items-center gap-1 rounded-full pr-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex min-h-8 w-fit items-center gap-1 rounded-full pr-2 text-sm font-medium text-brand-blue transition-colors hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       <ChevronLeft className="size-4" aria-hidden />
       {children}

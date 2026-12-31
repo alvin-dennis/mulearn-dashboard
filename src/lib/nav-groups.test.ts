@@ -48,6 +48,7 @@ describe("management workspaces per role", () => {
     expect(ids(groups, "platform")).toEqual(
       [
         "admin-problem-statements",
+        "campus-score-review",
         "interest-groups-manage",
         "manage-events",
         "management",
@@ -83,12 +84,12 @@ describe("management workspaces per role", () => {
     expect(shouldExpandAll(groups)).toBe(false);
   });
 
-  it("Campus Activation Team: the Campus Score review row, hidden for Admins", () => {
-    const groups = groupsFor([ROLES.CAMPUS_ACTIVATION_TEAM]);
-    expect(ids(groups, "platform")).toContain("campus-score-review");
-    expect(
-      ids(groupsFor([ROLES.ADMIN, ROLES.CAMPUS_ACTIVATION_TEAM]), "platform"),
-    ).not.toContain("campus-score-review");
+  it("Campus Activation Team and Admins: the Campus Score review row", () => {
+    for (const role of [ROLES.CAMPUS_ACTIVATION_TEAM, ROLES.ADMIN]) {
+      expect(ids(groupsFor([role]), "platform")).toContain(
+        "campus-score-review",
+      );
+    }
   });
 
   it("Zonal Campus Lead: Zonal dashboard, twitches and events", () => {
@@ -171,7 +172,7 @@ describe("management workspaces per role", () => {
 });
 
 describe("row order inside Management", () => {
-  it("puts the hub first and the lead inbox and Interest Groups last", () => {
+  it("puts the hub first and Campus Score Review last", () => {
     const rows = groupsFor([ROLES.ADMIN])[0].items.map((item) => item.id);
     expect(rows).toEqual([
       "management",
@@ -181,6 +182,7 @@ describe("row order inside Management", () => {
       "weekly-twitches-manage",
       "manage-events",
       "interest-groups-manage",
+      "campus-score-review",
     ]);
   });
 

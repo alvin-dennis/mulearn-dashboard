@@ -13,7 +13,7 @@ import { StateDisplay } from "@/components/ui/state-display";
 import { useUserProfile } from "@/features/auth/hooks/use-session";
 import { LEADERBOARD_PER_PAGE, useLeaderboard } from "../hooks/use-leaderboard";
 import type { KarmaCategory, LeaderboardEntry, TimeFrame } from "../types";
-import { KarmaBadge } from "./karma-badge";
+import { KarmaBadge } from "@/features/shared";
 import { LeaderboardCard } from "./leaderboard-card";
 import { LeaderboardControls } from "./leaderboard-controls";
 import { Podium } from "./podium";
@@ -102,7 +102,11 @@ export function LeaderboardView({ category, timeframe }: LeaderboardViewProps) {
         </span>
       );
     }
-    if (column === "name") return <LeaderboardCard entry={entry} />;
+    if (column === "name") {
+      return (
+        <LeaderboardCard entry={entry} showAvatar={category === "students"} />
+      );
+    }
     return <KarmaBadge karma={entry.karma} />;
   };
 
@@ -128,7 +132,9 @@ export function LeaderboardView({ category, timeframe }: LeaderboardViewProps) {
       }
     >
       {isLoading && <Skeleton className="h-56 w-full rounded-3xl" />}
-      {showPodium && <Podium entries={entries} />}
+      {showPodium && (
+        <Podium entries={entries} showAvatar={category === "students"} />
+      )}
 
       {isEmpty ? (
         search ? (

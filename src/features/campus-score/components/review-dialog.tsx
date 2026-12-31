@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,54 +13,63 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useReviewSubmission } from "../hooks";
-import type { ReviewAction } from "../schemas";
+import type { ReviewAction, ReviewSubmission } from "../schemas";
 
 const NOTE_MAX = 500;
 
-const COPY: Record<
-  ReviewAction,
-  { title: string; description: string; confirm: string }
-> = {
-  approve: {
-    title: "Approve this submission?",
-    description: "The campus gets its points right away.",
-    confirm: "Approve",
-  },
-  "request-changes": {
-    title: "Ask for changes",
-    description: "The Campus Lead can edit the submission and send it again.",
-    confirm: "Request changes",
-  },
-  reject: {
-    title: "Reject this submission?",
-    description: "The campus gets no points for it.",
-    confirm: "Reject",
-  },
-  revoke: {
-    title: "Revoke this approval?",
-    description:
-      "The campus loses these points. This is final and can't be undone.",
-    confirm: "Revoke approval",
-  },
+const COPY: Record<ReviewAction, { title: string; confirm: string }> = {
+  approve: { title: "Approve this submission?", confirm: "Approve" },
+  "request-changes": { title: "Ask for changes", confirm: "Request changes" },
+  reject: { title: "Reject this submission?", confirm: "Reject" },
+  revoke: { title: "Revoke this approval?", confirm: "Revoke approval" },
 };
 
 interface ReviewDialogProps {
-  submissionId: string;
+  submission: ReviewSubmission;
+  points: number;
   action: ReviewAction;
   onClose: () => void;
 }
 
 /** Mounted only while open, so each decision starts with an empty note. */
 export function ReviewDialog({
-  submissionId,
+  submission,
+  points,
   action,
   onClose,
 }: ReviewDialogProps) {
   const [note, setNote] = useState("");
-  const review = useReviewSubmission(submissionId);
+  const review = useReviewSubmission(submission.id);
   const copy = COPY[action];
   const noteRequired = action !== "approve";
   const isDestructive = action === "reject" || action === "revoke";
+
+  const campus = submission.campus.title;
+  const amount = <strong className="text-foreground">{points} points</strong>;
+  const descriptions: Record<ReviewAction, ReactNode> = {
+    approve: (
+      <>
+        {campus} gets {amount} for “{submission.title}” right away.
+      </>
+    ),
+    "request-changes": (
+      <>
+        The Campus Lead of {campus} can edit “{submission.title}” and send it
+        again.
+      </>
+    ),
+    reject: (
+      <>
+        {campus} gets no points for “{submission.title}”.
+      </>
+    ),
+    revoke: (
+      <>
+        {campus} loses {amount} for “{submission.title}”. This is final and
+        can't be undone.
+      </>
+    ),
+  };
 
   return (
     <Dialog
@@ -80,7 +89,9 @@ export function ReviewDialog({
         >
           <DialogHeader>
             <DialogTitle>{copy.title}</DialogTitle>
-            <DialogDescription>{copy.description}</DialogDescription>
+            <DialogDescription className="wrap-anywhere">
+              {descriptions[action]}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="review-note">

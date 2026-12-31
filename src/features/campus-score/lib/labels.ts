@@ -55,6 +55,13 @@ export const STATUS_VARIANTS: Record<SubmissionStatus, BadgeProps["variant"]> =
     REVOKED: "destructive",
   };
 
+/** A review note outlives a resubmit; it only applies in these statuses. */
+export const NOTE_STATUSES: SubmissionStatus[] = [
+  "CHANGES_REQUESTED",
+  "REJECTED",
+  "REVOKED",
+];
+
 export const CVP_STATUS_LABELS: Record<CvpTaskStatus, string> = {
   DRAFT: "Draft",
   ACTIVE: "Active",

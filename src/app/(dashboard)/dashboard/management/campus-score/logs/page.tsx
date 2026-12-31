@@ -3,7 +3,9 @@ import { LogsView } from "@/features/campus-score";
 import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/server";
 
-export const metadata: Metadata = { title: "Activity Log | Campus Score" };
+export const metadata: Metadata = {
+  title: "Activity Log | Campus Score Review",
+};
 
 export default async function LogsPage() {
   await requireRole(ADMIN_ROLES);

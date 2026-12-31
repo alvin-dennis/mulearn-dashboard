@@ -6,7 +6,7 @@ import type { HomeStatsPanelProps } from "./home-stats-panel";
 import { HomeStatsPanel } from "./home-stats-panel";
 import { NextMeetingCard } from "./next-meeting-card";
 
-function getGreeting(): string {
+export function getGreeting(): string {
   const hour = new Date().getHours();
   if (hour >= 6 && hour < 12) return "Good morning,";
   if (hour >= 12 && hour < 17) return "Good afternoon,";

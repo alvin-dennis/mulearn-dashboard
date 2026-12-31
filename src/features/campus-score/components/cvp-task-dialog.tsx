@@ -4,14 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type FieldPath, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Form,
   FormControl,
   FormField,
@@ -21,12 +13,13 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useSaveCvpTask } from "../hooks";
 import { getFieldErrors } from "../lib/field-errors";
@@ -44,6 +37,12 @@ const NEXT: Record<CvpTaskStatus, CvpTaskStatus[]> = {
   DRAFT: ["DRAFT", "ACTIVE"],
   ACTIVE: ["ACTIVE", "CLOSED"],
   CLOSED: ["CLOSED", "ACTIVE"],
+};
+
+const STATUS_HINTS: Record<CvpTaskStatus, string> = {
+  DRAFT: "Only reviewers can see it.",
+  ACTIVE: "Every campus can see it. It can't go back to draft.",
+  CLOSED: "Campuses can't submit for it. You can make it active again.",
 };
 
 const FIELDS = [
@@ -96,74 +95,91 @@ export function CvpTaskDialog({ task, onClose }: CvpTaskDialogProps) {
   );
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{task ? "Edit task" : "New volunteer task"}</DialogTitle>
-          <DialogDescription>
+    <Sheet open onOpenChange={(open) => !open && !save.isPending && onClose()}>
+      <SheetContent className="max-w-none gap-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b border-border px-6 py-5 pr-14">
+          <SheetTitle className="text-lg font-bold">
+            {task ? "Edit task" : "New volunteer task"}
+          </SheetTitle>
+          <SheetDescription>
             An active task is open to every campus between its dates.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
         <Form {...form}>
           <form
             onSubmit={onSubmit}
-            className="grid items-start gap-4 sm:grid-cols-2"
+            className="flex min-h-0 flex-1 flex-col"
             noValidate
           >
-            {FIELDS.map((f) => (
+            <div className="grid flex-1 content-start items-start gap-4 overflow-y-auto p-6 sm:grid-cols-2">
+              {FIELDS.map((f) => (
+                <FormField
+                  key={f.name}
+                  control={form.control}
+                  name={f.name}
+                  render={({ field }) => (
+                    <FormItem
+                      className={"wide" in f ? "sm:col-span-2" : undefined}
+                    >
+                      <FormLabel>{f.label}</FormLabel>
+                      <FormControl>
+                        {"rows" in f ? (
+                          <Textarea rows={f.rows} {...field} />
+                        ) : "isDate" in f ? (
+                          <DatePicker
+                            label={f.label}
+                            value={field.value}
+                            onChange={field.onChange}
+                            min={f.name === "end_date" ? startDate : undefined}
+                          />
+                        ) : (
+                          <Input {...field} />
+                        )}
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ))}
               <FormField
-                key={f.name}
                 control={form.control}
-                name={f.name}
+                name="status"
                 render={({ field }) => (
-                  <FormItem
-                    className={"wide" in f ? "sm:col-span-2" : undefined}
-                  >
-                    <FormLabel>{f.label}</FormLabel>
-                    <FormControl>
-                      {"rows" in f ? (
-                        <Textarea rows={f.rows} {...field} />
-                      ) : "isDate" in f ? (
-                        <DatePicker
-                          label={f.label}
-                          value={field.value}
-                          onChange={field.onChange}
-                          min={f.name === "end_date" ? startDate : undefined}
-                        />
-                      ) : (
-                        <Input {...field} />
-                      )}
-                    </FormControl>
+                  <FormItem className="sm:col-span-2">
+                    <fieldset className="space-y-2">
+                      <legend className="mb-2 text-sm font-medium">
+                        Status
+                      </legend>
+                      {NEXT[task?.status ?? "DRAFT"].map((status) => (
+                        <label
+                          key={status}
+                          className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-card p-4 has-checked:border-brand-blue has-checked:bg-brand-blue/10 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                        >
+                          <input
+                            type="radio"
+                            name={field.name}
+                            value={status}
+                            checked={field.value === status}
+                            onChange={() => field.onChange(status)}
+                            className="mt-1 accent-brand-blue"
+                          />
+                          <span>
+                            <span className="block text-sm font-semibold">
+                              {CVP_STATUS_LABELS[status]}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {STATUS_HINTS[status]}
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            ))}
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem className="sm:col-span-2">
-                  <FormLabel>Status</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {NEXT[task?.status ?? "DRAFT"].map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {CVP_STATUS_LABELS[status]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <DialogFooter className="gap-2 sm:col-span-2">
+            </div>
+            <SheetFooter className="shrink-0 flex-row justify-end border-t border-border px-6 py-4">
               <Button
                 type="button"
                 variant="outline"
@@ -175,10 +191,10 @@ export function CvpTaskDialog({ task, onClose }: CvpTaskDialogProps) {
               <Button type="submit" disabled={save.isPending}>
                 {save.isPending ? "Saving…" : task ? "Save" : "Create"}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

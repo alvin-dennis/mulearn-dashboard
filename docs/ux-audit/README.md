@@ -1,6 +1,6 @@
 # µLearn dashboard UX audit and redesign
 
-130 page docs and 12 shared docs. Each page doc shows the existing UI, a proposed UI in light and dark, the issues and bugs with their fixes, and which table, modal, sheet or page to use. No app code was changed.
+132 page docs and 12 shared docs. Each page doc shows the existing UI, a proposed UI in light and dark, the issues and bugs with their fixes, and which table, modal, sheet or page to use. No app code was changed.
 
 ## What is new in this version
 
@@ -14,6 +14,7 @@
 
 - **Browser and code: 62 pages.** Opened in Zen Browser on `localhost:3000` against the dev backend, as a learner, mentor, enabler and company. Desktop, phone (390px) and dark mode.
 - **Code, drawn with sample data: 68 pages.** The supplied logins can't open the admin, intern, zonal, district and interest group lead areas. For these, today's code was run in a separate copy with invented data, and the pictures show the real page, its main tabs and the dialogs one click away. Dialogs deeper than that are listed in words, not pictured. Nobody signed in as those roles, so real records, permissions and server errors were not checked.
+- **Code only: 2 docs.** Campus Score and Campus Score Review arrived later. They have no pictures of today's UI.
 - **Second audit:** its findings are marked with their original numbers, such as `REG-01` or `DS-05`. The Status column says whether the code they cite has changed since. The high-impact ones on changed files were rechecked by hand; the rest were not retested.
 - Creating, editing and deleting were blocked during the audit, so what happens after a successful save was not seen.
 - Screenshots come from the dev server and are not blurred, so they show the names and emails stored there. **Check them before pushing this folder to a public repository.**
@@ -22,7 +23,7 @@
 
 ## What was found
 
-1397 findings: 19 critical, 255 high, 722 medium and 401 low.
+1433 findings: 19 critical, 256 high, 744 medium and 414 low.
 
 - **Critical:** the page breaks, misleads, or risks real harm.
 - **High:** blocks or confuses many people.
@@ -162,17 +163,19 @@
 
 | Doc | Route | Score | Checked in | Critical / High / all |
 |---|---|---|---|---|
-| [Campus page](campus/public.md) | `/dashboard/campus/[id]` | 5 | browser and code | 0 / 2 / 12 |
-| [Campus dashboard](campus/manage.md) | `/dashboard/campus/manage` | 4 | browser and code | 0 / 5 / 15 |
-| [Collaboration invites](campus/collaboration-invites.md) | `/dashboard/collaborations/incoming` | 7 | code, drawn with sample data | 0 / 1 / 10 |
-| [Enabler home](campus/enabler-home.md) | `/dashboard` | 5 | browser and code | 0 / 3 / 15 |
+| Campus page (done) | `/dashboard/campus/[id]` | 5 | browser and code | 0 / 2 / 12 |
+| Campus dashboard (done) | `/dashboard/campus/manage` | 4 | browser and code | 0 / 5 / 15 |
+| Collaboration invites (done) | `/dashboard/collaborations/incoming` | 7 | code, drawn with sample data | 0 / 1 / 10 |
+| Enabler home (done) | `/dashboard` | 5 | browser and code | 0 / 3 / 15 |
+| Campus Score (done) | `/dashboard/campus/score` | 6 | code only | 0 / 0 / 19 |
+| Campus Score Review (done) | `/dashboard/management/campus-score` | 6 | code only | 0 / 1 / 17 |
 
 ## Regions and interest group leads
 
 | Doc | Route | Score | Checked in | Critical / High / all |
 |---|---|---|---|---|
-| [Zonal dashboard](regions/zonal.md) | `/dashboard/zonal` | 5 | code, drawn with sample data | 0 / 1 / 13 |
-| [District dashboard](regions/district.md) | `/dashboard/district` | 5 | code, drawn with sample data | 0 / 1 / 10 |
+| Zonal dashboard (done) | `/dashboard/zonal` | 5 | code, drawn with sample data | 0 / 1 / 13 |
+| District dashboard (done) | `/dashboard/district` | 5 | code, drawn with sample data | 0 / 1 / 10 |
 | [Interest groups I lead](regions/edit-ig-list.md) | `/dashboard/edit-ig` | 4 | code, drawn with sample data | 0 / 1 / 8 |
 | [Edit interest group](regions/edit-ig-detail.md) | `/dashboard/edit-ig/[id]` | 5 | code, drawn with sample data | 0 / 2 / 12 |
 | [Interest group tasks](regions/ig-tasks.md) | `/dashboard/ig-tasks` | 6 | code, drawn with sample data | 0 / 0 / 3 |

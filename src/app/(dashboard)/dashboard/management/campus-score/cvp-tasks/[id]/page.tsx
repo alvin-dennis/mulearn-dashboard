@@ -3,7 +3,9 @@ import { CvpTaskDetailView } from "@/features/campus-score";
 import { CAMPUS_SCORE_REVIEW_ROLES } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/server";
 
-export const metadata: Metadata = { title: "Volunteer Task | Campus Score" };
+export const metadata: Metadata = {
+  title: "Volunteer Task | Campus Score Review",
+};
 
 export default async function CvpTaskDetailPage({
   params,

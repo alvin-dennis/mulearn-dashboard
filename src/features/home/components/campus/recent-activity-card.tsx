@@ -1,23 +1,30 @@
-import { CheckCircle2, CirclePlus, UserPlus, Zap } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  CheckCircle2,
+  CirclePlus,
+  type LucideIcon,
+  UserPlus,
+  Zap,
+} from "lucide-react";
+import { useState } from "react";
+import Pagination from "@/components/dashboard/table/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
 import type { CampusRecentActivityItem } from "../../schemas/home.schema";
+import { HomeCard } from "../home-card";
 
 type Props = {
   items?: CampusRecentActivityItem[];
   isLoading?: boolean;
 };
 
-const TYPE_META: Record<string, { icon: typeof CheckCircle2; color: string }> =
-  {
-    level_up: { icon: CheckCircle2, color: "text-success" },
-    circle_created: { icon: CirclePlus, color: "text-primary" },
-    member_joined: { icon: UserPlus, color: "text-brand-blue" },
-    karma_voucher: { icon: Zap, color: "text-warning" },
-  };
+const PAGE_SIZE = 4;
 
-const DEFAULT_META = { icon: Zap, color: "text-muted-foreground" };
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  level_up: CheckCircle2,
+  circle_created: CirclePlus,
+  member_joined: UserPlus,
+  karma_voucher: Zap,
+};
 
 function timeAgo(isoDate: string): string {
   const diff = Date.now() - new Date(isoDate).getTime();
@@ -28,62 +35,71 @@ function timeAgo(isoDate: string): string {
 }
 
 export function RecentActivityCard({ items, isLoading }: Props) {
+  const [page, setPage] = useState(1);
+  const shown = (items ?? []).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   return (
-    <Card className="rounded-2xl border bg-card shadow-sm">
-      <CardHeader className="px-5 py-4">
-        <div className="flex flex-row items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10">
-            <Zap className="size-4 text-primary" />
-          </div>
-          <CardTitle className="text-base font-bold text-foreground">
-            Recent Campus Activity
-          </CardTitle>
+    <HomeCard title="Recent Campus Activity">
+      {isLoading ? (
+        <div className="space-y-5">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="size-8 shrink-0 rounded-full" />
+              <Skeleton className="h-4 flex-1 rounded-full" />
+              <Skeleton className="h-3 w-10 shrink-0 rounded-full" />
+            </div>
+          ))}
         </div>
-      </CardHeader>
-      <CardContent className="px-5 pb-5 pt-0">
-        {isLoading ? (
-          <div className="space-y-0">
-            {[0, 1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="flex items-start gap-3 border-b border-border py-3 last:border-b-0"
-              >
-                <Skeleton className="mt-0.5 size-4 shrink-0 rounded-full" />
-                <Skeleton className="h-4 flex-1 rounded" />
-                <Skeleton className="h-3 w-10 shrink-0 rounded" />
-              </div>
-            ))}
-          </div>
-        ) : !items || items.length === 0 ? (
-          <StateDisplay
-            variant="no-results"
-            size="sm"
-            titleAs="h3"
-            className="py-4"
-            title="No recent activity"
-            description="New members, circles and level-ups on your campus show up here."
-          />
-        ) : (
-          <div className="space-y-0">
-            {items.map((item) => {
-              const meta = TYPE_META[item.type] ?? DEFAULT_META;
-              const Icon = meta.icon;
+      ) : !items || items.length === 0 ? (
+        <StateDisplay
+          variant="no-results"
+          size="sm"
+          titleAs="h3"
+          className="py-4"
+          title="No recent activity"
+          description="New members, circles and level-ups on your campus show up here."
+        />
+      ) : (
+        <>
+          <ol>
+            {shown.map((item) => {
+              const Icon = TYPE_ICONS[item.type] ?? Zap;
               return (
-                <div
+                <li
                   key={item.id}
-                  className="flex items-start gap-3 border-b border-border py-3 last:border-b-0"
+                  className="relative flex gap-3 pb-5 before:absolute before:top-8 before:bottom-0 before:left-4 before:w-px before:bg-brand-blue/25 last:pb-0 last:before:hidden"
                 >
-                  <Icon className={`mt-0.5 size-4 shrink-0 ${meta.color}`} />
-                  <p className="flex-1 text-sm text-foreground">{item.title}</p>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1 pt-1.5 wrap-anywhere">
+                    <p className="text-sm font-semibold text-foreground">
+                      {item.title}
+                    </p>
+                    {item.description && (
+                      <p className="text-xs text-muted-foreground">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+                  <span className="shrink-0 pt-2 text-xs text-muted-foreground">
                     {timeAgo(item.created_at)}
                   </span>
-                </div>
+                </li>
               );
             })}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          </ol>
+          {items.length > PAGE_SIZE && (
+            <Pagination
+              currentPage={page}
+              totalPages={Math.ceil(items.length / PAGE_SIZE)}
+              onPageChange={setPage}
+              perPage={PAGE_SIZE}
+              totalCount={items.length}
+            />
+          )}
+        </>
+      )}
+    </HomeCard>
   );
 }

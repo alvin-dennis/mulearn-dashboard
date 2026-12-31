@@ -3,7 +3,9 @@ import { ReviewDetailView } from "@/features/campus-score";
 import { CAMPUS_SCORE_REVIEW_ROLES } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/server";
 
-export const metadata: Metadata = { title: "Review Submission | Campus Score" };
+export const metadata: Metadata = {
+  title: "Review Submission | Campus Score Review",
+};
 
 export default async function ReviewDetailPage({
   params,

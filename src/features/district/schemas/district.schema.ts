@@ -66,12 +66,12 @@ export const DistrictStudentLevelResponseSchema = ApiResponseSchema(
 // ============================================
 
 export const DistrictStudentItemSchema = z.object({
-  user_id: z.string(),
   full_name: z.string(),
   muid: z.string(),
-  karma: numberSchema,
-  rank: numberSchema,
-  level: z.string(),
+  // Null for members without a wallet, rank or level yet.
+  karma: nullableNumberSchema,
+  rank: nullableNumberSchema,
+  level: z.string().nullable(),
 });
 
 export const DistrictPaginationSchema = z.object({
@@ -110,7 +110,8 @@ export const DistrictCollegeItemSchema = z.object({
   code: z.string(),
   level: nullableNumberSchema,
   lead: z.string().nullable(),
-  lead_number: z.string().nullable(),
+  // The API doesn't always send this.
+  lead_number: z.string().nullish(),
 });
 
 export const DistrictCollegeDetailsDataSchema = z.object({

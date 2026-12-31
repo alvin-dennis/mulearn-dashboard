@@ -91,7 +91,7 @@ export const MANAGEMENT_ITEMS: readonly ManagementItem[] = [
   },
   {
     icon: GraduationCap,
-    title: "Campus Score",
+    title: "Campus Score Review",
     description:
       "Review campus submissions, publish volunteer tasks, and see the activity log.",
     path: "/dashboard/management/campus-score",

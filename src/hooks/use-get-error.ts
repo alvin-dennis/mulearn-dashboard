@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { ApiError } from "@/api";
 import { extractDjangoMessage } from "@/api/errors";
 
@@ -61,6 +62,10 @@ export const getApiResponseError = (
     // 3. ApiError.message
     if (error.message) return error.message;
   }
+
+  // A response that failed our own schema: its message is raw JSON for
+  // developers, so people get the fallback.
+  if (error instanceof ZodError) return fallback;
 
   // 4. Plain string
   if (typeof error === "string") return error;

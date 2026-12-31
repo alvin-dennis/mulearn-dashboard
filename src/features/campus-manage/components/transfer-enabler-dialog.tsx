@@ -28,9 +28,14 @@ type FormValues = z.infer<typeof schema>;
 
 interface TransferEnablerDialogProps {
   trigger: React.ReactNode;
+  /** Named in the dialog, so it's clear who loses the role. */
+  currentEnabler: string | null;
 }
 
-export function TransferEnablerDialog({ trigger }: TransferEnablerDialogProps) {
+export function TransferEnablerDialog({
+  trigger,
+  currentEnabler,
+}: TransferEnablerDialogProps) {
   const [open, setOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingMuid, setPendingMuid] = useState<string | null>(null);
@@ -85,8 +90,8 @@ export function TransferEnablerDialog({ trigger }: TransferEnablerDialogProps) {
           <DialogHeader>
             <DialogTitle>Transfer Lead Enabler</DialogTitle>
             <DialogDescription>
-              Select the member who will become the new Lead Enabler for this
-              campus.
+              Pick the member who becomes the new Lead Enabler.
+              {currentEnabler && ` ${currentEnabler} will lose the role.`}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -110,12 +115,16 @@ export function TransferEnablerDialog({ trigger }: TransferEnablerDialogProps) {
             <DialogFooter>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={() => setOpen(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="destructive" disabled={isPending}>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={isPending || !selectedUser}
+              >
                 Transfer
               </Button>
             </DialogFooter>

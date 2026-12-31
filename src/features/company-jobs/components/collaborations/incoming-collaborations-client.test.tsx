@@ -83,6 +83,9 @@ describe("IncomingCollaborationsClient (BE-9)", () => {
       "li",
     ) as HTMLElement;
     fireEvent.click(within(card).getByRole("button", { name: /accept/i }));
+    const dialog = await screen.findByRole("dialog");
+    expect(mocks.respondCollaboration).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: /^accept$/i }));
     await waitFor(() =>
       expect(mocks.respondCollaboration).toHaveBeenCalledWith("c1", {
         accept: true,
@@ -131,12 +134,17 @@ describe("IncomingCollaborationsClient (BE-9)", () => {
       },
     });
     renderPage();
+    const tab = await screen.findByRole("tab", { name: /open posts 1/i });
+    expect(screen.queryByText("Open post")).toBeNull();
+    fireEvent.mouseDown(tab);
     const card = (await screen.findByText("Open post")).closest(
       "li",
     ) as HTMLElement;
     fireEvent.click(within(card).getByRole("button", { name: /claim/i }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: /^claim$/i }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /^claim post$/i }),
+    );
     await waitFor(() =>
       expect(mocks.respondCollaboration).toHaveBeenCalledWith("c2", {
         accept: true,

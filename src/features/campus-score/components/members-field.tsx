@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { endpoints } from "@/api/endpoints";
+import { Button } from "@/components/ui/button";
 import {
   FormDescription,
   FormField,
@@ -119,7 +120,7 @@ export function MembersField({ type }: { type: SubmissionType }) {
             </div>
 
             {members.length > 0 && (
-              <ul className="max-h-96 space-y-2 overflow-y-auto rounded-md border border-border p-2">
+              <ul className="space-y-2">
                 {members.map((m, index) => {
                   const problem = Object.values(rowErrors?.[index] ?? {})
                     .map((e) => e?.message)
@@ -128,7 +129,7 @@ export function MembersField({ type }: { type: SubmissionType }) {
                   return (
                     <li
                       key={m.muid}
-                      className="flex flex-wrap items-center gap-2 rounded-md bg-muted/40 px-2.5 py-1.5"
+                      className="flex flex-wrap items-center gap-2 rounded-2xl border border-border py-2 pr-2 pl-4"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">
@@ -160,18 +161,19 @@ export function MembersField({ type }: { type: SubmissionType }) {
                           onChange={(user_type) => patch(m.muid, { user_type })}
                         />
                       )}
-                      <button
+                      <Button
                         type="button"
+                        variant="plain"
+                        size="icon-lg"
                         onClick={() =>
                           field.onChange(
                             members.filter((other) => other.muid !== m.muid),
                           )
                         }
                         aria-label={`Remove ${m.full_name}`}
-                        className="rounded-sm p-1 text-muted-foreground hover:text-destructive"
                       >
-                        <X className="h-4 w-4" />
-                      </button>
+                        <X className="size-4" />
+                      </Button>
                     </li>
                   );
                 })}

@@ -1,94 +1,150 @@
-import { Activity } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import Pagination from "@/components/dashboard/table/pagination";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateDisplay } from "@/components/ui/state-display";
-import { cn } from "@/lib/utils";
 import type { CampusCircleHealthItem } from "../../schemas/home.schema";
+import { HomeCard } from "../home-card";
 
 type CircleHealthCardProps = {
   items?: CampusCircleHealthItem[];
   isLoading?: boolean;
 };
 
-type CircleHealthStatus = "active" | "slow" | "inactive";
+const STATUSES = [
+  { key: "active", label: "Active", variant: "success" },
+  { key: "slow", label: "Slow", variant: "warning" },
+  { key: "inactive", label: "Inactive", variant: "secondary" },
+] as const;
 
-const STATUS_STYLES: Record<CircleHealthStatus, string> = {
-  active: "bg-success/15 text-success",
-  slow: "bg-warning/15 text-warning",
-  inactive: "bg-destructive/15 text-destructive",
-};
+const PAGE_SIZE = 4;
+const RADIUS = 24;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+function Ring({ count, total }: { count: number; total: number }) {
+  return (
+    <span className="relative flex size-14 shrink-0 items-center justify-center">
+      <svg
+        viewBox="0 0 56 56"
+        className="absolute inset-0 -rotate-90"
+        aria-hidden="true"
+      >
+        <circle
+          cx="28"
+          cy="28"
+          r={RADIUS}
+          fill="none"
+          strokeWidth="5"
+          className="stroke-brand-blue/10"
+        />
+        <circle
+          cx="28"
+          cy="28"
+          r={RADIUS}
+          fill="none"
+          strokeWidth="5"
+          strokeDasharray={`${(count / total) * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+          className="stroke-brand-blue"
+        />
+      </svg>
+      <span className="text-xs font-bold text-foreground tabular-nums">
+        {count}/{total}
+      </span>
+    </span>
+  );
+}
 
 export function CircleHealthCard({ items, isLoading }: CircleHealthCardProps) {
+  const [page, setPage] = useState(1);
+  const shown = (items ?? []).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   return (
-    <Card className="h-full rounded-2xl border bg-card shadow-sm">
-      <CardHeader className="px-5 pt-3 pb-2">
-        <div className="flex flex-row items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-success/10">
-            <Activity className="size-4 text-success" />
-          </div>
-          <CardTitle className="text-base font-bold text-foreground">
-            Circle Health
-          </CardTitle>
+    <HomeCard title="Circle Health">
+      {isLoading ? (
+        <div className="flex flex-wrap gap-6">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="size-14 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-16 rounded-full" />
+                <Skeleton className="h-3 w-24 rounded-full" />
+              </div>
+            </div>
+          ))}
         </div>
-      </CardHeader>
-      <CardContent className="px-5 pb-3 pt-0">
-        {isLoading ? (
-          <div className="space-y-3">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Skeleton className="h-4 w-36 rounded" />
-                  <Skeleton className="h-3 w-28 rounded" />
-                </div>
-                <Skeleton className="h-5 w-16 rounded-full" />
-              </div>
-            ))}
-          </div>
-        ) : !items || items.length === 0 ? (
-          <StateDisplay
-            variant="no-results"
-            size="sm"
-            titleAs="h3"
-            className="py-4"
-            title="No learning circles yet"
-            description="Circles started on your campus show up here with how active they are."
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/dashboard/learning-circle">Open circles</Link>
-              </Button>
-            }
-          />
-        ) : (
-          <div className="space-y-0 max-h-[240px] overflow-y-auto pr-1">
-            {items.map((item) => (
-              <div
-                key={item.circle_id}
-                className="flex items-center justify-between border-b border-border py-3 last:border-b-0"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-foreground">
-                    {item.circle_name}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {item.member_count} members · {item.sessions_per_month}{" "}
-                    sessions/month
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                    STATUS_STYLES[item.status],
-                  )}
+      ) : !items || items.length === 0 ? (
+        <StateDisplay
+          variant="no-results"
+          size="sm"
+          titleAs="h3"
+          className="py-4"
+          title="No learning circles yet"
+          description="Circles started on your campus show up here with how active they are."
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link href="/dashboard/learning-circle">Open circles</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <div className="space-y-4">
+          <ul className="flex flex-wrap gap-x-6 gap-y-3">
+            {STATUSES.map(({ key, label }) => {
+              const count = items.filter((item) => item.status === key).length;
+              return (
+                <li key={key} className="flex items-center gap-3">
+                  <Ring count={count} total={items.length} />
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      {label}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {count} of {items.length}{" "}
+                      {items.length === 1 ? "circle" : "circles"}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <ul className="divide-y divide-border border-t border-border">
+            {shown.map((item) => {
+              const status = STATUSES.find(({ key }) => key === item.status);
+              return (
+                <li
+                  key={item.circle_id}
+                  className="flex min-w-0 items-center justify-between gap-3 py-3"
                 >
-                  {item.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground wrap-anywhere">
+                      {item.circle_name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {item.member_count}{" "}
+                      {item.member_count === 1 ? "member" : "members"} ·{" "}
+                      {item.sessions_per_month}{" "}
+                      {item.sessions_per_month === 1 ? "session" : "sessions"} a
+                      month
+                    </p>
+                  </div>
+                  <Badge variant={status?.variant}>{status?.label}</Badge>
+                </li>
+              );
+            })}
+          </ul>
+          {items.length > PAGE_SIZE && (
+            <Pagination
+              currentPage={page}
+              totalPages={Math.ceil(items.length / PAGE_SIZE)}
+              onPageChange={setPage}
+              perPage={PAGE_SIZE}
+              totalCount={items.length}
+            />
+          )}
+        </div>
+      )}
+    </HomeCard>
   );
 }

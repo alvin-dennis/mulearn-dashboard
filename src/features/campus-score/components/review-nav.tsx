@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PageHeader } from "@/components/ui/page-header";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Banner } from "./page-parts";
 
 export const REVIEW_BASE = "/dashboard/management/campus-score";
 
@@ -14,17 +15,24 @@ const TABS = [
 ];
 
 /** Page title plus the links between the three reviewer lists. */
-export function ReviewHeader({ isAdmin }: { isAdmin: boolean }) {
+export function ReviewHeader({
+  isAdmin,
+  action,
+}: {
+  isAdmin: boolean;
+  action?: ReactNode;
+}) {
   const pathname = usePathname();
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Campus Score"
+      <Banner
+        title="Campus Score Review"
         description="Review the work campuses submit and publish volunteer tasks."
+        action={action}
       />
       <nav
-        aria-label="Campus Score sections"
-        className="flex gap-1 overflow-x-auto border-b border-border"
+        aria-label="Campus Score Review sections"
+        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-muted p-1"
       >
         {TABS.filter((tab) => isAdmin || !tab.adminOnly).map((tab) => {
           const active = pathname === tab.href;
@@ -34,10 +42,10 @@ export function ReviewHeader({ isAdmin }: { isAdmin: boolean }) {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                "whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
+                  ? "bg-brand-blue text-on-brand shadow"
+                  : "text-foreground/70 hover:text-foreground",
               )}
             >
               {tab.label}
