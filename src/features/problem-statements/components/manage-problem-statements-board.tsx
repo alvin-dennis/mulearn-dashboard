@@ -70,14 +70,10 @@ function BoardColumn({
 
   return (
     <section aria-label={status} className="space-y-3 rounded-2xl bg-muted p-3">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="text-base font-semibold text-foreground">{status}</h2>
-        {query.data && (
-          <span className="text-sm font-medium text-muted-foreground tabular-nums">
-            {count.toLocaleString()}
-          </span>
-        )}
-      </div>
+      <h2 className="px-1 text-base font-semibold text-foreground">
+        {status}
+        {query.data && ` (${count.toLocaleString()})`}
+      </h2>
 
       {query.isLoading ? (
         [0, 1, 2].map((key) => (

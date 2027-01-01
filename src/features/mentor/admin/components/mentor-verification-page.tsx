@@ -324,11 +324,9 @@ export function MentorVerificationPanel() {
           <TabsList>
             <TabsTrigger value="pending" className="gap-1.5">
               Pending
-              {pending && pending.totalItems > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {pending.totalItems}
-                </Badge>
-              )}
+              {pending &&
+                pending.totalItems > 0 &&
+                ` (${pending.totalItems.toLocaleString()})`}
             </TabsTrigger>
             <TabsTrigger value="all" className="gap-1.5">
               All Applications
@@ -336,11 +334,9 @@ export function MentorVerificationPanel() {
             <TabsTrigger value="change-requests" className="gap-1.5">
               <GitPullRequestArrow className="h-3.5 w-3.5" />
               Change Requests
-              {changeRequests && changeRequests.totalItems > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {changeRequests.totalItems}
-                </Badge>
-              )}
+              {changeRequests &&
+                changeRequests.totalItems > 0 &&
+                ` (${changeRequests.totalItems.toLocaleString()})`}
             </TabsTrigger>
             <TabsTrigger value="roster" className="gap-1.5">
               <Users className="h-3.5 w-3.5" />

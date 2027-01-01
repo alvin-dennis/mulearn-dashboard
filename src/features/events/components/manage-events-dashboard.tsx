@@ -177,7 +177,7 @@ export default function ManageEventsDashboard() {
           <div className="flex flex-wrap items-center gap-2">
             {invites.pendingCount > 0 && (
               <Button variant="outline" onClick={() => setInvitesOpen(true)}>
-                Invites {invites.pendingCount}
+                Invites ({invites.pendingCount.toLocaleString()})
               </Button>
             )}
             <Button onClick={() => setShowWizard(true)}>Create Event</Button>
@@ -208,7 +208,8 @@ export default function ManageEventsDashboard() {
               <TabsList className="justify-start overflow-x-auto">
                 {STATS.map(({ status, tab }, index) => (
                   <TabsTrigger key={status} value={status}>
-                    {tab} {getCount(index)}
+                    {tab}
+                    {getCount(index) !== undefined && ` (${getCount(index)})`}
                   </TabsTrigger>
                 ))}
               </TabsList>

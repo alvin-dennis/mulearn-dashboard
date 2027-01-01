@@ -612,11 +612,13 @@ export function InterestGroupDetailClient({
             </TabsTrigger>
           )}
           {peopleCount > 0 && (
-            <TabsTrigger value="people">People {peopleCount}</TabsTrigger>
+            <TabsTrigger value="people">
+              People ({peopleCount.toLocaleString()})
+            </TabsTrigger>
           )}
           {projects.length > 0 && (
             <TabsTrigger value="projects">
-              Impact projects {projects.length}
+              Impact projects ({projects.length.toLocaleString()})
             </TabsTrigger>
           )}
           {sessions.length > 0 && (

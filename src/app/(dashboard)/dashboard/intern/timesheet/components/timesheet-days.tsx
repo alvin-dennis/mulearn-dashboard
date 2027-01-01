@@ -261,9 +261,9 @@ export function DailyHistory({
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="success">Submitted {submittedCount}</Badge>
+            <Badge variant="success">Submitted ({submittedCount})</Badge>
             <Badge className="border-destructive/20 bg-destructive/10 text-destructive shadow-none hover:bg-destructive/10">
-              Missed {shown.length - submittedCount}
+              Missed ({shown.length - submittedCount})
             </Badge>
           </div>
           <ul className="divide-y divide-border">

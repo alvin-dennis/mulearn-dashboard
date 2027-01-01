@@ -273,10 +273,14 @@ export function ManageEventDetailView({ eventId }: ManageEventDetailViewProps) {
         <TabsList className="justify-start overflow-x-auto">
           <TabsTrigger value="details">Details</TabsTrigger>
           {!isCancelled && (
-            <TabsTrigger value="people">People {peopleCount}</TabsTrigger>
+            <TabsTrigger value="people">
+              People ({peopleCount.toLocaleString()})
+            </TabsTrigger>
           )}
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="activity">Activity {history.length}</TabsTrigger>
+          <TabsTrigger value="activity">
+            Activity ({history.length.toLocaleString()})
+          </TabsTrigger>
         </TabsList>
 
         {/* Stays on the page, so unsaved changes survive a look at another tab. */}

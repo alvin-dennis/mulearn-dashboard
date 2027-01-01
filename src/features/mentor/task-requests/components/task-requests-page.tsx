@@ -17,7 +17,6 @@ import { type Resolver, useForm } from "react-hook-form";
 import Table from "@/components/dashboard/table/Table";
 import THead from "@/components/dashboard/table/Thead";
 import { TaskDetailDialog } from "@/components/task-detail-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -780,11 +779,7 @@ export function TaskRequestsPage() {
             <TabsTrigger value="all">All Tasks</TabsTrigger>
             <TabsTrigger value="pending">
               Pending
-              {pendingCount > 0 && (
-                <Badge variant="secondary" className="ml-2">
-                  {pendingCount}
-                </Badge>
-              )}
+              {pendingCount > 0 && ` (${pendingCount.toLocaleString()})`}
             </TabsTrigger>
             <TabsTrigger value="approved">Approved</TabsTrigger>
             <TabsTrigger value="rejected">Rejected</TabsTrigger>

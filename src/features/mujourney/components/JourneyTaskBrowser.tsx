@@ -227,7 +227,8 @@ export function JourneyTaskBrowser({
           userLevel={userLevel}
           showProgress={showStatus}
           onSelect={(key) => {
-            setSelectedLevel(key);
+            // Clicking the open level again goes back to all levels.
+            setSelectedLevel(key === activeLevel?.key ? null : key);
             clearSearch();
             setPage(1);
           }}

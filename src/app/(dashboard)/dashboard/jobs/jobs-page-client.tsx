@@ -107,15 +107,6 @@ function JobsSkeleton() {
   );
 }
 
-function CountBadge({ count }: { count: number | undefined }) {
-  if (!count) return null;
-  return (
-    <span className="ml-1 rounded-full bg-background px-1.5 py-0.5 text-xs font-semibold text-foreground">
-      {count}
-    </span>
-  );
-}
-
 export function LearnerJobsPageClient() {
   const [tab, setTab] = useState<"browse" | "applications">("browse");
   const [search, setSearch] = useState("");
@@ -211,12 +202,14 @@ export function LearnerJobsPageClient() {
             <TabsTrigger value="browse" className="gap-2">
               <Briefcase className="size-3.5" />
               Browse Jobs
-              <CountBadge count={jobPages?.count} />
+              {jobPages?.count ? ` (${jobPages.count.toLocaleString()})` : null}
             </TabsTrigger>
             <TabsTrigger value="applications" className="gap-2">
               <FileText className="size-3.5" />
               My Applications
-              <CountBadge count={applicationPages?.count} />
+              {applicationPages?.count
+                ? ` (${applicationPages.count.toLocaleString()})`
+                : null}
             </TabsTrigger>
           </TabsList>
 

@@ -69,7 +69,7 @@ export function InterestGroupsGrid({
         >
           {tabs.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
-              {tab.label} {tab.count}
+              {tab.label} ({tab.count.toLocaleString()})
             </TabsTrigger>
           ))}
         </TabsList>

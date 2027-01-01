@@ -77,9 +77,9 @@ describe("AnnouncementsPanel", () => {
     expect(await screen.findByText("Title 1")).toBeInTheDocument();
     expect(screen.queryByText("Title old")).toBeNull();
     expect(statusButton(/^Live/)).toHaveAttribute("aria-pressed", "true");
-    expect(statusButton(/^Live/)).toHaveTextContent("Live2");
-    expect(statusButton(/^Expired/)).toHaveTextContent("Expired1");
-    expect(statusButton(/^All/)).toHaveTextContent("All3");
+    expect(statusButton(/^Live/)).toHaveTextContent("Live (2)");
+    expect(statusButton(/^Expired/)).toHaveTextContent("Expired (1)");
+    expect(statusButton(/^All/)).toHaveTextContent("All (3)");
 
     fireEvent.click(statusButton(/^Expired/));
     expect(screen.getByText("Title old")).toBeInTheDocument();
@@ -100,13 +100,13 @@ describe("AnnouncementsPanel", () => {
         }),
       ]);
       expect(await screen.findByText("Title soon")).toBeInTheDocument();
-      expect(statusButton(/^Live/)).toHaveTextContent("Live1");
+      expect(statusButton(/^Live/)).toHaveTextContent("Live (1)");
 
       act(() => {
         vi.advanceTimersByTime(61_000);
       });
-      expect(statusButton(/^Live/)).toHaveTextContent("Live0");
-      expect(statusButton(/^Expired/)).toHaveTextContent("Expired1");
+      expect(statusButton(/^Live/)).toHaveTextContent("Live (0)");
+      expect(statusButton(/^Expired/)).toHaveTextContent("Expired (1)");
       expect(screen.queryByText("Title soon")).toBeNull();
     });
   });

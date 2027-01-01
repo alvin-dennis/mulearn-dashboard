@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { ThemeToggle } from "@/app/theme-toggle";
+import { ThemeMenuItem, ThemeToggle } from "@/app/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -21,10 +21,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useUserInfo } from "@/features/auth/hooks/use-session";
 import { useCompanyProfile } from "@/features/company-jobs/hooks";
 import { PersonaSwitcher } from "@/features/mentor/components/persona-switcher";
-import { GameProgressBar } from "@/features/mujourney/components/GameProgressBar";
+import {
+  GameProgressBar,
+  LevelCard,
+  LevelRing,
+} from "@/features/mujourney/components/GameProgressBar";
 import { NotificationPopover } from "@/features/notification";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { ROLES } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { LogoutDialog } from "./logout-dialog";
+
+/** Menu rows are easier to tap on phones. */
+const MENU_ITEM = "max-md:min-h-11 max-md:rounded-xl";
 
 function getInitials(name: string) {
   return name
@@ -39,6 +48,8 @@ export function AppTopbar() {
   const [mounted, setMounted] = useState(false);
   const { data, isLoading, dataUpdatedAt } = useUserInfo();
   const { resolvedTheme } = useTheme();
+  // Phones get the level and the theme switch in the account menu instead.
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     setMounted(true);
@@ -66,6 +77,15 @@ export function AppTopbar() {
         ? `${data.profile_pic}?v=${dataUpdatedAt}`
         : undefined;
   const displaySubtitle = isCompany ? "Company" : (data?.muid ?? "");
+
+  const avatar = (
+    <Avatar className="w-8 h-8 shrink-0">
+      <AvatarImage src={displayImage} alt={displayName ?? ""} />
+      <AvatarFallback className="text-xs font-semibold">
+        {getInitials(displayName ?? "")}
+      </AvatarFallback>
+    </Avatar>
+  );
 
   return (
     <header className="fixed top-0 left-0 right-0 z-[50] h-17 bg-background border-b border-border flex items-center px-4 md:pr-6 justify-between gap-2 sm:gap-4">
@@ -99,7 +119,10 @@ export function AppTopbar() {
           </Badge>
         )}
         {mounted && isMentor && <PersonaSwitcher />}
-        <ThemeToggle />
+        {/* Visitors have no account menu, so phones keep the button for them. */}
+        <ThemeToggle
+          className={cn((!mounted || isLoading || data) && "max-md:hidden")}
+        />
         {/* Signed-in users only: its queries are private, and a 401 for a
             visitor on a public page would redirect them to /login. */}
         {mounted && data && <NotificationPopover />}
@@ -119,38 +142,44 @@ export function AppTopbar() {
                 aria-label="Account menu"
                 className="flex items-center pr-1 rounded-full cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Avatar className="w-8 h-8 shrink-0">
-                  <AvatarImage src={displayImage} alt={displayName ?? ""} />
-                  <AvatarFallback className="text-xs font-semibold">
-                    {getInitials(displayName ?? "")}
-                  </AvatarFallback>
-                </Avatar>
+                {hasNonLearnerRole ? avatar : <LevelRing>{avatar}</LevelRing>}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="flex flex-col gap-0.5">
-                <span className="text-sm font-semibold truncate">
-                  {displayName}
-                </span>
-                <span className="text-xs font-normal text-muted-foreground">
-                  {displaySubtitle}
+            <DropdownMenuContent
+              align="end"
+              className="w-56 max-md:w-72 max-md:rounded-2xl max-md:p-2"
+            >
+              <DropdownMenuLabel className="flex items-center gap-3">
+                {isMobile && avatar}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-sm font-semibold truncate">
+                    {displayName}
+                  </span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {displaySubtitle}
+                  </span>
                 </span>
               </DropdownMenuLabel>
+              {isMobile && !hasNonLearnerRole && <LevelCard />}
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild className={MENU_ITEM}>
                 <Link href="/dashboard/profile">
                   <UserRound className="mr-2 h-4 w-4" />
                   Profile
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild className={MENU_ITEM}>
                 <Link href="/dashboard/settings">
                   <Settings className="mr-2 h-4 w-4" />
                   Settings
                 </Link>
               </DropdownMenuItem>
+              {isMobile && <ThemeMenuItem className={MENU_ITEM} />}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setIsLogoutOpen(true)}>
+              <DropdownMenuItem
+                className={MENU_ITEM}
+                onSelect={() => setIsLogoutOpen(true)}
+              >
                 <LogOut className="mr-2 h-4 w-4" />
                 Logout
               </DropdownMenuItem>

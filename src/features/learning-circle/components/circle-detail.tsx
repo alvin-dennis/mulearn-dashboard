@@ -238,15 +238,20 @@ export function CircleDetail({ circleId }: { circleId: string }) {
         <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4">
           <TabsList className="max-w-full justify-start overflow-x-auto">
             <TabsTrigger value="meetings">
-              Meetings {meetingCount?.toLocaleString()}
+              Meetings
+              {meetingCount !== undefined &&
+                ` (${meetingCount.toLocaleString()})`}
             </TabsTrigger>
             <TabsTrigger value="members">
-              Members {memberCount?.toLocaleString()}
+              Members
+              {memberCount !== undefined &&
+                ` (${memberCount.toLocaleString()})`}
             </TabsTrigger>
             {permissions.canSendInvites && (
               <TabsTrigger value="invites">
-                Invitations & Requests{" "}
-                {!invites.isLoading && invites.rows.length.toLocaleString()}
+                Invitations & Requests
+                {!invites.isLoading &&
+                  ` (${invites.rows.length.toLocaleString()})`}
               </TabsTrigger>
             )}
           </TabsList>

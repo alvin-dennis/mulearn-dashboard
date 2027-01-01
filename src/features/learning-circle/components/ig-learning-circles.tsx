@@ -31,10 +31,10 @@ const COLUMNS = [
 
 const DEFAULT_PER_PAGE = 10;
 
-/** The tab's number. Shares its request with the table's first page. */
+/** The tab's number, in brackets. Shares its request with the first page. */
 export function IgCircleCount({ igId }: { igId: string }) {
   const { data } = useCircles("", 1, { ig: igId, perPage: DEFAULT_PER_PAGE });
-  return data?.pagination.count.toLocaleString();
+  return data ? `(${data.pagination.count.toLocaleString()})` : null;
 }
 
 export function IgLearningCircles({ igId }: { igId: string }) {

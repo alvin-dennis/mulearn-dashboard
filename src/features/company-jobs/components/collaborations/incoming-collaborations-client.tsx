@@ -328,11 +328,13 @@ export function IncomingCollaborationsClient() {
       <Tabs defaultValue="invitations" className="gap-4">
         <TabsList>
           <TabsTrigger value="invitations">
-            Invitations {invites.length > 0 && invites.length}
+            Invitations
+            {invites.length > 0 && ` (${invites.length.toLocaleString()})`}
           </TabsTrigger>
           {canClaim && (
             <TabsTrigger value="open">
-              Open posts {openCount > 0 && openCount}
+              Open posts
+              {openCount > 0 && ` (${openCount.toLocaleString()})`}
             </TabsTrigger>
           )}
         </TabsList>

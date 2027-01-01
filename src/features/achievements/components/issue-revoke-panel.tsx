@@ -393,16 +393,12 @@ export function IssueRevokePanel() {
           <Separator />
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-sm font-semibold text-foreground">
-                Achievements
-              </h2>
-              {!isLoadingAchievements && !loadError && (
-                <span className="text-xs text-muted-foreground">
-                  {filteredAchievements.length} of {achievements.length}
-                </span>
-              )}
-            </div>
+            <h2 className="text-sm font-semibold text-foreground">
+              Achievements
+              {!isLoadingAchievements &&
+                !loadError &&
+                ` (${filteredAchievements.length} of ${achievements.length})`}
+            </h2>
 
             {/* Filters (Search, Type, & Status Select) */}
             <div className="flex flex-col sm:flex-row gap-3 max-w-2xl">

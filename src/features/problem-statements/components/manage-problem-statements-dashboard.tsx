@@ -156,7 +156,7 @@ export default function ManageProblemStatementsDashboard() {
                     <TabsTrigger key={pill.value} value={pill.value}>
                       {pill.label}
                       {pill.value === statusFilter && data && !search
-                        ? ` ${data.pagination.count.toLocaleString()}`
+                        ? ` (${data.pagination.count.toLocaleString()})`
                         : null}
                     </TabsTrigger>
                   ))}

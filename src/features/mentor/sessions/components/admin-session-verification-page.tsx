@@ -443,11 +443,8 @@ export function AdminSessionVerificationPage() {
             <TabsList>
               <TabsTrigger value="pending" id="tab-pending">
                 Pending
-                {pendingPagination.count > 0 && (
-                  <Badge variant="outline" className="app-status-applied ml-2">
-                    {pendingPagination.count}
-                  </Badge>
-                )}
+                {pendingPagination.count > 0 &&
+                  ` (${pendingPagination.count.toLocaleString()})`}
               </TabsTrigger>
               <TabsTrigger value="scheduled" id="tab-scheduled">
                 Scheduled

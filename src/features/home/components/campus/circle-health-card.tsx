@@ -14,16 +14,44 @@ type CircleHealthCardProps = {
 };
 
 const STATUSES = [
-  { key: "active", label: "Active", variant: "success" },
-  { key: "slow", label: "Slow", variant: "warning" },
-  { key: "inactive", label: "Inactive", variant: "secondary" },
+  {
+    key: "active",
+    label: "Active",
+    variant: "success",
+    track: "stroke-success/15",
+    stroke: "stroke-success",
+  },
+  {
+    key: "slow",
+    label: "Slow",
+    variant: "warning",
+    track: "stroke-warning/15",
+    stroke: "stroke-warning",
+  },
+  {
+    key: "inactive",
+    label: "Inactive",
+    variant: "destructive",
+    track: "stroke-destructive/15",
+    stroke: "stroke-destructive",
+  },
 ] as const;
 
 const PAGE_SIZE = 4;
 const RADIUS = 24;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-function Ring({ count, total }: { count: number; total: number }) {
+function Ring({
+  count,
+  total,
+  track,
+  stroke,
+}: {
+  count: number;
+  total: number;
+  track: string;
+  stroke: string;
+}) {
   return (
     <span className="relative flex size-14 shrink-0 items-center justify-center">
       <svg
@@ -37,7 +65,7 @@ function Ring({ count, total }: { count: number; total: number }) {
           r={RADIUS}
           fill="none"
           strokeWidth="5"
-          className="stroke-brand-blue/10"
+          className={track}
         />
         <circle
           cx="28"
@@ -46,7 +74,7 @@ function Ring({ count, total }: { count: number; total: number }) {
           fill="none"
           strokeWidth="5"
           strokeDasharray={`${(count / total) * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-          className="stroke-brand-blue"
+          className={stroke}
         />
       </svg>
       <span className="text-xs font-bold text-foreground tabular-nums">
@@ -91,11 +119,16 @@ export function CircleHealthCard({ items, isLoading }: CircleHealthCardProps) {
       ) : (
         <div className="space-y-4">
           <ul className="flex flex-wrap gap-x-6 gap-y-3">
-            {STATUSES.map(({ key, label }) => {
+            {STATUSES.map(({ key, label, track, stroke }) => {
               const count = items.filter((item) => item.status === key).length;
               return (
                 <li key={key} className="flex items-center gap-3">
-                  <Ring count={count} total={items.length} />
+                  <Ring
+                    count={count}
+                    total={items.length}
+                    track={track}
+                    stroke={stroke}
+                  />
                   <div>
                     <p className="text-sm font-semibold text-foreground">
                       {label}

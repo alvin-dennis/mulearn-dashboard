@@ -133,7 +133,8 @@ export function MeetingReportForm({
       <Card className="gap-3 rounded-2xl p-4 shadow-none">
         <div>
           <h2 className="font-bold text-foreground">
-            Attendee Reports {submittedReportCount} of {joinedAttendees.length}
+            Attendee Reports ({submittedReportCount} of {joinedAttendees.length}
+            )
           </h2>
           <p className="text-sm text-muted-foreground">
             {pendingReportCount > 0

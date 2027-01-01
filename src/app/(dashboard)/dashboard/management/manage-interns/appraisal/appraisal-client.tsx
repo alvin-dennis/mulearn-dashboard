@@ -29,9 +29,7 @@ export function AppraisalPageClient() {
         <TabsList>
           <TabsTrigger value="queue">
             Queue
-            {!!counts?.pending && (
-              <Badge variant="secondary">{counts.pending}</Badge>
-            )}
+            {!!counts?.pending && ` (${counts.pending.toLocaleString()})`}
             {!!counts?.overdue && (
               <Badge variant="destructive">{counts.overdue} overdue</Badge>
             )}

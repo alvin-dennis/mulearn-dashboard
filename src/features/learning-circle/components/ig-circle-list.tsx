@@ -47,13 +47,22 @@ const STATUSES = [
 type StatusTab = (typeof STATUSES)[number]["value"];
 
 /** How many of the group's circles are in one tab, whatever is searched for. */
-function TabCount({ igId, tab }: { igId: string; tab: StatusTab }) {
+function TabCount({
+  igId,
+  tab,
+  inBrackets = false,
+}: {
+  igId: string;
+  tab: StatusTab;
+  inBrackets?: boolean;
+}) {
   const { data } = useCircles("", 1, {
     status: tab === "all" ? undefined : tab,
     ig: igId,
     perPage: 1,
   });
-  return data?.pagination.count.toLocaleString();
+  const count = data?.pagination.count.toLocaleString();
+  return inBrackets && count !== undefined ? `(${count})` : count;
 }
 
 export function IgCircleList({ igId }: { igId: string }) {
@@ -118,7 +127,8 @@ export function IgCircleList({ igId }: { igId: string }) {
         >
           {STATUSES.map((option) => (
             <TabsTrigger key={option.value} value={option.value}>
-              {option.label} <TabCount igId={igId} tab={option.value} />
+              {option.label}{" "}
+              <TabCount igId={igId} tab={option.value} inBrackets />
             </TabsTrigger>
           ))}
         </TabsList>

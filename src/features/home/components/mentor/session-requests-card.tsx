@@ -77,13 +77,9 @@ export function SessionRequestsCard({
             </div>
             <CardTitle className="text-base font-bold text-foreground">
               Session Requests
+              {sessions.length > 0 && ` (${sessions.length.toLocaleString()})`}
             </CardTitle>
           </div>
-          {sessions.length > 0 && (
-            <span className="flex size-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-destructive-foreground">
-              {sessions.length}
-            </span>
-          )}
         </CardHeader>
         <CardContent className="px-5 pb-5 pt-0">
           {isLoading ? (

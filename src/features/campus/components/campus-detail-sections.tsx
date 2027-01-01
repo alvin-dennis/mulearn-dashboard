@@ -41,10 +41,10 @@ function SectionCard({
   return (
     <Card className="gap-4 rounded-2xl shadow-none">
       <CardHeader className="flex items-center gap-2">
-        <CardTitle>{title}</CardTitle>
-        {count !== undefined && (
-          <Badge variant="secondary">{count.toLocaleString()}</Badge>
-        )}
+        <CardTitle>
+          {title}
+          {count !== undefined && ` (${count.toLocaleString()})`}
+        </CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>

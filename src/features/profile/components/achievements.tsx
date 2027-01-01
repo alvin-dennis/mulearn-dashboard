@@ -240,17 +240,8 @@ export function Achievements({
                 }`}
               >
                 {tab.label}
-                {tabCounts[tab.id] > 0 && (
-                  <span
-                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ${
-                      activeTab === tab.id
-                        ? "bg-on-brand/20 text-on-brand"
-                        : "bg-muted-foreground/20 text-muted-foreground"
-                    }`}
-                  >
-                    {tabCounts[tab.id]}
-                  </span>
-                )}
+                {tabCounts[tab.id] > 0 &&
+                  ` (${tabCounts[tab.id].toLocaleString()})`}
               </button>
             ))}
           </div>

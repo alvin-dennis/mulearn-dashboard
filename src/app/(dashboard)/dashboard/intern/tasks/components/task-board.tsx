@@ -57,14 +57,10 @@ export function TaskBoard({
             aria-label={title}
             className="min-w-0 space-y-3 rounded-2xl bg-muted p-3"
           >
-            <div className="flex items-center justify-between gap-2 px-1">
-              <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-              {showCounts && (
-                <span className="text-sm font-semibold text-muted-foreground tabular-nums">
-                  {columnTasks.length}
-                </span>
-              )}
-            </div>
+            <h2 className="px-1 text-sm font-semibold text-foreground">
+              {title}
+              {showCounts && ` (${columnTasks.length.toLocaleString()})`}
+            </h2>
             {columnTasks.length === 0 ? (
               <p className="px-1 pb-1 text-sm text-muted-foreground">
                 No tasks here

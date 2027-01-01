@@ -257,11 +257,7 @@ export function AnnouncementsPanel() {
                 )}
               >
                 {ANNOUNCEMENT_STATUS_LABELS[s]}
-                {!isLoading && (
-                  <span className="text-xs tabular-nums">
-                    {counts[s].toLocaleString()}
-                  </span>
-                )}
+                {!isLoading && ` (${counts[s].toLocaleString()})`}
               </button>
             ))}
           </fieldset>

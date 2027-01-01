@@ -688,11 +688,7 @@ export function TalentPoolPageClient() {
           <TabsTrigger value="discover">Discover</TabsTrigger>
           <TabsTrigger value="shortlisted" className="gap-1.5">
             Shortlisted
-            {shortlistCount > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
-                {shortlistCount}
-              </span>
-            )}
+            {shortlistCount > 0 && ` (${shortlistCount.toLocaleString()})`}
           </TabsTrigger>
           <TabsTrigger value="insights">Insights</TabsTrigger>
         </TabsList>

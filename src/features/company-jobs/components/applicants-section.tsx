@@ -11,7 +11,6 @@
 
 import { Filter, Search, Users } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -204,12 +203,10 @@ export function ApplicantsSection({ jobId }: ApplicantsSectionProps) {
       {/* Header */}
       <div className="flex items-center gap-2">
         <Users className="h-4 w-4 text-muted-foreground" />
-        <h2 className="text-base font-semibold text-foreground">Applicants</h2>
-        {tabCounts.all > 0 && (
-          <Badge variant="secondary" className="ml-1 text-xs">
-            {tabCounts.all}
-          </Badge>
-        )}
+        <h2 className="text-base font-semibold text-foreground">
+          Applicants
+          {tabCounts.all > 0 && ` (${tabCounts.all.toLocaleString()})`}
+        </h2>
       </div>
 
       {/* Search and Sort */}
@@ -275,10 +272,7 @@ export function ApplicantsSection({ jobId }: ApplicantsSectionProps) {
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
-              {label}
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold leading-none">
-                {count}
-              </span>
+              {label} ({count.toLocaleString()})
             </Button>
           );
         })}

@@ -291,9 +291,7 @@ export function CampusManageDashboard() {
           {tabs.map(({ value, label, count }) => (
             <TabsTrigger key={value} value={value}>
               {label}
-              {Boolean(count) && (
-                <span className="tabular-nums">{count?.toLocaleString()}</span>
-              )}
+              {count ? ` (${count.toLocaleString()})` : null}
             </TabsTrigger>
           ))}
         </TabsList>

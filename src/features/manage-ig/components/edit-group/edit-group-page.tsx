@@ -165,13 +165,13 @@ export function EditGroupPage({
   const sections = [
     { id: "basics", label: "Basics" },
     { id: "content", label: "Content" },
-    { id: "people", label: `People ${peopleCount}` },
+    { id: "people", label: `People (${peopleCount})` },
     ...(showMedia
       ? [
-          { id: "partners", label: `Partners ${partners.length}` },
+          { id: "partners", label: `Partners (${partners.length})` },
           {
             id: "projects",
-            label: `Impact projects ${projects?.length ?? 0}`,
+            label: `Impact projects (${projects?.length ?? 0})`,
           },
         ]
       : []),

@@ -134,7 +134,7 @@ describe("IncomingCollaborationsClient (BE-9)", () => {
       },
     });
     renderPage();
-    const tab = await screen.findByRole("tab", { name: /open posts 1/i });
+    const tab = await screen.findByRole("tab", { name: /open posts \(1\)/i });
     expect(screen.queryByText("Open post")).toBeNull();
     fireEvent.mouseDown(tab);
     const card = (await screen.findByText("Open post")).closest(

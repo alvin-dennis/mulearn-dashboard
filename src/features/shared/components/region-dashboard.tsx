@@ -154,10 +154,14 @@ export function RegionDashboard({
       >
         <TabsList>
           <TabsTrigger value="students">
-            Students {studentCount?.toLocaleString()}
+            Students
+            {studentCount !== undefined &&
+              ` (${studentCount.toLocaleString()})`}
           </TabsTrigger>
           <TabsTrigger value="colleges">
-            Colleges {collegeCount?.toLocaleString()}
+            Colleges
+            {collegeCount !== undefined &&
+              ` (${collegeCount.toLocaleString()})`}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="students">

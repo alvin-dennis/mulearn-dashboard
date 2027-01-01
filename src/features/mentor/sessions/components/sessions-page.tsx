@@ -560,11 +560,9 @@ export function SessionsPage() {
             {isAdmin && (
               <TabsTrigger value="pending">
                 Pending
-                {pending && pending.length > 0 && (
-                  <Badge variant="outline" className="app-status-applied ml-2">
-                    {pending.length}
-                  </Badge>
-                )}
+                {pending &&
+                  pending.length > 0 &&
+                  ` (${pending.length.toLocaleString()})`}
               </TabsTrigger>
             )}
           </TabsList>

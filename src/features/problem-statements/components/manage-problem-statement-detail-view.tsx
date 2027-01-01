@@ -301,7 +301,7 @@ export function ManageProblemStatementDetailView({
         <TabsList>
           <TabsTrigger value="description">Description</TabsTrigger>
           <TabsTrigger value="participants">
-            Participants {participants.toLocaleString()}
+            Participants ({participants.toLocaleString()})
           </TabsTrigger>
         </TabsList>
         <TabsContent value="description" className="space-y-4">
