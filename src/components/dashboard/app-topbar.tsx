@@ -24,7 +24,6 @@ import { PersonaSwitcher } from "@/features/mentor/components/persona-switcher";
 import {
   GameProgressBar,
   LevelCard,
-  LevelRing,
 } from "@/features/mujourney/components/GameProgressBar";
 import { NotificationPopover } from "@/features/notification";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -142,7 +141,7 @@ export function AppTopbar() {
                 aria-label="Account menu"
                 className="flex items-center pr-1 rounded-full cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {hasNonLearnerRole ? avatar : <LevelRing>{avatar}</LevelRing>}
+                {avatar}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

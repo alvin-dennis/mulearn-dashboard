@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useUserLevelFeed } from "../hooks/useUserLevelFeed";
@@ -139,21 +139,5 @@ export function LevelCard() {
         )}
       </div>
     </div>
-  );
-}
-
-/** On phones, rings the profile photo with progress to the next level. */
-export function LevelRing({ children }: { children: ReactNode }) {
-  const { progress } = useLevelProgress();
-
-  return (
-    <span
-      className="rounded-full max-md:bg-[conic-gradient(var(--brand-blue)_var(--level-progress),var(--border)_0)] max-md:p-1 max-md:*:ring-2 max-md:*:ring-background"
-      style={
-        { "--level-progress": `${progress?.percent ?? 0}%` } as CSSProperties
-      }
-    >
-      {children}
-    </span>
   );
 }
