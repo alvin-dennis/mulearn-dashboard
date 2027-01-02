@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { LogOut, Settings, Sparkles, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTheme } from "next-themes";
@@ -43,9 +43,17 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-export function AppTopbar() {
+interface AppTopbarProps {
+  /** A patch-only release this browser hasn't seen yet. */
+  unseenVersion?: string;
+  onWhatsNewSeen: (version: string) => Promise<void>;
+}
+
+export function AppTopbar({ unseenVersion, onWhatsNewSeen }: AppTopbarProps) {
   const [mounted, setMounted] = useState(false);
   const { data, isLoading, dataUpdatedAt } = useUserInfo();
+  const [openedVersion, setOpenedVersion] = useState<string>();
+  const showDot = !!unseenVersion && unseenVersion !== openedVersion;
   const { resolvedTheme } = useTheme();
   // Phones get the level and the theme switch in the account menu instead.
   const isMobile = useIsMobile();
@@ -63,9 +71,6 @@ export function AppTopbar() {
   const isMentor = data?.roles?.includes(ROLES.MENTOR) ?? false;
   const { profile: companyProfile } = useCompanyProfile({ enabled: isCompany });
   const companyStatus = isCompany ? companyProfile?.status : undefined;
-  // The karma bar is for learners; these roles aren't here to level up.
-  const hasNonLearnerRole =
-    isCompany || isMentor || (data?.roles?.includes(ROLES.ENABLER) ?? false);
 
   const displayName =
     isCompany && companyProfile?.name ? companyProfile.name : data?.full_name;
@@ -76,6 +81,12 @@ export function AppTopbar() {
         ? `${data.profile_pic}?v=${dataUpdatedAt}`
         : undefined;
   const displaySubtitle = isCompany ? "Company" : (data?.muid ?? "");
+
+  const handleWhatsNew = () => {
+    if (!unseenVersion) return;
+    setOpenedVersion(unseenVersion);
+    void onWhatsNewSeen(unseenVersion);
+  };
 
   const avatar = (
     <Avatar className="w-8 h-8 shrink-0">
@@ -108,7 +119,7 @@ export function AppTopbar() {
       </div>
 
       <div className="flex items-center gap-2">
-        {mounted && data && !hasNonLearnerRole && <GameProgressBar />}
+        {mounted && data && !isCompany && <GameProgressBar />}
         {companyStatus && (
           <Badge
             variant={companyStatus === "verified" ? "success" : "warning"}
@@ -138,10 +149,17 @@ export function AppTopbar() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label="Account menu"
+                aria-label={
+                  showDot ? "Account menu, new updates" : "Account menu"
+                }
                 className="flex items-center pr-1 rounded-full cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {avatar}
+                <span className="relative">
+                  {avatar}
+                  {showDot && (
+                    <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand-blue ring-2 ring-background" />
+                  )}
+                </span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -159,7 +177,7 @@ export function AppTopbar() {
                   </span>
                 </span>
               </DropdownMenuLabel>
-              {isMobile && !hasNonLearnerRole && <LevelCard />}
+              {isMobile && !isCompany && <LevelCard />}
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild className={MENU_ITEM}>
                 <Link href="/dashboard/profile">
@@ -171,6 +189,19 @@ export function AppTopbar() {
                 <Link href="/dashboard/settings">
                   <Settings className="mr-2 h-4 w-4" />
                   Settings
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                asChild
+                className={MENU_ITEM}
+                onSelect={handleWhatsNew}
+              >
+                <Link href="/dashboard/changelog">
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  What&apos;s new
+                  {showDot && (
+                    <span className="ml-auto size-2 rounded-full bg-brand-blue" />
+                  )}
                 </Link>
               </DropdownMenuItem>
               {isMobile && <ThemeMenuItem className={MENU_ITEM} />}

@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { endpoints } from "@/api/endpoints";
 import { publicServerClient } from "@/api/server";
-import { clearWhatsNewCookie } from "@/app/(dashboard)/whats-new-actions";
 
 export async function POST() {
   const cookieStore = await cookies();
@@ -32,8 +31,6 @@ export async function POST() {
   cookieStore.delete({ name: "refreshToken", ...cookieOptions });
   cookieStore.delete({ name: "isAuthenticated", ...cookieOptions });
   cookieStore.delete({ name: "tempToken", ...cookieOptions });
-
-  await clearWhatsNewCookie();
 
   return NextResponse.json({ success: true });
 }
